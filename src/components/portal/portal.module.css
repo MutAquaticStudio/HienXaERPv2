@@ -1624,3 +1624,13 @@ a.card:active { transform: scale(0.985); }
 .choiceTrack label:has(input[value="sm"]) { font-size: 0.8125rem; }
 .choiceTrack label:has(input[value="md"]) { font-size: 0.9375rem; }
 .choiceTrack label:has(input[value="lg"]) { font-size: 1.0625rem; }
+
+/* Owner 03/12: "Thu nhập theo ngày" on the worker earnings page. */
+.dayPicker { display: flex; align-items: end; gap: 8px; margin: 10px 0; }
+.dayPicker label { display: grid; gap: 4px; font-size: 0.75rem; color: var(--portal-muted); flex: 1; }
+.dayPicker input { min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--portal-border-strong); border-radius: 10px; background: var(--portal-surface); color: inherit; font: inherit; }
+.dayPicker button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--portal-primary-fill); color: var(--portal-on-primary); font: inherit; font-weight: 700; }
+.dayResult { display: grid; gap: 4px; padding: 12px; margin-bottom: 8px; border-radius: 12px; background: var(--portal-surface-soft); }
+.dayResult p { margin: 0; font-size: 0.8125rem; color: var(--portal-muted); }
+.dayResult > strong { font-size: 1.25rem; }
+.dayResult small { font-size: 0.75rem; color: var(--portal-muted); }

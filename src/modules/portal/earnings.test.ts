@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attendanceWeek, businessMonth, monthEarnings } from "./earnings";
+import { attendanceWeek, businessMonth, dailyEarnings, dayEarning, monthEarnings } from "./earnings";
 
 const worked = (work_date: string, late = 0, early = 0) => ({ work_date, status: "WORKED", clock_in_at: `${work_date}T01:00:00Z`, clock_out_at: `${work_date}T10:00:00Z`,
   late_minutes: late, early_minutes: early, overtime_minutes: 0 });
@@ -27,5 +27,26 @@ describe("worker earnings card (concept cổng thợ)", () => {
       "T2 26 done", "T3 27 done", "T4 28 late", "T5 29 today", "T6 30 planned", "T7 31 off", "CN 1 off"]);
     expect(week.days[2].note).toBe("vào ca trễ 12 phút");
     expect({ worked: week.worked, scheduled: week.scheduled }).toEqual({ worked: 3, scheduled: 5 });
+  });
+});
+
+describe("worker earnings by day (Owner 03/12: xem thu nhập từng ngày)", () => {
+  const rows = [
+    { id: "1", type: "PER_TRIP", amount_vnd: "100000", occurred_at: "2026-12-02T03:00:00Z" },
+    { id: "2", type: "PER_TRIP", amount_vnd: "120000", occurred_at: "2026-12-02T08:00:00Z" },
+    { id: "3", type: "BONUS", amount_vnd: "50000", occurred_at: "2026-12-02T09:00:00Z" },
+    { id: "4", type: "PER_DAY", amount_vnd: "300000", occurred_at: "2026-12-01T03:00:00Z" },
+    // 01/12 18:00Z is already 02/12 in Hà Nội; 30/11 17:30Z is 01/12.
+    { id: "5", type: "PER_TRIP", amount_vnd: "10", occurred_at: "2026-12-01T18:00:00Z" },
+    { id: "6", type: "PER_TRIP", amount_vnd: "7", occurred_at: "2026-11-30T17:30:00Z" },
+  ];
+  it("groups by business day, newest first, with the split per day", () => {
+    const days = dailyEarnings(rows, "2026-12");
+    expect(days.map((day) => day.date)).toEqual(["2026-12-02", "2026-12-01"]);
+    expect(days[0]).toMatchObject({ total: "270010", trips: "220010", tripCount: 3, other: "50000" });
+    expect(days[1]).toMatchObject({ total: "300007", time: "300000", trips: "7", tripCount: 1 });
+  });
+  it("returns an empty day for a date with nothing", () => {
+    expect(dayEarning(rows, "2026-12-05")).toMatchObject({ total: "0", items: [] });
   });
 });

@@ -69,3 +69,24 @@ export function attendanceWeek(monday: string, today: string, records: ReadonlyA
     ...records.filter((item) => item.work_date >= monday && item.work_date <= addDays(monday, 6) && item.status === "WORKED").map((item) => item.work_date)]).size;
   return { days, worked, scheduled };
 }
+
+/** "YYYY-MM-DD" of an instant in business time (Asia/Ho_Chi_Minh). */
+export function businessDay(at?: string) {
+  if (!at) return "";
+  const date = new Date(at);
+  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(date);
+}
+
+export type DayEarning = { date: string; total: string; time: string; trips: string; tripCount: number; other: string; items: WorkerEarning[] };
+
+/** Earnings of one business day, split like the month card (whole đồng, nothing rounded). */
+export function dayEarning(earnings: readonly WorkerEarning[], date: string): DayEarning {
+  const month = monthEarnings(earnings.filter((item) => businessDay(item.occurred_at) === date), date.slice(0, 7));
+  return { date, total: month.total, time: month.time, trips: month.trips, tripCount: month.tripCount, other: month.other, items: month.items };
+}
+
+/** Day-by-day list for a month, newest day first; days without earnings are left out. */
+export function dailyEarnings(earnings: readonly WorkerEarning[], month: string): DayEarning[] {
+  const days = [...new Set(earnings.map((item) => businessDay(item.occurred_at)).filter((day) => day.startsWith(`${month}-`)))].sort().reverse();
+  return days.map((day) => dayEarning(earnings, day));
+}

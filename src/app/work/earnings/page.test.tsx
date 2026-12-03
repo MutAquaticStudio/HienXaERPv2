@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const tables: Record<string, unknown[]> = {};
@@ -36,7 +36,7 @@ beforeEach(() => {
     payroll_periods: { name: "Tháng 9/2026", period_start: "2026-09-01", period_end: "2026-09-30" } }];
   tables.earning_event_read = [{ id: "ev1", outstanding_amount_vnd: "0" }];
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it("shows this month's estimate split like the concept, the week strip and paid payslips", async () => {
   render(await WorkEarningsPage());
@@ -66,4 +66,21 @@ it("names the vehicle and the number of trips on a payslip line (D70)", async ()
   render(await WorkEarningsPage());
   expect(screen.getByText("Thưởng: Tiền chuyến Xe cn nhỏ (2 chuyến)")).toBeTruthy();
   expect(screen.getByText("Thưởng: Tiền chuyến Ô tô (1 chuyến)")).toBeTruthy();
+});
+
+it("lists earnings day by day and shows a picked day (Owner 03/12)", async () => {
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "2026-10-21" }) }));
+  const section = screen.getByRole("region", { name: "Thu nhập theo ngày" });
+  expect(within(section).getByText(/tạm tính/)).toBeTruthy();
+  expect(within(section).getAllByText(/100\.000/).length).toBeGreaterThan(0);
+  // three days with earnings this month: 20, 21, 22 Oct (September's is not listed)
+  expect(within(section).getAllByRole("group").length).toBe(3);
+});
+
+it("shows an empty message for a picked day without earnings and ignores a bad date", async () => {
+  const { unmount } = render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "2026-10-25" }) }));
+  expect(screen.getByText("Ngày này chưa có khoản thu nhập được ghi nhận.")).toBeTruthy();
+  unmount();
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "bad" }) }));
+  expect(screen.queryByText("Ngày này chưa có khoản thu nhập được ghi nhận.")).toBeNull();
 });

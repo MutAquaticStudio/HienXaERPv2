@@ -7,7 +7,7 @@ import { requireInternalAccess } from "@/lib/access/context";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { componentKindLabel, describeWorkRateItem, workRateCount, type WorkRateItem } from "@/modules/payroll/presentation";
 import { addDays, weekStart } from "@/modules/attendance/presentation";
-import { attendanceWeek, monthEarnings, WEEK_TONE_LABEL } from "@/modules/portal/earnings";
+import { attendanceWeek, dailyEarnings, dayEarning, monthEarnings, WEEK_TONE_LABEL } from "@/modules/portal/earnings";
 
 type Payslip = {
   id: string; work_days: string; standard_work_days: string; base_amount_vnd: string; overtime_amount_vnd: string; allowance_vnd: string;
@@ -19,11 +19,16 @@ type Payslip = {
 type DayRecord = { work_date: string; status: string; clock_in_at: string | null; clock_out_at: string | null; late_minutes: number; early_minutes: number; overtime_minutes: number };
 
 /** Concept cổng thợ "Thu nhập & chấm công": this month's estimate split by kind, the week's attendance, closed payslips. */
-export default async function WorkEarningsPage() {
+export default async function WorkEarningsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
   const access = await requireInternalAccess("/work/login");
   const snapshot = await getWorkerPortalSnapshot();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
   const month = monthEarnings(snapshot.earnings, today.slice(0, 7));
+  // Owner 03/12: pick any day to see what was earned that day, and a day-by-day list for this month (both tạm tính).
+  const asked = (await searchParams)?.ngay;
+  const picked = typeof asked === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : null;
+  const pickedDay = picked ? dayEarning(snapshot.earnings, picked) : null;
+  const days = dailyEarnings(snapshot.earnings, today.slice(0, 7));
   const monday = weekStart(today);
   // FB12 (D34b): the person's closed payslips (the database shows nothing else).
   const supabase = await createServerSupabase();
@@ -67,6 +72,30 @@ export default async function WorkEarningsPage() {
           {day.weekday}<span title={day.note}>{day.day}</span><small className="sr-only">, {WEEK_TONE_LABEL[day.tone]}</small>
         </li>)}</ol>
         {lateNotes.map((day) => <p key={day.date} className={styles.weekNote}><b>{day.weekday}:</b> {day.note}</p>)}
+      </section>
+      <section className={styles.card} aria-labelledby="day-title">
+        <h2 id="day-title">Thu nhập theo ngày</h2>
+        <form method="get" className={styles.dayPicker}>
+          <label>Chọn ngày <input type="date" name="ngay" defaultValue={picked ?? today} max={today} required /></label>
+          <button type="submit">Xem</button>
+        </form>
+        {pickedDay && <div className={styles.dayResult}>
+          <p><b>{formatBusinessDate(pickedDay.date)}</b> · tạm tính</p>
+          {pickedDay.items.length ? <>
+            <strong>{money(pickedDay.total)}</strong>
+            <small>Ngày công {money(pickedDay.time)} · Chuyến {money(pickedDay.trips)} ({pickedDay.tripCount}) · Thưởng/khác {money(pickedDay.other)}</small>
+            <ul className={styles.timeline}>{pickedDay.items.map((item) => <li key={item.id} className={styles.earningRow}>
+              <span><strong>{earningKindLabel(item.type)}</strong><small>{earningStateLabel(item.state)}</small></span><strong>{money(item.amount_vnd)}</strong></li>)}</ul>
+          </> : <p className={styles.empty}>Ngày này chưa có khoản thu nhập được ghi nhận.</p>}
+        </div>}
+        {days.length > 0 && <ul className={styles.slipList}>{days.map((day) => <li key={day.date}>
+          <details className={styles.payslip}>
+            <summary><span><span className={styles.attendanceDay}>{formatBusinessDate(day.date)}</span>
+              <small>{day.tripCount ? `${day.tripCount} chuyến` : "Không có chuyến"}</small></span> <strong>{money(day.total)}</strong></summary>
+            <ul className={styles.timeline}>{day.items.map((item) => <li key={item.id} className={styles.earningRow}>
+              <span><strong>{earningKindLabel(item.type)}</strong><small>{earningStateLabel(item.state)}</small></span><strong>{money(item.amount_vnd)}</strong></li>)}</ul>
+          </details>
+        </li>)}</ul>}
       </section>
       {payslips.length > 0 && <section className={styles.card}>
         <h2>Phiếu lương đã chốt</h2>
