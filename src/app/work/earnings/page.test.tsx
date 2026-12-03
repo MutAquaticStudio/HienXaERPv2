@@ -96,7 +96,7 @@ it("steps to an earlier month with the previous-month button (Owner 03/12)", asy
   expect(screen.getByText("Tháng 9/2026 · tạm tính")).toBeTruthy();
   const card = screen.getByRole("region", { name: "Thu nhập tháng 9/2026" });
   expect(within(card).getAllByText(/100\.000/).length).toBeGreaterThan(0);
-  expect(screen.getByRole("link", { name: "Tháng sau" }).getAttribute("href")).toBe("?thang=2026-10");
+  expect(screen.getByRole("link", { name: "Tháng sau" }).getAttribute("href")).toBe("?");
   expect(within(screen.getByRole("region", { name: "Thu nhập theo ngày" })).getAllByRole("group")).toHaveLength(1);
   cleanup();
   render(await WorkEarningsPage({ searchParams: Promise.resolve({ thang: "2027-01" }) }));
