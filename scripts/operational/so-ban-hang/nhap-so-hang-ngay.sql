@@ -240,7 +240,13 @@ begin
             jsonb_build_array(jsonb_build_object('material_id', p->'mat', 'ordered_uom_id', p->'uom', 'quantity', qty, 'conversion_numerator', (p->>'num')::numeric,
               'conversion_denominator', (p->>'den')::numeric, 'rounding_mode', p->>'mode', 'unit_price_vnd', price::bigint, 'price_source_type', 'MANUAL_APPROVED',
               'override_reason', 'Giá nhập tay theo sổ bán hàng ' || tab)), md5(tag || ':' || tt || ':draft')::uuid);
-          perform public.confirm_sales_order(ord, md5(tag || ':' || tt || ':confirm')::uuid);
+          begin
+            perform public.confirm_sales_order(ord, md5(tag || ':' || tt || ':confirm')::uuid);
+          exception when others then
+            if sqlerrm <> 'overdue_receivable_blocks_credit' then raise; end if;
+            perform public.confirm_sales_order_with_credit_override(ord, 'Owner duyệt nhập sổ khách nợ quá hạn (03/12/2026)',
+              private.command_payload_hash(private.sales_order_credit_snapshot(ord)), md5(tag || ':' || tt || ':ovr')::uuid);
+          end;
           select id into oline from public.sales_order_lines where sales_order_id = ord;
           res := public.create_delivery_for_order(ord, wh, jsonb_build_array(jsonb_build_object('sales_order_line_id', oline, 'quantity', trim_scale(qty)::text)), t0,
             case when (p->>'pickup')::boolean then null else jsonb_build_object('employee_id', p->>'emp', 'vehicle_id', p->>'veh', 'schedule_mode', 'NOW') end,
@@ -262,7 +268,13 @@ begin
             t0, term, md5(tag || ':ncc:' || tt || ':draft')::uuid);
           select source_sales_order_id into ord from public.purchase_orders where id = po;
           perform public.confirm_purchase_order(po, md5(tag || ':ncc:' || tt || ':po')::uuid);
-          perform public.confirm_sales_order(ord, md5(tag || ':ncc:' || tt || ':so')::uuid);
+          begin
+            perform public.confirm_sales_order(ord, md5(tag || ':ncc:' || tt || ':so')::uuid);
+          exception when others then
+            if sqlerrm <> 'overdue_receivable_blocks_credit' then raise; end if;
+            perform public.confirm_sales_order_with_credit_override(ord, 'Owner duyệt nhập sổ khách nợ quá hạn (03/12/2026)',
+              private.command_payload_hash(private.sales_order_credit_snapshot(ord)), md5(tag || ':ncc:' || tt || ':ovr')::uuid);
+          end;
           select a.id, a.allocated_base_quantity as q into alloc from public.supply_allocations a join public.sales_order_lines l on l.id = a.sales_order_line_id where l.sales_order_id = ord;
           dl := public.create_delivery_from_allocations(ord, jsonb_build_array(jsonb_build_object('supply_allocation_id', alloc.id, 'planned_base_quantity', alloc.q)), t0,
             md5(tag || ':ncc:' || tt || ':del')::uuid);
