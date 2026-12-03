@@ -70,7 +70,7 @@ begin
     'two workers on two trucks at 09:00';
   assert (r1->'dispatch'->>'employee_id')::uuid in ('30000000-0000-4000-8000-000000000300', '30000000-0000-4000-8000-000000000301')
     and (r2->'dispatch'->>'employee_id')::uuid in ('30000000-0000-4000-8000-000000000300', '30000000-0000-4000-8000-000000000301'), 'workers, not the owner';
-  assert r3->'dispatch'->>'status' = 'ASSIGNED' and (r3->'dispatch'->>'start_at')::timestamptz >= nine + interval '1 hour', format('third after the first round %s', r3->'dispatch');
+  assert r3->'dispatch'->>'status' = 'ASSIGNED' and (r3->'dispatch'->>'start_at')::timestamptz = nine, format('third also at 09:00, overlap allowed (D101) %s', r3->'dispatch');
   assert (select capacity_source_note from public.vehicles where id = '7f300000-0000-4000-8000-000000000020') is not null, 'capacity note filled';
 end
 $test$;

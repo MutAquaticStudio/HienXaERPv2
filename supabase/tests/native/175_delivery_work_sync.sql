@@ -99,28 +99,23 @@ begin
     where w.delivery_id = first_delivery and a.superseded_at is null) = driver, 'work item assigned to the driver';
   assert (select scheduled_end from public.work_items where delivery_id = first_delivery) = start_at + interval '30 minutes', 'work item takes the stop time';
 
-  -- "Giao ngay" for the same driver and truck goes right after the first stop instead of failing.
+  -- "Giao ngay" for the same driver and truck: since D101 (Owner 03/12) the same window is allowed, so it keeps the time asked for.
   perform pg_temp.act_as('10000000-0000-4000-8000-000000000001');
   result := public.create_delivery_for_order(orders, w1, jsonb_build_array(jsonb_build_object('sales_order_line_id', line, 'quantity', '2')), start_at,
     jsonb_build_object('employee_id', driver, 'vehicle_id', truck, 'schedule_mode', 'NOW'), '7f179000-0000-4000-8000-000000000002');
   second_delivery := (result->>'delivery_id')::uuid;
-  assert (result->>'scheduled_at')::timestamptz = start_at + interval '30 minutes'
-    and (result->>'scheduled_end_at')::timestamptz = start_at + interval '60 minutes', format('second stop follows the first %s', result);
+  assert (result->>'scheduled_at')::timestamptz = start_at
+    and (result->>'scheduled_end_at')::timestamptz = start_at + interval '30 minutes', format('second stop keeps the same window %s', result);
   perform pg_temp.act_as_admin();
   assert (select count(*) from public.work_items w join public.work_item_assignments a on a.work_item_id = w.id and a.superseded_at is null
     where a.employee_id = driver and w.delivery_id in (first_delivery, second_delivery)) = 2, 'one driver holds two jobs';
 
-  -- A chosen time that clashes is refused and names the next free time.
+  -- A chosen time that overlaps another stop is accepted (D101): no clash refusal and no "next free time".
   perform pg_temp.act_as('10000000-0000-4000-8000-000000000001');
-  failed := null;
-  begin
-    perform public.create_delivery_for_order(orders, w1, jsonb_build_array(jsonb_build_object('sales_order_line_id', line, 'quantity', '1')), start_at,
-      jsonb_build_object('employee_id', driver, 'vehicle_id', truck, 'scheduled_start', start_at + interval '10 minutes'), '7f179000-0000-4000-8000-0000000000a6');
-  exception when others then failed := sqlstate; get stacked diagnostics hint = pg_exception_hint; end;
-  assert failed = '23P01', format('clash must be refused, got %s', failed);
-  assert hint = 'next_free_at=' || to_char((start_at + interval '60 minutes') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), format('hint %s', hint);
+  perform public.create_delivery_for_order(orders, w1, jsonb_build_array(jsonb_build_object('sales_order_line_id', line, 'quantity', '1')), start_at,
+    jsonb_build_object('employee_id', driver, 'vehicle_id', truck, 'scheduled_start', start_at + interval '10 minutes'), '7f179000-0000-4000-8000-0000000000a6');
   perform pg_temp.act_as_admin();
-  assert (select count(*) from public.deliveries where sales_order_id = orders) = 2, 'refused delivery left nothing behind';
+  assert (select count(*) from public.deliveries where sales_order_id = orders) = 3, 'overlapping delivery accepted';
 
   -- Without a receiver phone the delivery is assigned and (since 20261116210000, D79 fix) the job is made at once; adding the
   -- receiver later keeps the same job.
