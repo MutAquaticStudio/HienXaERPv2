@@ -23,12 +23,19 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
   const access = await requireInternalAccess("/work/login");
   const snapshot = await getWorkerPortalSnapshot();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
-  const month = monthEarnings(snapshot.earnings, today.slice(0, 7));
+  // Owner 03/12: ‹ › step through earlier months (?thang=YYYY-MM); never later than this month.
+  const params = await searchParams;
+  const askedMonth = params?.thang;
+  const thisMonth = today.slice(0, 7);
+  const viewMonth = typeof askedMonth === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(askedMonth) && askedMonth <= thisMonth ? askedMonth : thisMonth;
+  const month = monthEarnings(snapshot.earnings, viewMonth);
+  const shiftMonth = (value: string, delta: number) => { const [y, m] = value.split("-").map(Number); const d = new Date(Date.UTC(y, m - 1 + delta, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`; };
+  const prevMonth = shiftMonth(viewMonth, -1), nextMonth = shiftMonth(viewMonth, 1);
   // Owner 03/12: pick any day to see what was earned that day, and a day-by-day list for this month (both tạm tính).
-  const asked = (await searchParams)?.ngay;
+  const asked = params?.ngay;
   const picked = typeof asked === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : null;
   const pickedDay = picked ? dayEarning(snapshot.earnings, picked) : null;
-  const days = dailyEarnings(snapshot.earnings, today.slice(0, 7));
+  const days = dailyEarnings(snapshot.earnings, viewMonth);
   const monday = weekStart(today);
   // FB12 (D34b): the person's closed payslips (the database shows nothing else).
   const supabase = await createServerSupabase();
@@ -51,15 +58,19 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
   }
   const week = attendanceWeek(monday, today, (recordsResult.data ?? []) as DayRecord[], ((plannedResult.data ?? []) as Array<{ work_date: string }>).map((row) => row.work_date));
   const lateNotes = week.days.filter((day) => day.note);
-  const [year, mon] = today.split("-");
+  const [year, mon] = viewMonth.split("-");
   return (
     <div className={styles.page}>
       <header className={styles.earningHead}>
-        <p>Tháng {Number(mon)}/{year} · tạm tính</p>
+        <nav className={styles.monthNav} aria-label="Chọn tháng">
+          <a href={`?thang=${prevMonth}`} aria-label="Tháng trước">‹</a>
+          <p>Tháng {Number(mon)}/{year} · tạm tính</p>
+          {viewMonth < thisMonth ? <a href={nextMonth === thisMonth ? "?" : `?thang=${nextMonth}`} aria-label="Tháng sau">›</a> : <span aria-hidden="true" />}
+        </nav>
         <h1>Thu nhập của tôi</h1>
       </header>
-      <section className={styles.earningCard} aria-label="Dự kiến nhận tháng này">
-        <div><p>Dự kiến nhận</p><strong>{money(month.total)}</strong></div>
+      <section className={styles.earningCard} aria-label={viewMonth === thisMonth ? "Dự kiến nhận tháng này" : `Thu nhập tháng ${Number(mon)}/${year}`}>
+        <div><p>{viewMonth === thisMonth ? "Dự kiến nhận" : "Thu nhập tháng"}</p><strong>{money(month.total)}</strong></div>
         <div className={styles.earningTiles}>
           <span><small>Lương ngày công</small><b>{money(month.time)}</b></span>
           <span><small>Tiền chuyến · {month.tripCount}</small><b>{money(month.trips)}</b></span>

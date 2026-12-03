@@ -86,3 +86,19 @@ it("shows an empty message for a picked day without earnings and ignores a bad d
   render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "bad" }) }));
   expect(screen.queryByText("Ngày này chưa có khoản thu nhập được ghi nhận.")).toBeNull();
 });
+
+it("steps to an earlier month with the previous-month button (Owner 03/12)", async () => {
+  render(await WorkEarningsPage());
+  expect(screen.getByRole("link", { name: "Tháng trước" }).getAttribute("href")).toBe("?thang=2026-09");
+  expect(screen.queryByRole("link", { name: "Tháng sau" })).toBeNull();
+  cleanup();
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ thang: "2026-09" }) }));
+  expect(screen.getByText("Tháng 9/2026 · tạm tính")).toBeTruthy();
+  const card = screen.getByRole("region", { name: "Thu nhập tháng 9/2026" });
+  expect(within(card).getAllByText(/100\.000/).length).toBeGreaterThan(0);
+  expect(screen.getByRole("link", { name: "Tháng sau" }).getAttribute("href")).toBe("?thang=2026-10");
+  expect(within(screen.getByRole("region", { name: "Thu nhập theo ngày" })).getAllByRole("group")).toHaveLength(1);
+  cleanup();
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ thang: "2027-01" }) }));
+  expect(screen.getByText("Tháng 10/2026 · tạm tính")).toBeTruthy();
+});
