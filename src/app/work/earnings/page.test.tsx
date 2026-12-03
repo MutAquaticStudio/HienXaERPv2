@@ -54,8 +54,10 @@ it("shows this month's estimate split like the concept, the week strip and paid 
 
   expect(screen.getByText("Đã chi trả")).toBeTruthy();
   expect(screen.getAllByText(/10\.240\.000/).length).toBeGreaterThan(0);
-  // September's trip is not part of this month's list.
-  expect(within(screen.getByRole("region", { name: "Các khoản tháng này" })).getAllByRole("listitem")).toHaveLength(3);
+  // September's trip is not part of this month's day list; today and past week days link to their day.
+  expect(within(screen.getByRole("region", { name: "Thu nhập theo ngày" })).getAllByRole("group")).toHaveLength(3);
+  expect(screen.getByRole("link", { name: "Xem thu nhập ngày 26/10/2026" }).getAttribute("href")).toBe("?ngay=2026-10-26#day-title");
+  expect(screen.queryByRole("link", { name: /30\/10\/2026/ })).toBeNull();
 });
 
 it("names the vehicle and the number of trips on a payslip line (D70)", async () => {

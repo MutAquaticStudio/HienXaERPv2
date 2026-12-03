@@ -69,12 +69,13 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
       <section className={styles.card} aria-labelledby="week-title">
         <div className={styles.sectionHead}><h2 id="week-title">Chấm công tuần này</h2><span className={styles.hint}>{week.worked} / {week.scheduled} ngày</span></div>
         <ol className={styles.weekStrip}>{week.days.map((day) => <li key={day.date} data-tone={day.tone} aria-current={day.date === today ? "date" : undefined}>
-          {day.weekday}<span title={day.note}>{day.day}</span><small className="sr-only">, {WEEK_TONE_LABEL[day.tone]}</small>
+          {day.weekday}<span title={day.note}>{day.date <= today ? <a href={`?ngay=${day.date}#day-title`} className={styles.dayLink} aria-label={`Xem thu nhập ngày ${formatBusinessDate(day.date)}`}>{day.day}</a> : day.day}</span><small className="sr-only">, {WEEK_TONE_LABEL[day.tone]}</small>
         </li>)}</ol>
         {lateNotes.map((day) => <p key={day.date} className={styles.weekNote}><b>{day.weekday}:</b> {day.note}</p>)}
       </section>
       <section className={styles.card} aria-labelledby="day-title">
         <h2 id="day-title">Thu nhập theo ngày</h2>
+        <p className={styles.hint}>Bấm một ngày ở dải chấm công, hoặc chọn ngày bên dưới.</p>
         <form method="get" className={styles.dayPicker}>
           <label>Chọn ngày <input type="date" name="ngay" defaultValue={picked ?? today} max={today} required /></label>
           <button type="submit">Xem</button>
@@ -88,6 +89,7 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
               <span><strong>{earningKindLabel(item.type)}</strong><small>{earningStateLabel(item.state)}</small></span><strong>{money(item.amount_vnd)}</strong></li>)}</ul>
           </> : <p className={styles.empty}>Ngày này chưa có khoản thu nhập được ghi nhận.</p>}
         </div>}
+        {days.length === 0 && <p className={styles.empty}>Tháng này chưa có khoản thu nhập được ghi nhận.</p>}
         {days.length > 0 && <ul className={styles.slipList}>{days.map((day) => <li key={day.date}>
           <details className={styles.payslip}>
             <summary><span><span className={styles.attendanceDay}>{formatBusinessDate(day.date)}</span>
@@ -122,13 +124,6 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
         </li>;
         })}</ul>
       </section>}
-      <section className={styles.card} aria-labelledby="earning-list">
-        <h2 id="earning-list">Các khoản tháng này</h2>
-        {month.items.length ? <ul className={styles.timeline}>{month.items.map((item) => <li key={item.id} className={styles.earningRow}>
-          <span><strong>{earningKindLabel(item.type)}</strong><small>{item.occurred_at ? formatBusinessDate(item.occurred_at) : ""} · {earningStateLabel(item.state)}</small></span>
-          <strong>{money(item.amount_vnd)}</strong>
-        </li>)}</ul> : <p className={styles.empty}>Tháng này chưa có khoản thu nhập được ghi nhận.</p>}
-      </section>
     </div>
   );
 }
