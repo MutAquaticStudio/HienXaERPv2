@@ -48,3 +48,9 @@ it("explains when someone else took it, and retries the same choice with the sam
   expect(first).toBe(second);
   expect(m.push).not.toHaveBeenCalled();
 });
+
+it("shows the customer name as the title and the address as the secondary line", () => {
+  render(<ClaimDeliveryCard delivery={{ ...delivery, customer_name: "Anh Hòa 125", site_name: "Hà Nội", address: "Ngõ 125 Đại Linh" }} />);
+  expect(screen.getByRole("heading", { name: "Anh Hòa 125" })).toBeTruthy();
+  expect(screen.getByText("Ngõ 125 Đại Linh · Hà Nội")).toBeTruthy();
+});

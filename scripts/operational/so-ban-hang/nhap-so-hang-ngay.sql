@@ -36,7 +36,7 @@ create or replace function pg_temp.hx_nhap_so(tab text, raw jsonb, dry boolean, 
 declare
   -- Tên vật tư trên sổ → mã vật tư ERP
   stock_map constant jsonb := '{"Cát đen":"CAT-DEN","Cát nền":"CAT-NEN","Cvbt":"CVBT","Đá":"DA","Đá bẩn":"DA-BAN","Gạch A2":"GACH-A2","Gạch đặc":"GACH-DAC",
-    "Gạch đen":"GACH-DEN","Gạch lỗ":"GACH-LO","Kê 10":"KE10","Kê 2":"KE2","Kê 3":"KE3","Kê 8":"KE8","Keo chít mạch":"KEO-CHIT-MACH","Sắt 6":"SAT6",
+    "Gạch đen":"GACH-DEN","Gạch lỗ":"GACH-LO","Kê 10":"KE10","Kê 2":"KE2","Kê 3":"KE3","Kê 8":"KE8","Kê 9":"KE9","Bê tông tươi":"BE-TONG-TUOI","Gạch Hồng Sơn":"GACH-HS","Keo chít mạch":"KEO-CHIT-MACH","Sắt 6":"SAT6",
     "Sắt 6 đai":"SAT6-DAI","Sắt 8 đai":"SAT8-DAI","Sắt 10":"SAT10-CB300","Sắt 12":"SAT12-CB300","Sắt 14":"SAT14-CB300","Sắt 16":"SAT16-CB300",
     "Sắt 18":"SAT18-CB300","Sắt 18cb400":"SAT18-CB400","Sắt 20":"SAT20-CB300","Thép buộc":"THEP-BUOC","XIBS30":"XIBS30","XIBS40":"XIBS40","XIHH30":"XIHH30"}';
   -- ĐVT trên sổ → ký hiệu đơn vị ERP ("Xe" là Xe cn nhỏ, Owner 14/11/2026); ĐVT khác dùng đúng chữ trên sổ.
@@ -240,7 +240,13 @@ begin
             jsonb_build_array(jsonb_build_object('material_id', p->'mat', 'ordered_uom_id', p->'uom', 'quantity', qty, 'conversion_numerator', (p->>'num')::numeric,
               'conversion_denominator', (p->>'den')::numeric, 'rounding_mode', p->>'mode', 'unit_price_vnd', price::bigint, 'price_source_type', 'MANUAL_APPROVED',
               'override_reason', 'Giá nhập tay theo sổ bán hàng ' || tab)), md5(tag || ':' || tt || ':draft')::uuid);
-          perform public.confirm_sales_order(ord, md5(tag || ':' || tt || ':confirm')::uuid);
+          begin
+            perform public.confirm_sales_order(ord, md5(tag || ':' || tt || ':confirm')::uuid);
+          exception when others then
+            if sqlerrm <> 'overdue_receivable_blocks_credit' then raise; end if;
+            perform public.confirm_sales_order_with_credit_override(ord, 'Owner duyệt nhập sổ khách nợ quá hạn (03/12/2026)',
+              private.command_payload_hash(private.sales_order_credit_snapshot(ord)), md5(tag || ':' || tt || ':ovr')::uuid);
+          end;
           select id into oline from public.sales_order_lines where sales_order_id = ord;
           res := public.create_delivery_for_order(ord, wh, jsonb_build_array(jsonb_build_object('sales_order_line_id', oline, 'quantity', trim_scale(qty)::text)), t0,
             case when (p->>'pickup')::boolean then null else jsonb_build_object('employee_id', p->>'emp', 'vehicle_id', p->>'veh', 'schedule_mode', 'NOW') end,
@@ -262,7 +268,13 @@ begin
             t0, term, md5(tag || ':ncc:' || tt || ':draft')::uuid);
           select source_sales_order_id into ord from public.purchase_orders where id = po;
           perform public.confirm_purchase_order(po, md5(tag || ':ncc:' || tt || ':po')::uuid);
-          perform public.confirm_sales_order(ord, md5(tag || ':ncc:' || tt || ':so')::uuid);
+          begin
+            perform public.confirm_sales_order(ord, md5(tag || ':ncc:' || tt || ':so')::uuid);
+          exception when others then
+            if sqlerrm <> 'overdue_receivable_blocks_credit' then raise; end if;
+            perform public.confirm_sales_order_with_credit_override(ord, 'Owner duyệt nhập sổ khách nợ quá hạn (03/12/2026)',
+              private.command_payload_hash(private.sales_order_credit_snapshot(ord)), md5(tag || ':ncc:' || tt || ':ovr')::uuid);
+          end;
           select a.id, a.allocated_base_quantity as q into alloc from public.supply_allocations a join public.sales_order_lines l on l.id = a.sales_order_line_id where l.sales_order_id = ord;
           dl := public.create_delivery_from_allocations(ord, jsonb_build_array(jsonb_build_object('supply_allocation_id', alloc.id, 'planned_base_quantity', alloc.q)), t0,
             md5(tag || ':ncc:' || tt || ':del')::uuid);

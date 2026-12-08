@@ -138,7 +138,7 @@ begin
   set constraints all deferred;
   assert (select count(*) from public.notifications where kind = 'delivery.pool_open' and entity_id = d1 and recipient_employee_id = lead) = 1
     and exists (select 1 from public.notifications where kind = 'delivery.pool_open' and entity_id = d1 and recipient_employee_id = lead
-      and link = '/work/dispatch' and required_permission = 'work.field_dispatch' and title = 'Việc chờ người: Nhà anh Bình 349'), 'lead told once, to Điều phối';
+      and link = '/work/dispatch' and required_permission = 'work.field_dispatch' and title = 'Việc chờ người: ' || (select customer_name_snapshot from public.deliveries where id = d1)), 'lead told once, to Điều phối';
   assert exists (select 1 from public.notifications where kind = 'delivery.pool_open' and entity_id = d1 and recipient_employee_id = hung and link = '/work/pool'),
     'workers told as before';
   assert exists (select 1 from public.outbound_jobs j join public.notifications n on n.id = j.notification_id
@@ -254,15 +254,20 @@ begin
   perform pg_temp.act_as(lead_user);
   result := public.field_assign_delivery(d2, son, v2, nine + interval '1 hour', pg_temp.dv(d2), '7f349000-0000-4000-8000-0000000000d7');
   assert (result->>'start_at')::timestamptz = nine + interval '1 hour' and (result->>'end_at')::timestamptz = nine + interval '2 hours', format('picked 10:00 %s', result);
-  failed := null; hint := null;
-  begin perform public.field_assign_delivery(d1, son, v1, nine + interval '90 minutes', version_now, '7f349000-0000-4000-8000-0000000000d8');
-  exception when others then get stacked diagnostics failed = message_text, hint = pg_exception_hint; end;
-  assert failed = 'field_dispatch_busy' and hint = 'next_free_at=' || to_char((nine + interval '2 hours') at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'),
-    format('Sơn busy at 10:30, free 11:00: %s / %s', failed, hint);
+  -- D101 (Owner 03/12): a worker or truck already busy at the picked time is accepted. Each try is rolled back (savepoint) so
+  -- the rest of the walk-through keeps its state.
   failed := null;
-  begin perform public.field_assign_delivery(d1, lead, v2, nine + interval '1 hour', version_now, '7f349000-0000-4000-8000-0000000000d9');
-  exception when others then failed := sqlerrm; end;
-  assert failed = 'field_dispatch_busy', format('truck 2 busy at 10:00, got %s', failed);
+  begin
+    perform public.field_assign_delivery(d1, son, v1, nine + interval '90 minutes', version_now, '7f349000-0000-4000-8000-0000000000d8');
+    raise exception 'overlap_ok' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then failed := 'ok'; end;
+  assert failed = 'ok', 'Sơn at 10:30 while busy: accepted';
+  failed := null;
+  begin
+    perform public.field_assign_delivery(d1, lead, v2, nine + interval '1 hour', version_now, '7f349000-0000-4000-8000-0000000000d9');
+    raise exception 'overlap_ok' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then failed := 'ok'; end;
+  assert failed = 'ok', 'truck 2 at 10:00 while busy: accepted';
   failed := null;
   begin perform public.field_assign_delivery(d1, son, v1, nine + interval '20 days', version_now, '7f349000-0000-4000-8000-0000000000da');
   exception when others then failed := sqlerrm; end;
@@ -329,8 +334,8 @@ begin
   assert row->>'kind' = 'SERVICE_JOB' and row->>'title' = 'Bốc hàng lên tầng 3' and row->>'number' = sj_number
     and not (row ? 'candidates') and jsonb_array_length(public.field_dispatch_options('SERVICE_JOB', wi)->'candidates') = 4, format('service row %s', row);
   assert (select (c->>'start_at')::timestamptz from jsonb_array_elements(public.field_dispatch_options('SERVICE_JOB', wi)->'candidates') c
-    where c->>'employee_id' = lead::text) = nine + interval '5 hours',
-    'the lead is free only after his delivery';
+    where c->>'employee_id' = lead::text) = nine + interval '4 hours',
+    'the lead is offered the same 13:00 as everyone (overlap allowed, D101)';
   assert board::text !~* '(price|_vnd|amount)', 'no service price';
   result := public.field_assign_work_item(wi, hung, null, (row->>'version')::integer, '7f349000-0000-4000-8000-0000000000e3');
   assert (result->>'start_at')::timestamptz = nine + interval '4 hours', format('Hùng at 13:00 %s', result);
@@ -345,10 +350,12 @@ begin
   assert exists (select 1 from public.notifications where kind = 'work.field_assigned' and entity_id = sj and required_permission = 'work.manage'
     and title = 'Tuấn đã giao ' || sj_number || ' cho Hùng'), 'office told';
   perform pg_temp.act_as(lead_user);
-  failed := null; hint := null;
-  begin perform public.field_reassign_work_item(wi, lead, nine + interval '4 hours', pg_temp.wv(wi), '7f349000-0000-4000-8000-0000000000e5');
-  exception when others then get stacked diagnostics failed = message_text, hint = pg_exception_hint; end;
-  assert failed = 'field_dispatch_busy' and hint like 'next_free_at=%', format('lead busy at 13:00 with his delivery: %s %s', failed, hint);
+  failed := null;
+  begin
+    perform public.field_reassign_work_item(wi, lead, nine + interval '4 hours', pg_temp.wv(wi), '7f349000-0000-4000-8000-0000000000e5');
+    raise exception 'overlap_ok' using errcode = 'P0099';
+  exception when sqlstate 'P0099' then failed := 'ok'; end;
+  assert failed = 'ok', 'lead busy at 13:00 with his delivery: accepted (D101)';
   assert jsonb_array_length(public.field_dispatch_options('SERVICE_JOB', wi)->'candidates') = 4, 'service change options';
   perform pg_temp.act_as(hung_user);
   failed := null;

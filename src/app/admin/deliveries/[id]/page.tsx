@@ -157,7 +157,9 @@ export default async function DeliveryDetailPage({ params, searchParams }: { par
             .map((item) => ({ name: item.material_name_snapshot, ...soldText(item, String(item.accepted_base_quantity)) })) })} />}
       {delivery.execution_state === "VERIFIED" && cases.length === 0 && <p className="muted command-note">Đã ghi nhận theo kết quả xác minh. Trả hàng, hàng còn xe và hao hụt phải mở hồ sơ riêng.</p>}
     {canSplit && <div className="command-panel split-entry"><p className="muted">Hàng cần đi nhiều xe hoặc nhiều người? Chia phiếu này thành 2–5 phiếu trước khi lấy hàng.</p>
-        <ButtonLink href={`/admin/deliveries/${delivery.id}/split`} variant="secondary">Tách phiếu giao</ButtonLink></div>}</aside></div>
+        <ButtonLink href={`/admin/deliveries/${delivery.id}/split`} variant="secondary">Tách phiếu giao</ButtonLink></div>}
+    {["PLANNED", "ASSIGNED"].includes(delivery.execution_state) && access.permissions.has("delivery.exception") && <div className="command-panel cancel-entry"><p className="muted">Phiếu chưa lên hàng và thợ chưa bắt đầu việc thì hủy được: gỡ phân công, giải phóng tồn đặt trước, giữ lại lịch sử.</p>
+        <Link className="button button-danger action-full" href={`/admin/deliveries/${delivery.id}/cancel`}>Hủy kế hoạch giao</Link></div>}</aside></div>
   </>;
 }
 

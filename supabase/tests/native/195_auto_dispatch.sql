@@ -91,12 +91,12 @@ begin
     '7f195000-0000-4000-8000-0000000000b2');
   d2 := (result->>'delivery_id')::uuid;
   assert result->'dispatch'->>'vehicle_id' = v2::text and (result->'dispatch'->>'start_at')::timestamptz = nine, format('d2 to truck 2 at 09:00 %s', result->'dispatch');
-  -- 3. Both free at 10:00 with one delivery each: truck code decides; the reason is kept.
+  -- 3. D101: overlaps are allowed; both trucks hold one delivery, so the vehicle's default driver / truck code decides, at 09:00 still.
   result := public.create_delivery_for_order(sale, wh, jsonb_build_array(jsonb_build_object('sales_order_line_id', line, 'quantity', '1000')), nine, null,
     '7f195000-0000-4000-8000-0000000000b3');
   d3 := (result->>'delivery_id')::uuid;
-  assert result->'dispatch'->>'vehicle_id' = v1::text and (result->'dispatch'->>'start_at')::timestamptz = nine + interval '1 hour',
-    format('d3 after d1 on truck 1 %s', result->'dispatch');
+  assert result->'dispatch'->>'vehicle_id' = v1::text and (result->'dispatch'->>'start_at')::timestamptz = nine,
+    format('d3 on truck 1 at 09:00 (overlap allowed) %s', result->'dispatch');
   assert exists (select 1 from public.audit_events where entity_id = d3 and action = 'delivery.auto_dispatched' and reason like 'Tự điều phối: NT_V1 / Tài xế A%'),
     'auto-dispatch reason audited';
 
@@ -159,7 +159,7 @@ begin
   perform pg_temp.act_as('10000000-0000-4000-8000-000000000001');
   result := public.auto_dispatch_day(branch, day, '7f195000-0000-4000-8000-0000000000c6');
   select a2.employee_id, a2.vehicle_id into a from public.delivery_assignments a2 where a2.delivery_id = d2 and a2.superseded_at is null;
-  assert a.employee_id = driver_a and a.vehicle_id = v1, format('d2 goes to driver A, not B again %s', result);
+  assert a.employee_id = driver_a and a.vehicle_id in (v1, v2), format('d2 goes to driver A, not B again %s', result);
   assert (select w.execution_state || ':' || wa.employee_id from public.work_items w join public.work_item_assignments wa on wa.work_item_id = w.id and wa.superseded_at is null
     where w.delivery_id = d2) = 'CLAIMED:' || driver_a, 'the same job moved to driver A';
   -- A started job cannot be declined.

@@ -47,7 +47,7 @@ describe("D92 live refresh", () => {
     expect(m.refresh).toHaveBeenCalledTimes(2);
   });
 
-  it("refreshes every minute while visible, pauses while hidden, and refreshes on coming back", () => {
+  it("refreshes every interval while visible, pauses while hidden, and refreshes on coming back", () => {
     render(<LiveRefresh />);
     act(() => { vi.advanceTimersByTime(LIVE_REFRESH_INTERVAL_MS); });
     expect(m.refresh).toHaveBeenCalledTimes(1);

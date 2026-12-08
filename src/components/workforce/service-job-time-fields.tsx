@@ -23,6 +23,6 @@ export function ServiceJobTimeFields({ defaultStart }: { defaultStart: string })
     <div className="field"><label htmlFor="service-end">Kết thúc dự kiến</label>
       <input id="service-end" type="datetime-local" name="scheduledEnd" value={end} min={start} required
         onChange={(event) => { setEnd(event.target.value); setOwnEnd(true); }} />
-      <small className="muted">Dùng để tránh trùng lịch thợ, xe, máy; không ảnh hưởng tiền tính khách.</small></div>
+      <small className="muted">Dùng để xếp lịch thợ, xe, máy (được trùng giờ); không ảnh hưởng tiền tính khách.</small></div>
   </>;
 }

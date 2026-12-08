@@ -7,12 +7,12 @@ import { useEffect } from "react";
 export const LIVE_PUSH_EVENT = "hx-push";
 /** At most one refresh in this window; a burst of pushes (or push + coming back to the tab) refreshes once. */
 export const LIVE_REFRESH_GAP_MS = 4_000;
-/** Safety net while the page is visible: a push that never reached this page still shows within a minute. */
-export const LIVE_REFRESH_INTERVAL_MS = 60_000;
+/** Safety net while the page is visible: a push that never reached this page still shows within two minutes (D101: halves the refresh load; a push still refreshes at once). */
+export const LIVE_REFRESH_INTERVAL_MS = 120_000;
 
 /**
  * D92 "Màn hình tự cập nhật khi có thông báo mới": the open page re-reads its data (router.refresh, nothing else) when a push
- * arrives, when it becomes visible again, and every minute while visible — so the D83 popup, new jobs on "Hôm nay", the
+ * arrives, when it becomes visible again, and every two minutes while visible — so the D83 popup, new jobs on "Hôm nay", the
  * "Nhận việc"/"Điều phối" counts and the office bell appear without tapping the notification or reloading. Renders nothing.
  */
 export function LiveRefresh() {

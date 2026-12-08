@@ -103,7 +103,7 @@ begin
   assert (select count(*) from public.delivery_assignments where delivery_id in (d1, d2, d3) and superseded_at is null and employee_id = driver and vehicle_id = vehicle) = 3, 'three assignments';
   assert (select count(*) from public.audit_events where action = 'route_plan.applied' and entity_id = plan) = 1, 'one apply audit';
 
-  -- D4 would get 07:00–08:00 on day 2, overlapping D5 on the same vehicle: the whole plan is refused.
+  -- D4 gets 07:00–08:00 on day 2, overlapping D5 on the same vehicle: since D101 (Owner 03/12) overlapping jobs are allowed, the plan applies.
   perform pg_temp.act_as('10000000-0000-4000-8000-000000000001');
   overlap_plan := public.create_route_plan(branch, '2200-01-02 07:00+07', vehicle, driver, 'MANUAL_FALLBACK', null, null, null, jsonb_build_array(
     jsonb_build_object('delivery_id', d4, 'stop_order', 1, 'expected_delivery_version', 1, 'expected_assignment_version', 0, 'address_snapshot', 'Địa chỉ',
@@ -113,9 +113,9 @@ begin
     '7e100000-0000-4000-8000-0000000000a7');
   failed := null;
   begin perform public.apply_route_plan(overlap_plan, 1, '7e100000-0000-4000-8000-0000000000a8'); exception when others then failed := sqlstate; end;
-  assert failed = '23P01', format('collision expected, got %s', failed);
+  assert failed is null, format('overlap allowed since D101, got %s', failed);
   perform pg_temp.act_as_admin();
-  assert (select scheduled_at is null and execution_state = 'PLANNED' from public.deliveries where id = d4), 'D4 left untouched';
-  assert (select status from public.route_plans where id = overlap_plan) = 'DRAFT', 'plan stays a draft';
+  assert (select scheduled_at is not null and execution_state = 'ASSIGNED' from public.deliveries where id = d4), 'D4 scheduled on top of D5';
+  assert (select status from public.route_plans where id = overlap_plan) = 'APPLIED', 'overlapping plan applied';
 end
 $test$;

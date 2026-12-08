@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const tables: Record<string, unknown[]> = {};
@@ -36,7 +36,7 @@ beforeEach(() => {
     payroll_periods: { name: "Tháng 9/2026", period_start: "2026-09-01", period_end: "2026-09-30" } }];
   tables.earning_event_read = [{ id: "ev1", outstanding_amount_vnd: "0" }];
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 it("shows this month's estimate split like the concept, the week strip and paid payslips", async () => {
   render(await WorkEarningsPage());
@@ -54,8 +54,10 @@ it("shows this month's estimate split like the concept, the week strip and paid 
 
   expect(screen.getByText("Đã chi trả")).toBeTruthy();
   expect(screen.getAllByText(/10\.240\.000/).length).toBeGreaterThan(0);
-  // September's trip is not part of this month's list.
-  expect(within(screen.getByRole("region", { name: "Các khoản tháng này" })).getAllByRole("listitem")).toHaveLength(3);
+  // September's trip is not part of this month's day list; today and past week days link to their day.
+  expect(within(screen.getByRole("region", { name: "Thu nhập theo ngày" })).getAllByRole("group")).toHaveLength(3);
+  expect(screen.getByRole("link", { name: "Xem thu nhập ngày 26/10/2026" }).getAttribute("href")).toBe("?ngay=2026-10-26#day-title");
+  expect(screen.queryByRole("link", { name: /30\/10\/2026/ })).toBeNull();
 });
 
 it("names the vehicle and the number of trips on a payslip line (D70)", async () => {
@@ -66,4 +68,37 @@ it("names the vehicle and the number of trips on a payslip line (D70)", async ()
   render(await WorkEarningsPage());
   expect(screen.getByText("Thưởng: Tiền chuyến Xe cn nhỏ (2 chuyến)")).toBeTruthy();
   expect(screen.getByText("Thưởng: Tiền chuyến Ô tô (1 chuyến)")).toBeTruthy();
+});
+
+it("lists earnings day by day and shows a picked day (Owner 03/12)", async () => {
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "2026-10-21" }) }));
+  const section = screen.getByRole("region", { name: "Thu nhập theo ngày" });
+  expect(within(section).getByText(/tạm tính/)).toBeTruthy();
+  expect(within(section).getAllByText(/100\.000/).length).toBeGreaterThan(0);
+  // three days with earnings this month: 20, 21, 22 Oct (September's is not listed)
+  expect(within(section).getAllByRole("group").length).toBe(3);
+});
+
+it("shows an empty message for a picked day without earnings and ignores a bad date", async () => {
+  const { unmount } = render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "2026-10-25" }) }));
+  expect(screen.getByText("Ngày này chưa có khoản thu nhập được ghi nhận.")).toBeTruthy();
+  unmount();
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "bad" }) }));
+  expect(screen.queryByText("Ngày này chưa có khoản thu nhập được ghi nhận.")).toBeNull();
+});
+
+it("steps to an earlier month with the previous-month button (Owner 03/12)", async () => {
+  render(await WorkEarningsPage());
+  expect(screen.getByRole("link", { name: "Tháng trước" }).getAttribute("href")).toBe("?thang=2026-09");
+  expect(screen.queryByRole("link", { name: "Tháng sau" })).toBeNull();
+  cleanup();
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ thang: "2026-09" }) }));
+  expect(screen.getByText("Tháng 9/2026 · tạm tính")).toBeTruthy();
+  const card = screen.getByRole("region", { name: "Thu nhập tháng 9/2026" });
+  expect(within(card).getAllByText(/100\.000/).length).toBeGreaterThan(0);
+  expect(screen.getByRole("link", { name: "Tháng sau" }).getAttribute("href")).toBe("?");
+  expect(within(screen.getByRole("region", { name: "Thu nhập theo ngày" })).getAllByRole("group")).toHaveLength(1);
+  cleanup();
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ thang: "2027-01" }) }));
+  expect(screen.getByText("Tháng 10/2026 · tạm tính")).toBeTruthy();
 });

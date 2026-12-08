@@ -434,7 +434,7 @@ function AssignSheet({ target, board, returnFocusTo, onClose, onDone, onStale, s
         <label className={fd.pick}>
           <input type="radio" name="fd-time" value="custom" checked={timeMode === "custom"} disabled={status === "busy"}
             onChange={() => { setTimeMode("custom"); if (!custom && systemStart) setCustom(businessInputValue(systemStart)); }} />
-          <span><strong>Chọn giờ khác</strong><small>Hệ thống kiểm tra lại {isDelivery ? "người và xe" : "người"} còn rảnh lúc bạn chọn.</small></span>
+          <span><strong>Chọn giờ khác</strong><small>Giờ bạn chọn được giữ nguyên, kể cả khi {isDelivery ? "người hoặc xe" : "người"} đang có việc khác cùng giờ.</small></span>
         </label>
         {timeMode === "custom" && <div className={fd.timeField}>
           <label htmlFor={`${titleId}-time`}>{isDelivery ? "Giờ đi" : "Giờ bắt đầu"}</label>
