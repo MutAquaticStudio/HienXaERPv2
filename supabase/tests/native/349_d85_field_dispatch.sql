@@ -138,7 +138,7 @@ begin
   set constraints all deferred;
   assert (select count(*) from public.notifications where kind = 'delivery.pool_open' and entity_id = d1 and recipient_employee_id = lead) = 1
     and exists (select 1 from public.notifications where kind = 'delivery.pool_open' and entity_id = d1 and recipient_employee_id = lead
-      and link = '/work/dispatch' and required_permission = 'work.field_dispatch' and title = 'Việc chờ người: Nhà anh Bình 349'), 'lead told once, to Điều phối';
+      and link = '/work/dispatch' and required_permission = 'work.field_dispatch' and title = 'Việc chờ người: ' || (select customer_name_snapshot from public.deliveries where id = d1)), 'lead told once, to Điều phối';
   assert exists (select 1 from public.notifications where kind = 'delivery.pool_open' and entity_id = d1 and recipient_employee_id = hung and link = '/work/pool'),
     'workers told as before';
   assert exists (select 1 from public.outbound_jobs j join public.notifications n on n.id = j.notification_id

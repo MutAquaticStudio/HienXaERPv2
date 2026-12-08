@@ -87,7 +87,7 @@ begin
   set constraints all deferred;
   assert (select count(*) from public.notifications where kind = 'delivery.pool_open' and entity_id = d1) = 2, 'both drivers told';
   assert exists (select 1 from public.notifications where kind = 'delivery.pool_open' and entity_id = d1 and recipient_employee_id = driver_a
-    and link = '/work/pool' and title = 'Phiếu giao chờ người nhận: Công trình 346' and body like '%Xi măng 346 1000 kg%'), 'what and where';
+    and link = '/work/pool' and title = 'Phiếu giao chờ người nhận: ' || (select customer_name_snapshot from public.deliveries where id = d1) and body like '%Xi măng 346 1000 kg%'), 'what and where';
   assert (select count(*) from public.outbound_jobs j join public.notifications n on n.id = j.notification_id
     where n.kind = 'delivery.pool_open' and n.entity_id = d1 and j.channel = 'PUSH' and j.rule_id is null and j.dedupe_key like 'worker:%') = 2,
     'one push per driver phone, without a rule';
