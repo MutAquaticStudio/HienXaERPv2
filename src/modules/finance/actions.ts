@@ -42,6 +42,8 @@ function message(value?: string) {
   if (value?.includes("exceeds_outstanding")) return "Phân bổ hoặc điều chỉnh vượt số dư hiện tại.";
   if (value?.includes("scope_mismatch")) return "Khoản được chọn không cùng đối tác hoặc chi nhánh.";
   if (value?.includes("payment_funds_customer_credit_use_source_workflow")) return "Phiếu thu đang cấp nguồn cho khoản có của khách. Dùng hoàn hoặc cấn trừ theo khoản có; không đảo toàn phiếu thu để hoàn một phần.";
+  if (value?.includes("invalid_carried_debt_customer")) return "Khách hàng không còn hoạt động hoặc không thuộc chi nhánh này.";
+  if (value?.includes("invalid_carried_debt")) return "Nhập số tiền lớn hơn 0, ngày không ở tương lai và ghi chú từ 3 ký tự.";
   if (value?.includes("version")) return "Dữ liệu đã thay đổi. Hãy tải lại trước khi duyệt.";
   if (value?.includes("reversed")) return "Phiếu đã đảo hoặc không còn cho phép thao tác này.";
   return "Không thể hoàn tất thao tác tài chính. Vui lòng thử lại.";
@@ -298,6 +300,34 @@ async function adjustmentAction(formData: FormData, side: "AR" | "AP") {
   revalidatePath(base);
   revalidatePath(target);
   redirect(`${target}?notice=adjusted`);
+}
+
+/** Nợ cũ chuyển sang: ghi công nợ của khách từ các kỳ trước khi dùng phần mềm (một khoản phải thu "Số dư đầu kỳ"). */
+export async function recordCarriedDebtAction(formData: FormData) {
+  const parsed = z.object({
+    customerId: z.guid(),
+    amount: money,
+    asOf: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    note: z.string().trim().min(3).max(500),
+    operationId: z.guid(),
+  }).safeParse(Object.fromEntries(formData));
+  const customerId = typeof formData.get("customerId") === "string" ? String(formData.get("customerId")) : "";
+  const target = /^[0-9a-f-]{36}$/i.test(customerId) ? `/admin/receivables?customer=${customerId}` : "/admin/receivables";
+  if (!parsed.success) redirect(withQuery(target, { error: "Nhập số tiền lớn hơn 0, ngày nợ và ghi chú từ 3 ký tự." }));
+  const access = await requireInternalPermission("finance.ar.adjust");
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.rpc("record_carried_customer_debt", {
+    target_branch_id: access.branchId,
+    target_customer_id: parsed.data.customerId,
+    debt_amount_vnd: parsed.data.amount,
+    as_of_date: parsed.data.asOf,
+    debt_note: parsed.data.note,
+    operation_id: parsed.data.operationId,
+  });
+  if (error) redirect(withQuery(target, { error: message(error.message) }));
+  revalidatePath("/admin");
+  revalidatePath("/admin/receivables");
+  redirect(withQuery(target, { notice: "carried-debt" }));
 }
 
 export async function recordReceivableAdjustmentAction(formData: FormData) {

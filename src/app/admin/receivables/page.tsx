@@ -14,6 +14,8 @@ import { CustomerCreditPanel, type CustomerCreditRow, type ReturnFinanceRow } fr
 import { AutoFilterForm } from "@/components/ui/auto-filter-form";
 import { DebtTabs } from "@/components/finance/finance-tabs";
 import { FormDialog } from "@/components/ui/form-dialog";
+import { MoneyInput } from "@/components/ui/money-input";
+import { recordCarriedDebtAction } from "@/modules/finance/actions";
 
 type Receivable = { id: string; customer_id: string; site_id: string | null; customer_name: string; site_name: string | null; source_label: string; original_amount_vnd: string; outstanding_amount_vnd: string; due_date: string; recorded_at: string; state: string };
 type Account = { id: string; code: string; name: string };
@@ -70,6 +72,13 @@ export default async function ReceivablesPage({ searchParams }: { searchParams: 
     {customerId && <p className="form-message">Đang xem công nợ của {selectedName ?? "khách hàng đã chọn"}. Chọn các khoản cần thanh toán trước khi ghi thu.</p>}
     {customerId && selectedName && canPost && accounts.length > 0 && <FormDialog label="Ghi thu" title="Ghi thu" size="lg" buttonClassName="button button-primary"
       defaultOpen={!query.notice && !query.error && !query.payment && !query.paymentPage && !query.creditPage && !query.returnPage && !query.page}><PaymentForm actorScope={access.authUserId + ":" + access.branchId} direction="RECEIPT" partyId={customerId} partyName={selectedName} accounts={accounts} obligations={selected.map((item): PaymentTarget => ({ id: item.id, sourceLabel: `${item.source_label} · ${item.site_name ?? "Chưa gắn công trình"}`, dueDate: item.due_date, outstandingAmountVnd: item.outstanding_amount_vnd }))} initialHasNext={selectedFetched.length > CORE_LIST_PAGE_SIZE} defaultEffectiveAt={localNow()} redirectTo={`/admin/receivables?customer=${customerId}`} operationId={randomUUID()} /></FormDialog>}
+    {customerId && selectedName && access.permissions.has("finance.ar.adjust") && <FormDialog label="Ghi nợ cũ chuyển sang" title="Ghi nợ cũ chuyển sang" size="lg" buttonClassName="button button-secondary">
+      <form className="command-panel" action={recordCarriedDebtAction}><input type="hidden" name="customerId" value={customerId} /><input type="hidden" name="operationId" value={randomUUID()} />
+        <p className="muted">Dùng cho công nợ của khách từ các kỳ trước khi dùng phần mềm. Khoản này hiện là &quot;Số dư đầu kỳ&quot; và được thu tiền như các khoản nợ khác.</p>
+        <div className="field"><label>Số tiền còn nợ (VND)</label><MoneyInput name="amount" placeholder="100.000" required /></div>
+        <div className="field"><label>Nợ tính đến ngày</label><input name="asOf" type="date" defaultValue={localNow().slice(0, 10)} max={localNow().slice(0, 10)} required /></div>
+        <div className="field"><label>Ghi chú (nguồn của khoản nợ)</label><textarea name="note" minLength={3} maxLength={500} required placeholder="Ví dụ: nợ các tháng trước theo sổ" /></div>
+        <button className="button button-primary action-full" type="submit">Ghi nợ cũ</button></form></FormDialog>}
     {customerId && selectedName && canPost && !accounts.length && <p className="form-message">Cần tạo tài khoản tiền tại Sổ quỹ trước khi ghi nhận thu.</p>}
     {customerId && selectedName && canPost && <ExistingPaymentAllocationForm actorScope={access.authUserId + ":" + access.branchId} direction="RECEIPT" partyId={customerId}
       payments={paymentSources} obligations={selected.map((item): PaymentTarget => ({ id: item.id, sourceLabel: item.source_label, dueDate: item.due_date, outstandingAmountVnd: String(item.outstanding_amount_vnd) }))}

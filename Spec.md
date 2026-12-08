@@ -3349,3 +3349,8 @@ Forward candidate: 20261009224842_supplier_purchase_price_commands.sql. SHA256 0
 ## REM-G01-G23 contract
 
 Owner G01–G23 prompt authorizes source/schema, isolated QA, commits and Draft PR; no Production/merge/deploy. Supersedes OP-CUTOVER-01 mandatory opening/manual activation for new operations; protected historical import/immutability retained, not expanded. Single agent, sequential packages; stage1 G01/G05/G21 active. Track decisions/status/evidence in reports/business-flow-remediation. Old acceptance is reference only, not repair PASS.
+
+
+## D102 — Nợ cũ chuyển sang (Owner 08/12/2026)
+
+Owner duyệt (cách 2): ghi công nợ của khách từ các kỳ trước khi dùng phần mềm bằng một lệnh riêng, không mở lại quy trình opening/gói đầu kỳ đã bỏ ngày 12/10/2026. Lệnh `record_carried_customer_debt(chi nhánh, khách, số tiền > 0, ngày nợ, ghi chú 3–500 ký tự, operation_id)`: quyền `finance.ar.adjust`, idempotent theo `operation_id`, không nhận ngày tương lai, tạo một khoản phải thu loại "Số dư đầu kỳ" có nguồn, lý do, người ghi và nhật ký. Chỉ cộng nợ; khách trả thừa dùng phiếu thu trả trước. Đường nhập gói opening cũ giữ nguyên (bắt buộc gói Owner duyệt); đường mới chỉ qua lệnh này, trong cùng giao dịch. UI: nút "Ghi nợ cũ chuyển sang" ở `/admin/receivables?customer=…`. Test: `supabase/tests/native/420_carried_customer_debt.sql`.
