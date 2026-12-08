@@ -26,10 +26,11 @@ export default async function WorkPoolPage() {
         {snapshot.pool.map((job) => (
           <article className={styles.card + " " + styles.cardAccent} key={job.id}>
             <span className={styles.badge + " " + styles.badgeWarm}>{workKindLabel(job.kind)}</span>
-            <h2>{job.title ?? job.number}</h2>
+            <h2>{job.customer_name ?? job.title ?? job.number}</h2>
             <div className={styles.meta}>
               <span>{job.number}</span>
-              <span>{job.site_name ?? job.address ?? "Địa điểm sẽ cập nhật"}</span>
+              {job.customer_name && job.title && <span>{job.title}</span>}
+              <span>{job.address ?? job.site_name ?? "Địa điểm sẽ cập nhật"}</span>
             </div>
             <div className={styles.actions}>
               <Link className={styles.buttonSecondary} href={"/work/jobs/" + job.id}>Xem chi tiết</Link>
