@@ -120,7 +120,7 @@ export function DeliveryDoneForm({ workItemId, version, delivery, receiverName, 
       <div className={styles.field}><label htmlFor="done-note">Ghi chú (không bắt buộc)</label>
         <textarea id="done-note" value={note} maxLength={1000} disabled={sending} onChange={(event) => setNote(event.target.value)} /></div>
     </div>}
-    <JobPhotoGrid photos={photos} label="Ảnh giao hàng" disabled={sending} alwaysShow={mode === "OTHER"} />
+    <JobPhotoGrid photos={photos} label="Ảnh giao hàng" disabled={sending} />
     <div className={styles.field}><label htmlFor="done-receiver">Người nhận</label>
       <input id="done-receiver" value={receiver} maxLength={120} disabled={sending} onChange={(event) => setReceiver(event.target.value)} /></div>
     {message && <p className={message.error ? styles.error : styles.status} role={message.error ? "alert" : "status"}>{message.text}</p>}
