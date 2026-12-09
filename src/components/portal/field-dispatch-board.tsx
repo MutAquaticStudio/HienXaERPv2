@@ -29,6 +29,7 @@ import {
   type FieldDispatchWorker,
 } from "@/modules/portal/field-dispatch";
 import { telHref } from "@/modules/portal/presentation";
+import { FieldSplitPanel } from "@/components/portal/field-split-panel";
 
 type Target = { mode: "ASSIGN"; job: FieldDispatchWaiting } | { mode: "REASSIGN"; row: FieldDispatchGiven };
 type Options = { status: "loading" } | { status: "error"; message: string }
@@ -178,6 +179,7 @@ export function FieldDispatchBoardView({ board }: { board: FieldDispatchBoard })
                 onClick={(event) => open({ mode: "ASSIGN", job }, event.currentTarget)}>
                 {declined.length ? "Giao người khác" : suggestion ? "Chọn người khác" : "Chọn người"}</button>
             </div>
+            {job.kind === "DELIVERY" && <FieldSplitPanel deliveryId={job.id} version={job.version} lines={job.lines} disabled={busy !== null} onDone={done} />}
           </article>;
         })}
         {waiting.length === 0 && <div className={fd.empty}><strong>Không còn việc chờ người</strong><span>Việc mới từ văn phòng sẽ hiện ở đây.</span></div>}

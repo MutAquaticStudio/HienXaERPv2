@@ -3361,3 +3361,9 @@ Owner: "bây giờ đừng cho chờ duyệt mà tự động duyệt luôn đi"
 - Đơn được duyệt ngay lúc khách gửi (xác nhận + phân nguồn từ kho + tạo phiếu giao để thợ thấy trong Kho việc).
 - Kho thiếu: bù đúng phần thiếu bằng một phiếu kiểm kho duyệt luôn (giá vốn 85% giá bán); vượt hạn mức / nợ quá hạn / chưa có hạn mức: duyệt vượt hạn mức có ghi lý do.
 - Chỉ còn chờ khi chi nhánh không có đúng một kho hoạt động hoặc không có tài khoản duyệt thay; thông báo văn phòng ghi lý do.
+
+## D104 — Tách phiếu giao theo số chuyến (Owner 09/12/2026)
+
+Owner: "phần phân chia công việc do Đại tự phân chia cho các anh em… tách thành từng đơn nhỏ, có nhập số chuyến, để chia cho nhiều người" — làm ở cả admin và app thợ.
+- Số chuyến từ 2 đến 20 (trước: 5). Admin: ô "Số chuyến" + nút "Chia đều" trên trang Tách phiếu giao.
+- App thợ (Điều phối, thợ chính có `work.field_dispatch`): nút "Tách chuyến" trên phiếu giao đang chờ người; nhập số chuyến, hệ thống chia đều từng dòng (làm tròn xuống 6 chữ số thập phân, chuyến 1 giữ phần dư), mỗi chuyến là một phiếu chờ người để thợ chính giao tiếp.

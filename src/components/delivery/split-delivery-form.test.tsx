@@ -17,7 +17,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 it("chia 5 dòng/3 người: chọn số phiếu, nhập số lượng, phiếu 1 tự giữ phần còn lại, phân xe cho phiếu 3", async () => {
   render(<SplitDeliveryForm {...props} intro={<p>Phiếu gốc sẽ được hủy.</p>} />);
   expect(screen.getByText("Phiếu gốc sẽ được hủy.")).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "3 phiếu" }));
+  fireEvent.change(screen.getByLabelText("Số chuyến (số phiếu mới)"), { target: { value: "3" } });
   fireEvent.change(screen.getByLabelText("Xi măng PCB40 cho Phiếu 2 (kg)"), { target: { value: "60" } });
   fireEvent.change(screen.getByLabelText("Xi măng PCB40 cho Phiếu 3 (kg)"), { target: { value: "40" } });
   fireEvent.change(screen.getByLabelText("Cát vàng cho Phiếu 3 (kg)"), { target: { value: "300" } });
@@ -53,4 +53,13 @@ it("giữ mã thao tác khi kết quả chưa rõ để bấm lại không tách
   fireEvent.click(screen.getByRole("button", { name: "Tách thành 2 phiếu" }));
   await waitFor(() => expect(m.split).toHaveBeenCalledTimes(2));
   expect(m.split.mock.calls[1][0].operationId).toBe(m.split.mock.calls[0][0].operationId);
+});
+
+it("D104: ô số chuyến + Chia đều điền số lượng cho các chuyến", () => {
+  render(<SplitDeliveryForm deliveryId="11111111-1111-4111-8111-111111111111" version={1} allowAssign={false} defaultStart=""
+    lines={[{ id: "22222222-2222-4222-8222-222222222222", name: "Cát đen", planned: "5", unit: "xe" }]} employees={[]} vehicles={[]} />);
+  fireEvent.change(screen.getByLabelText("Số chuyến (số phiếu mới)"), { target: { value: "5" } });
+  fireEvent.click(screen.getByRole("button", { name: "Chia đều 5 chuyến" }));
+  expect(screen.getByLabelText("Cát đen cho Phiếu 5 (xe)")).toHaveValue("1");
+  expect(screen.getByRole("button", { name: "Tách thành 5 phiếu" })).toBeEnabled();
 });

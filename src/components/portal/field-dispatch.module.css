@@ -233,3 +233,7 @@
 .todayMain strong { font-size: 15px; }
 .todayMain small { color: var(--portal-muted, #5a6b82); font-size: 13px; }
 .todayIcon { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 12px; color: var(--portal-primary, #0b5cb8); background: var(--portal-primary-soft, #e6f0fb); }
+
+.splitBox { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--portal-border-strong, #d5dee9); border-radius: var(--radius-lg); }
+.splitLabel { display: grid; gap: 6px; font-weight: 600; }
+.splitLabel input { min-height: 48px; padding: 0 12px; font-size: 16px; border: 1px solid var(--portal-border-strong, #d5dee9); border-radius: var(--radius-md, 8px); }

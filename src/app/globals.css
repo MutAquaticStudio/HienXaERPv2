@@ -2664,3 +2664,6 @@ a.card:hover, a.card:focus-visible { transform: translateY(-2px); border-color: 
 .app-update-actions { display: flex; flex: 0 0 auto; gap: 8px; }
 /* Room to scroll the page end (e.g. "Đăng nhập") out from under the card. */
 body:has(.app-update) { padding-bottom: 150px; }
+
+.split-count-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.split-count-row input { width: 96px; }
