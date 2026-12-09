@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSplitPlan, remainderOf } from "./split";
+import { buildSplitPlan, evenSplitQuantities, remainderOf } from "./split";
 
 const lines = [{ id: "cement", planned: "200" }, { id: "sand", planned: "300" }];
 const none = [] as never[];
@@ -40,5 +40,25 @@ describe("D46 tách phiếu giao — chia số lượng", () => {
     expect(plan.ok && plan.parts[1]).toMatchObject({ employee_id: "e1", vehicle_id: "v1", scheduled_start: "2026-11-03T08:00" });
     expect(plan.ok && plan.parts[0].employee_id).toBeUndefined();
     expect(buildSplitPlan(lines, 2, { sand: ["", "300"] }, [{ ...pick, vehicleId: "" }])).toMatchObject({ ok: false, message: expect.stringContaining("Phiếu 1") });
+  });
+});
+
+describe("D104 chia đều theo số chuyến", () => {
+  it("chia 5 xe cho 5 chuyến: mỗi chuyến 1, phiếu 1 giữ phần còn lại", () => {
+    const lines = [{ id: "l1", planned: "5" }];
+    const q = evenSplitQuantities(lines, 5);
+    expect(q.l1).toEqual(["", "1", "1", "1", "1"]);
+    const plan = buildSplitPlan(lines, 5, q, []);
+    expect(plan.ok && plan.parts.map((part) => part.lines[0].base_quantity)).toEqual(["1", "1", "1", "1", "1"]);
+  });
+  it("chia không đều: làm tròn xuống 6 số thập phân, tổng vẫn đúng", () => {
+    const lines = [{ id: "l1", planned: "10" }];
+    const plan = buildSplitPlan(lines, 3, evenSplitQuantities(lines, 3), []);
+    expect(plan.ok && plan.parts.map((part) => part.lines[0].base_quantity)).toEqual(["3.333334", "3.333333", "3.333333"]);
+  });
+  it("tối đa 20 chuyến", () => {
+    const lines = [{ id: "l1", planned: "20" }];
+    expect(buildSplitPlan(lines, 20, evenSplitQuantities(lines, 20), []).ok).toBe(true);
+    expect(buildSplitPlan(lines, 21, evenSplitQuantities(lines, 21), []).ok).toBe(false);
   });
 });

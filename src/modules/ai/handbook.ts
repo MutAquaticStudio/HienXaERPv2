@@ -63,7 +63,7 @@ Dùng sổ tay này để hiểu hệ thống và hướng dẫn người dùng:
 - Công cụ: soan_gan_phieu_giao (người + xe + khung giờ, hoặc đơn vị vận chuyển ngoài).
 
 ### Tách phiếu giao
-- /admin/deliveries/[id]/split "Tách phiếu giao" [delivery.assign + delivery.create]: chia 2–5 phiếu khi phiếu còn chờ phân giao, hoặc đã phân giao mà thợ chưa bắt đầu, và chưa lấy hàng lên xe. Phiếu 1 giữ phần còn lại; chia lẻ được một dòng; chọn người / xe / giờ cho từng phiếu hoặc để trống (vào Chờ điều phối). Phiếu gốc bị hủy, giữ chỗ chuyển sang phiếu mới.
+- /admin/deliveries/[id]/split "Tách phiếu giao" [delivery.assign + delivery.create]: chia 2–20 phiếu (số chuyến) khi phiếu còn chờ phân giao, hoặc đã phân giao mà thợ chưa bắt đầu, và chưa lấy hàng lên xe. Phiếu 1 giữ phần còn lại; chia lẻ được một dòng; chọn người / xe / giờ cho từng phiếu hoặc để trống (vào Chờ điều phối). Phiếu gốc bị hủy, giữ chỗ chuyển sang phiếu mới.
 - Hủy kế hoạch giao: /admin/deliveries/[id]/cancel [delivery.exception], phiếu đang lập hoặc đã phân (D95) chưa lên hàng, thợ chưa bắt đầu việc; gỡ phân công, việc của thợ chuyển Đã hủy, nhả tồn đã giữ, phiếu rời lộ trình nháp, không hủy đơn.
 
 ### Thợ đi giao (cổng /work)

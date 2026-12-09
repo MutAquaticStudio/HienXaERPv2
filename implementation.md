@@ -3530,3 +3530,11 @@ Thay đổi (migration `20261024090000`–`20261024090900`, native 285, 290, 295
 ## D102 — Nợ cũ chuyển sang (08/12/2026)
 - Migration `20261208100000_carried_customer_debt.sql`: bảng `private.carried_debt_runs` (giấy phép một lần theo giao dịch), hàm `private.carried_debt_run_active`, sửa `private.enforce_operational_write` (nhánh nguồn đầu kỳ kiểu `CARRIED_DEBT` đi theo "chi nhánh đang vận hành"), lệnh `public.record_carried_customer_debt`. Server action `recordCarriedDebtAction`, nút ở trang Công nợ phải thu.
 - Kiểm: native test 420 PASS (toàn bộ native + invariant PASS trên PostgreSQL 16 cục bộ); lint 0 lỗi; test finance/receivables/ux-language PASS.
+
+## D103 — Đơn khách đặt tự duyệt luôn (09/12/2026)
+- Migration `20261209100000_d103_portal_auto_approve_always.sql`: thay `private.portal_auto_approve` (bù tồn bằng phiếu kiểm kho, duyệt vượt hạn mức có lý do, phân nguồn + phiếu giao); duyệt luôn các đơn khách đang chờ trong 3 ngày gần nhất.
+- Test native: 210 (thêm kho phụ để giữ luồng chờ), 345 (mục 7 đổi theo D103), 355 viết lại thành `355_d103_portal_auto_approve_always.sql` (thay test D88). Toàn bộ native PASS trên PostgreSQL 16 cục bộ.
+
+## D104 — Tách phiếu giao theo số chuyến (09/12/2026)
+- Migration `20261209110000_d104_split_delivery_by_trips.sql`: `split_delivery` cho 2–20 phiếu và cho thợ chính tách phiếu PLANNED; `field_split_delivery(phiếu, số chuyến, version, operation)` chia đều. Native test 430.
+- Giao diện: `SplitDeliveryForm` (ô số chuyến + Chia đều), `FieldSplitPanel` trên bảng Điều phối của app thợ. Chưa áp lên Production, chưa deploy.

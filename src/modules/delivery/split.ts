@@ -1,9 +1,9 @@
 import Decimal from "decimal.js";
 import { isExactEntryQuantity } from "@/lib/core/quantity";
 
-/** D46: a delivery note shared out into 2–5 notes before loading. */
+/** D46 + D104: a delivery note shared out into 2–20 notes ("số chuyến") before loading. */
 export const SPLIT_MIN_PARTS = 2;
-export const SPLIT_MAX_PARTS = 5;
+export const SPLIT_MAX_PARTS = 20;
 
 export type SplitLine = { id: string; planned: string };
 export type SplitAssignment = { employeeId: string; vehicleId: string; scheduledStart: string };
@@ -60,4 +60,23 @@ export function buildSplitPlan(lines: SplitLine[], partCount: number, quantities
     parts[index] = { ...parts[index], employee_id: assignment.employeeId, vehicle_id: assignment.vehicleId, scheduled_start: assignment.scheduledStart };
   }
   return { ok: true, parts };
+}
+
+/**
+ * D104 "Chia đều theo số chuyến": what Phiếu 2..n take of each line (quantity / trips rounded down to 6 decimals);
+ * Phiếu 1 keeps the rest, so the sum is exact. Returns the same shape the form edits, quantities[lineId][partIndex].
+ */
+export function evenSplitQuantities(lines: SplitLine[], trips: number): SplitQuantities {
+  const result: SplitQuantities = {};
+  if (!Number.isInteger(trips) || trips < SPLIT_MIN_PARTS) return result;
+  for (const line of lines) {
+    const each = new Decimal(line.planned).div(trips).toDecimalPlaces(6, Decimal.ROUND_DOWN);
+    result[line.id] = ["", ...Array.from({ length: trips - 1 }, () => (each.gt(0) ? each.toFixed() : ""))];
+  }
+  return result;
+}
+
+/** The quantity every trip carries when a line is shared evenly, for the "mỗi chuyến" preview (first trip keeps the remainder). */
+export function perTripQuantity(planned: string, trips: number) {
+  return new Decimal(planned).div(trips).toDecimalPlaces(6, Decimal.ROUND_DOWN).toFixed();
 }

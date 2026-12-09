@@ -47,7 +47,7 @@ function splitMessage(error: { message?: string; details?: string | null; hint?:
 }
 
 /**
- * "Tách phiếu giao": the original note is cancelled and 2–5 new notes are created with the quantities chosen, in one
+ * "Tách phiếu giao": the original note is cancelled and 2–20 new notes are created with the quantities chosen, in one
  * database command; a part with a driver, vehicle and time is assigned at once. The same click again returns the same notes.
  */
 export async function splitDeliveryAction(raw: unknown): Promise<SplitDeliveryResult> {

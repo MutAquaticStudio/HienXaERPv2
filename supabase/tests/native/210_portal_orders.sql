@@ -32,6 +32,8 @@ insert into public.pricing_rules(branch_id, scope_type, customer_id, material_id
   ('20000000-0000-4000-8000-00000000000a', 'CUSTOMER_MATERIAL', '7f210000-0000-4000-8000-000000000042', '7f210000-0000-4000-8000-000000000011', null, '7f210000-0000-4000-8000-000000000003', 1000, 1, 'CONTRACT', now() - interval '1 day', '10000000-0000-4000-8000-000000000001');
 -- 1 000 kg of cement in stock, no bricks.
 insert into public.warehouses(id, branch_id, code, name) values ('7f210000-0000-4000-8000-000000000020', '20000000-0000-4000-8000-00000000000a', 'NT_K210', 'Kho 210');
+-- D103 tự duyệt đơn khách khi chi nhánh có đúng một kho; kho thứ hai ở đây giữ đơn ở trạng thái chờ để thử luồng chờ duyệt / hủy / duyệt tay.
+insert into public.warehouses(id, branch_id, code, name) values ('7f210000-0000-4000-8000-000000000021', '20000000-0000-4000-8000-00000000000a', 'NT_K210B', 'Kho 210 phụ');
 insert into public.stock_counts(id, branch_id, warehouse_id, count_number, state, cutoff_at, created_by) values
   ('7f210000-0000-4000-8000-000000000070', '20000000-0000-4000-8000-00000000000a', '7f210000-0000-4000-8000-000000000020', 'NT-KK-210', 'APPROVED', now(), '10000000-0000-4000-8000-000000000001');
 insert into public.stock_count_lines(id, stock_count_id, material_id, expected_base_quantity, counted_base_quantity, adjustment_unit_cost_vnd, reason, recorded_by) values
@@ -123,6 +125,9 @@ begin
   exception when insufficient_privilege then failed := true; end;
   assert failed, 'receiver cannot order';
 
+  -- D79/D103: with a single active warehouse the next order is approved at once (the second warehouse only held the first order back).
+  perform pg_temp.act_as_admin();
+  update public.warehouses set active = false where id = '7f210000-0000-4000-8000-000000000021';
   -- A new delivery address becomes a site of the customer.
   perform pg_temp.act_as('7f210000-0000-4000-8000-0000000000a1');
   second := public.submit_portal_order(customer, null, jsonb_build_object('name', 'Nhà mới', 'address', '9 Nguyễn Trãi, Hà Nội', 'receiver_phone', '0901210100'),

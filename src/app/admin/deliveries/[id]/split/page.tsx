@@ -12,7 +12,7 @@ type Props = { params: Promise<{ id: string }> };
 type Line = { id: string; material_name_snapshot: string; source_mode: string; planned_base_quantity: string | number; base_uom_symbol: string };
 type Vehicle = { vehicle_id: string; plate_number: string; capacity_quantity: string | null; capacity_symbol: string | null; busy_delivery_number: string | null; busy_state: string | null; busy_until: string | null };
 
-/** D46 "Tách phiếu giao": share a note's lines out into 2–5 new notes before anything is loaded. */
+/** D46 "Tách phiếu giao": share a note's lines out into 2–20 new notes before anything is loaded. */
 export default async function SplitDeliveryPage({ params }: Props) {
   const access = await requireInternalPermission("delivery.assign");
   const { id } = await params;
@@ -37,7 +37,7 @@ export default async function SplitDeliveryPage({ params }: Props) {
       <p className="lede">{delivery.customer_name_snapshot} · {delivery.site_name_snapshot}</p></div></header>
     {canSplit ? <>
       <SplitDeliveryForm intro={<section className="card card-pad">
-        <p>Chia hàng của phiếu này cho 2–5 chuyến. Phiếu {delivery.delivery_number} sẽ được hủy, các phiếu mới ghi “Tách từ {delivery.delivery_number}”.</p>
+        <p>Chia hàng của phiếu này cho 2–20 chuyến (nhập số chuyến rồi bấm “Chia đều”). Phiếu {delivery.delivery_number} sẽ được hủy, các phiếu mới ghi “Tách từ {delivery.delivery_number}”.</p>
         <p className="muted">Hàng giữ chỗ trong kho chuyển sang các phiếu mới trong cùng một lần ghi. Đơn bán, công nợ và mã thanh toán không đổi.
           {delivery.execution_state === "ASSIGNED" && " Phân công hiện tại sẽ được gỡ và người giao nhận thông báo."}</p>
       </section>} deliveryId={delivery.id} version={delivery.version} allowAssign={!isDirect}

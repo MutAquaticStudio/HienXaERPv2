@@ -76,3 +76,34 @@ export async function fieldDispatchOptionsAction(kind: "DELIVERY" | "SERVICE_JOB
       : "Chưa tải được danh sách thợ. Kiểm tra kết nối rồi mở lại." };
   }
 }
+
+const splitInput = z.object({ deliveryId: z.guid(), trips: z.number().int().min(2).max(20), version: z.number().int().positive(), operationId: z.guid() });
+export type FieldSplitResult = { ok: true; numbers: string[] } | { ok: false; message: string; unknown?: boolean; reload?: boolean };
+
+function splitMessage(raw: string | undefined) {
+  if (raw?.includes("delivery_split_version_conflict")) return "Phiếu vừa thay đổi (có người nhận hoặc đã tách). Tải lại rồi tách lại.";
+  if (raw?.includes("delivery_split_parts_invalid")) return "Số chuyến từ 2 đến 20.";
+  if (raw?.includes("delivery_split_part_empty")) return "Hàng ít quá để chia cho từng ấy chuyến. Giảm số chuyến.";
+  if (raw?.includes("delivery_split_already_loaded") || raw?.includes("delivery_split_after_work_started")) return "Phiếu đã lấy hàng hoặc đã bắt đầu, không tách được nữa.";
+  if (raw?.includes("delivery_reservation_state_conflict")) return "Hàng giữ chỗ trong kho không khớp với phiếu. Báo văn phòng kiểm tra kho.";
+  return "Chưa tách được phiếu. Tải lại trang rồi thử lại, hoặc báo văn phòng.";
+}
+
+/** D104 "Tách chuyến": the lead worker shares a waiting delivery evenly into N trips to give to different people. Same operation id = same result. */
+export async function fieldSplitDeliveryAction(input: { deliveryId: string; trips: number; version: number; operationId: string }): Promise<FieldSplitResult> {
+  const parsed = splitInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Nhập số chuyến từ 2 đến 20." };
+  const context = await authenticatedPortalClient();
+  if (!context) return { ok: false, message: "Phiên đăng nhập đã hết hạn. Đăng nhập lại." };
+  try {
+    const result = await portalRpc<{ deliveries?: { number: string }[] }>(context.supabase, "field_split_delivery", {
+      target_delivery_id: parsed.data.deliveryId, trips: parsed.data.trips, expected_version: parsed.data.version, operation_id: parsed.data.operationId });
+    revalidatePath("/work", "layout");
+    return { ok: true, numbers: (result?.deliveries ?? []).map((item) => item.number) };
+  } catch (error) {
+    if (!(error instanceof PortalRpcError)) return { ok: false, unknown: true, message: UNKNOWN };
+    const reload = Boolean(error.rawMessage?.includes("delivery_split_version_conflict") || error.rawMessage?.includes("delivery_split_already_loaded"));
+    if (reload) revalidatePath("/work", "layout");
+    return { ok: false, message: splitMessage(error.rawMessage), reload };
+  }
+}

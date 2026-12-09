@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { formatQuantity } from "@/lib/core/quantity";
 import { splitDeliveryAction } from "@/modules/delivery/split-actions";
-import { buildSplitPlan, remainderOf, SPLIT_MAX_PARTS, SPLIT_MIN_PARTS, type SplitAssignment, type SplitQuantities } from "@/modules/delivery/split";
+import { buildSplitPlan, evenSplitQuantities, remainderOf, SPLIT_MAX_PARTS, SPLIT_MIN_PARTS, type SplitAssignment, type SplitQuantities } from "@/modules/delivery/split";
 
 export type SplitFormLine = { id: string; name: string; planned: string; unit: string };
 export type SplitOption = { id: string; label: string };
@@ -67,14 +67,16 @@ export function SplitDeliveryForm({ deliveryId, version, lines, employees, vehic
 
   return <>{intro}<section className="card card-pad split-form">
     <div className="field">
-      <span className="field-label" id="split-count-label">Tách thành</span>
-      <div className="segmented" role="group" aria-labelledby="split-count-label">
-        {Array.from({ length: SPLIT_MAX_PARTS - SPLIT_MIN_PARTS + 1 }, (_, index) => index + SPLIT_MIN_PARTS).map((count) =>
-          <button key={count} type="button" className={count === partCount ? "active" : undefined} aria-pressed={count === partCount}
-            onClick={() => { setPartCount(count); changed(); }}>{count} phiếu</button>)}
+      <label className="field-label" htmlFor="split-count">Số chuyến (số phiếu mới)</label>
+      <div className="split-count-row">
+        <input id="split-count" type="number" inputMode="numeric" min={SPLIT_MIN_PARTS} max={SPLIT_MAX_PARTS} value={partCount}
+          onChange={(event) => { const next = Math.round(Number(event.target.value)); if (Number.isFinite(next)) { setPartCount(Math.min(SPLIT_MAX_PARTS, Math.max(SPLIT_MIN_PARTS, next))); changed(); } }} />
+        <button type="button" className="button button-secondary" onClick={() => { setQuantities(evenSplitQuantities(lines.map((line) => ({ id: line.id, planned: line.planned })), partCount)); changed(); }}>
+          Chia đều {partCount} chuyến</button>
       </div>
+      <span className="muted">Từ {SPLIT_MIN_PARTS} đến {SPLIT_MAX_PARTS} chuyến. Ví dụ đơn 5 xe cát: nhập 5 rồi bấm “Chia đều” để mỗi chuyến 1 xe; sửa tay từng ô nếu chia không đều.</span>
     </div>
-    <p className="muted">Nhập số lượng cho Phiếu 2 trở đi. Phần còn lại của mỗi dòng tự để ở Phiếu 1. Được chia lẻ một dòng cho nhiều phiếu.</p>
+    <p className="muted">Nhập số lượng cho Phiếu 2 trở đi (hoặc bấm “Chia đều”). Phần còn lại của mỗi dòng tự để ở Phiếu 1. Được chia lẻ một dòng cho nhiều phiếu.</p>
     <div className="table-wrap"><table>
       <thead><tr><th>Dòng hàng</th><th className="numeric">Kế hoạch</th>{partNumbers.map((part) => <th key={part} className="numeric">Phiếu {part}</th>)}</tr></thead>
       <tbody>{lines.map((line) => {
