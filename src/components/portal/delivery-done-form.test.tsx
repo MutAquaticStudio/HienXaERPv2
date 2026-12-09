@@ -76,3 +76,15 @@ it("sends a failed delivery without a note", async () => {
   await waitFor(() => expect(navigation.push).toHaveBeenCalledWith("/work?notice=delivery-reported"));
   expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({ lines: [{ deliveryLineId: cement.id, actualBaseQuantity: "0" }], note: "", evidenceIds: [] });
 });
+
+it("cho chọn ảnh giao hàng từ thư viện của máy (không ép mở camera)", async () => {
+  fetcher.mockResolvedValueOnce({ ok: true, json: async () => ({ evidenceId: "66666666-6666-4666-8666-666666666666" }) });
+  render(<DeliveryDoneForm workItemId={workItemId} version={2} delivery={delivery} receiverName="Anh Nhận" />);
+  const library = screen.getByLabelText("Chọn ảnh giao hàng từ thư viện") as HTMLInputElement;
+  expect(library).not.toHaveAttribute("capture");
+  const click = vi.spyOn(library, "click");
+  fireEvent.click(screen.getByRole("button", { name: "Chọn từ thư viện" }));
+  expect(click).toHaveBeenCalled();
+  fireEvent.change(library, { target: { files: [photo()] } });
+  expect(await screen.findByRole("button", { name: "Xác nhận đã giao (1 ảnh)" })).toBeInTheDocument();
+});
