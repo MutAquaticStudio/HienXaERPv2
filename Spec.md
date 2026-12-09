@@ -3354,3 +3354,10 @@ Owner G01–G23 prompt authorizes source/schema, isolated QA, commits and Draft 
 ## D102 — Nợ cũ chuyển sang (Owner 08/12/2026)
 
 Owner duyệt (cách 2): ghi công nợ của khách từ các kỳ trước khi dùng phần mềm bằng một lệnh riêng, không mở lại quy trình opening/gói đầu kỳ đã bỏ ngày 12/10/2026. Lệnh `record_carried_customer_debt(chi nhánh, khách, số tiền > 0, ngày nợ, ghi chú 3–500 ký tự, operation_id)`: quyền `finance.ar.adjust`, idempotent theo `operation_id`, không nhận ngày tương lai, tạo một khoản phải thu loại "Số dư đầu kỳ" có nguồn, lý do, người ghi và nhật ký. Chỉ cộng nợ; khách trả thừa dùng phiếu thu trả trước. Đường nhập gói opening cũ giữ nguyên (bắt buộc gói Owner duyệt); đường mới chỉ qua lệnh này, trong cùng giao dịch. UI: nút "Ghi nợ cũ chuyển sang" ở `/admin/receivables?customer=…`. Test: `supabase/tests/native/420_carried_customer_debt.sql`.
+
+## D103 — Đơn khách đặt tự duyệt luôn (Owner 09/12/2026)
+
+Owner: "bây giờ đừng cho chờ duyệt mà tự động duyệt luôn đi" và chọn "Duyệt luôn kể cả khi vượt hạn mức, nợ quá hạn". Thay D79/D88 cho đơn đặt trên cổng khách (SPEC-CUSTPORTAL-005):
+- Đơn được duyệt ngay lúc khách gửi (xác nhận + phân nguồn từ kho + tạo phiếu giao để thợ thấy trong Kho việc).
+- Kho thiếu: bù đúng phần thiếu bằng một phiếu kiểm kho duyệt luôn (giá vốn 85% giá bán); vượt hạn mức / nợ quá hạn / chưa có hạn mức: duyệt vượt hạn mức có ghi lý do.
+- Chỉ còn chờ khi chi nhánh không có đúng một kho hoạt động hoặc không có tài khoản duyệt thay; thông báo văn phòng ghi lý do.

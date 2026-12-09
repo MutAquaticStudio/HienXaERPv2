@@ -210,21 +210,22 @@ begin
   perform pg_temp.act_as(user_a);
   assert exists (select 1 from jsonb_array_elements(public.worker_delivery_pool()) x where x->>'id' = d2::text), 'its delivery is in the pool';
 
-  -- 7. Not enough stock, or over the credit limit: waits for "Duyệt đơn", the reason is in the notification.
+  -- 7. D103 (Owner 09/12/2026): không còn chờ duyệt — kho thiếu thì bù tồn, vượt hạn mức thì duyệt vượt hạn mức có lý do.
   perform pg_temp.act_as('7f345000-0000-4000-8000-0000000000a1');
   other := public.submit_portal_order('7f345000-0000-4000-8000-000000000010', '7f345000-0000-4000-8000-000000000011', null, null,
     jsonb_build_array(jsonb_build_object('material_id', cement, 'ordered_uom_id', kg, 'quantity', '20000')), null, '7f345000-0000-4000-8000-0000000000e2');
   perform pg_temp.act_as_admin();
-  assert (select commercial_state from public.sales_orders where id = other) = 'DRAFT', 'short stock waits';
-  assert (select body like '%— chờ duyệt (kho chưa đủ hàng)' from public.notifications where kind = 'order.portal_submitted' and entity_id = other),
-    'reason: stock';
+  assert (select commercial_state from public.sales_orders where id = other) = 'CONFIRMED', 'short stock is topped up and approved';
+  assert exists (select 1 from public.audit_events where entity_id = other and action = 'sales_order.portal_auto_approved' and reason like '%kho thiếu đã bù tồn%'),
+    'top-up audited';
+  assert (select count(*) from public.deliveries where sales_order_id = other and execution_state = 'PLANNED') >= 1, 'delivery planned for the pool';
   perform pg_temp.act_as('7f345000-0000-4000-8000-0000000000a2');
   other := public.submit_portal_order('7f345000-0000-4000-8000-000000000014', '7f345000-0000-4000-8000-000000000015', null, null,
     jsonb_build_array(jsonb_build_object('material_id', cement, 'ordered_uom_id', kg, 'quantity', '10')), null, '7f345000-0000-4000-8000-0000000000e3');
   perform pg_temp.act_as_admin();
-  assert (select commercial_state from public.sales_orders where id = other) = 'DRAFT'
-    and not exists (select 1 from public.credit_commitments where sales_order_id = other), 'over the limit waits, nothing held';
-  assert (select body like '%— chờ duyệt tay (vượt hạn mức nợ)' from public.notifications where kind = 'order.portal_submitted' and entity_id = other),
-    'reason: credit';
+  assert (select commercial_state from public.sales_orders where id = other) = 'CONFIRMED', 'over the limit is approved anyway';
+  assert exists (select 1 from public.sales_order_credit_overrides where sales_order_id = other), 'credit override recorded with a reason';
+  assert exists (select 1 from public.audit_events where entity_id = other and action = 'sales_order.portal_auto_approved' and reason like '%vượt hạn mức%'),
+    'override audited';
 end
 $test$;
