@@ -3540,4 +3540,4 @@ Thay đổi (migration `20261024090000`–`20261024090900`, native 285, 290, 295
 - Giao diện: `SplitDeliveryForm` (ô số chuyến + Chia đều), `FieldSplitPanel` trên bảng Điều phối của app thợ. Chưa áp lên Production, chưa deploy.
 
 ## D105 — OT theo khung giờ (10/12/2026)
-Migration `20261210090000_d105_overtime_time_bands.sql` (chưa áp Production, chờ lệnh Owner). Test native 307 cập nhật (OT 17h–19h = ×1,25 → 312.500 đ), 440 mới. Bảng lương đã chốt không đổi; chỉ tính/tính lại.
+Migration `20261210090000_d105_overtime_time_bands.sql` (đã áp Production 12/12/2026 theo lệnh Owner, cùng D101 `20261203120000_d101_allow_overlapping_work.sql`). Test native 307 cập nhật (OT 17h–19h = ×1,25 → 312.500 đ), 440 mới. Bảng lương đã chốt không đổi; chỉ tính/tính lại.
