@@ -3374,3 +3374,10 @@ Owner: "5h31–7h30 x1.25 · 7h31–9h30 x1.5 · 9h31–11h30 x1.75 — set giú
 - Phút làm thêm vẫn là phút sau giờ tan ca; mỗi phút nhân hệ số theo giờ đồng hồ (giờ Việt Nam): 17h31–19h30 ×1,25; 19h31–21h30 ×1,5; 21h31–23h30 ×1,75. Phút trước 17h31 tính ×1,25; sau 23h30 và sau nửa đêm tính ×1,75 (quy ước kỹ thuật, Owner chưa nêu).
 - Ngày nghỉ và ngày lễ dùng cùng bảng này; các hệ số ngày thường/nghỉ/lễ trong hồ sơ lương không còn dùng cho tiền OT. Đơn giá giờ vẫn theo hồ sơ lương (đơn giá OT riêng hoặc lương/ngày chuẩn/8).
 - Migration `20261210090000_d105_overtime_time_bands.sql` (`private.overtime_weighted_minutes`, `compute_payroll_line`); test `supabase/tests/native/440_d105_overtime_time_bands.sql`, `307` cập nhật.
+
+## D106 — Thợ chính tự điền hàng cho từng chuyến khi tách phiếu (Owner 12/12/2026)
+- "Tách chuyến" trên app thợ: ô số chuyến gõ tự do (2–20), có nút −/+; gõ 3 ra 3, không nhảy 20.
+- Thợ chính điền số lượng từng dòng hàng cho Chuyến 2 trở đi (theo đơn vị bán, chấp nhận dấu phẩy); Chuyến 1 tự giữ phần còn lại.
+  Ví dụ đơn 2 tấn xi, 1000 viên gạch đặc, 3 xe cát: Chuyến 2 = 1 tấn xi + 500 viên; Chuyến 3 = 2 xe cát + 500 viên; Chuyến 1 = 1 tấn xi + 1 xe cát.
+- Nút "Chia đều N chuyến" điền sẵn rồi sửa tay. Chuyến nào cũng phải có hàng; không chia quá số lượng phiếu.
+- Sau khi tách, giao từng phiếu cho từng người như trước. RPC `public.field_split_delivery_lines` (quyền `work.field_dispatch`) gọi `split_delivery`.

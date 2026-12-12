@@ -83,7 +83,10 @@ export type FieldSplitResult = { ok: true; numbers: string[] } | { ok: false; me
 function splitMessage(raw: string | undefined) {
   if (raw?.includes("delivery_split_version_conflict")) return "Phiếu vừa thay đổi (có người nhận hoặc đã tách). Tải lại rồi tách lại.";
   if (raw?.includes("delivery_split_parts_invalid")) return "Số chuyến từ 2 đến 20.";
-  if (raw?.includes("delivery_split_part_empty")) return "Hàng ít quá để chia cho từng ấy chuyến. Giảm số chuyến.";
+  if (raw?.includes("delivery_split_part_empty")) return "Có chuyến chưa có hàng (chuyến 1 giữ phần còn lại cũng phải còn hàng). Điền hàng cho chuyến đó hoặc giảm số chuyến.";
+  if (raw?.includes("delivery_split_quantity_mismatch")) return "Tổng hàng chia cho các chuyến vượt số lượng của phiếu. Giảm số lượng rồi tách lại.";
+  if (raw?.includes("delivery_split_quantity_invalid")) return "Số lượng chỉ gồm chữ số, tối đa 6 chữ số sau dấu phẩy.";
+  if (raw?.includes("delivery_split_line_not_on_delivery")) return "Có dòng hàng không còn trên phiếu. Tải lại rồi tách lại.";
   if (raw?.includes("delivery_split_already_loaded") || raw?.includes("delivery_split_after_work_started")) return "Phiếu đã lấy hàng hoặc đã bắt đầu, không tách được nữa.";
   if (raw?.includes("delivery_reservation_state_conflict")) return "Hàng giữ chỗ trong kho không khớp với phiếu. Báo văn phòng kiểm tra kho.";
   return "Chưa tách được phiếu. Tải lại trang rồi thử lại, hoặc báo văn phòng.";
@@ -98,6 +101,31 @@ export async function fieldSplitDeliveryAction(input: { deliveryId: string; trip
   try {
     const result = await portalRpc<{ deliveries?: { number: string }[] }>(context.supabase, "field_split_delivery", {
       target_delivery_id: parsed.data.deliveryId, trips: parsed.data.trips, expected_version: parsed.data.version, operation_id: parsed.data.operationId });
+    revalidatePath("/work", "layout");
+    return { ok: true, numbers: (result?.deliveries ?? []).map((item) => item.number) };
+  } catch (error) {
+    if (!(error instanceof PortalRpcError)) return { ok: false, unknown: true, message: UNKNOWN };
+    const reload = Boolean(error.rawMessage?.includes("delivery_split_version_conflict") || error.rawMessage?.includes("delivery_split_already_loaded"));
+    if (reload) revalidatePath("/work", "layout");
+    return { ok: false, message: splitMessage(error.rawMessage), reload };
+  }
+}
+
+const takesInput = z.object({
+  deliveryId: z.guid(), version: z.number().int().positive(), operationId: z.guid(),
+  /** Chuyến 2..n: hàng từng dòng theo đơn vị bán; chuyến 1 giữ phần còn lại. */
+  takes: z.array(z.array(z.object({ delivery_line_id: z.guid(), quantity: z.string().regex(/^\d{1,12}(\.\d{1,6})?$/) })).max(50)).min(1).max(19),
+});
+
+/** D106 "Tách chuyến" tự điền: thợ chính ghi hàng cho từng chuyến; chuyến 1 giữ phần còn lại. Same operation id = same result. */
+export async function fieldSplitDeliveryLinesAction(input: z.input<typeof takesInput>): Promise<FieldSplitResult> {
+  const parsed = takesInput.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Số lượng chưa đúng. Chỉ nhập chữ số, tối đa 6 chữ số sau dấu phẩy; từ 2 đến 20 chuyến." };
+  const context = await authenticatedPortalClient();
+  if (!context) return { ok: false, message: "Phiên đăng nhập đã hết hạn. Đăng nhập lại." };
+  try {
+    const result = await portalRpc<{ deliveries?: { number: string }[] }>(context.supabase, "field_split_delivery_lines", {
+      target_delivery_id: parsed.data.deliveryId, takes: parsed.data.takes, expected_version: parsed.data.version, operation_id: parsed.data.operationId });
     revalidatePath("/work", "layout");
     return { ok: true, numbers: (result?.deliveries ?? []).map((item) => item.number) };
   } catch (error) {

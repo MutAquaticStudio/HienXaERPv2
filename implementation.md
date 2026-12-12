@@ -3541,3 +3541,6 @@ Thay đổi (migration `20261024090000`–`20261024090900`, native 285, 290, 295
 
 ## D105 — OT theo khung giờ (10/12/2026)
 Migration `20261210090000_d105_overtime_time_bands.sql` (đã áp Production 12/12/2026 theo lệnh Owner, cùng D101 `20261203120000_d101_allow_overlapping_work.sql`). Test native 307 cập nhật (OT 17h–19h = ×1,25 → 312.500 đ), 440 mới. Bảng lương đã chốt không đổi; chỉ tính/tính lại.
+
+## D106 — Tách chuyến tự điền trên app thợ (12/12/2026)
+Migration `20261212100000_d106_field_split_custom.sql`: `private.field_delivery_lines` thêm `id`; RPC mới `public.field_split_delivery_lines`. Test native 441. Giao diện `src/components/portal/field-split-panel.tsx` (ô số chuyến gõ tự do, điền từng chuyến, chuyến 1 giữ phần còn lại). Đã áp Production 12/12/2026 theo lệnh Owner.

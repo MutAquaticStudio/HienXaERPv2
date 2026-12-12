@@ -237,3 +237,17 @@
 .splitBox { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--portal-border-strong, #d5dee9); border-radius: var(--radius-lg); }
 .splitLabel { display: grid; gap: 6px; font-weight: 600; }
 .splitLabel input { min-height: 48px; padding: 0 12px; font-size: 16px; border: 1px solid var(--portal-border-strong, #d5dee9); border-radius: var(--radius-md, 8px); }
+.splitCount { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 8px; }
+.splitCount button { min-height: 48px; padding: 0; font-size: 20px; }
+.splitCount input { min-height: 48px; min-width: 0; text-align: center; font-size: 18px; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--portal-border-strong, #d5dee9); border-radius: var(--radius-md, 8px); }
+.splitTrip { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid var(--portal-border, #e3e9f1); border-radius: var(--radius-md, 8px); }
+.splitTrip legend { padding: 0 4px; font-weight: 600; }
+.splitRow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
+.splitRow > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.splitRow small { color: var(--portal-muted, #5a6b82); }
+.splitRow strong { flex: none; font-variant-numeric: tabular-nums; }
+.splitRow strong[data-negative] { color: var(--danger, #b42318); }
+.splitInput { flex: none; display: flex; align-items: center; gap: 6px; }
+.splitInput input { width: 96px; min-height: 44px; padding: 0 10px; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums;
+  border: 1px solid var(--portal-border-strong, #d5dee9); border-radius: var(--radius-md, 8px); }
