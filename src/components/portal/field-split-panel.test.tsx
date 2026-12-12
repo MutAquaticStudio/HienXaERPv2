@@ -69,5 +69,5 @@ it("'Chia đều' fills every trip; decimals with a comma are accepted", async (
   fireEvent.change(field("Cát đen", 2), { target: { value: "1,5" } });
   fireEvent.click(screen.getByRole("button", { name: "Tách thành 2 phiếu" }));
   await waitFor(() => expect(actions.fieldSplitDeliveryLinesAction).toHaveBeenCalled());
-  expect(actions.fieldSplitDeliveryLinesAction.mock.calls[0][0].takes[0]).toContainEqual({ delivery_line_id: lines[2].id, quantity: "1.5" });
+  expect((actions.fieldSplitDeliveryLinesAction.mock.calls as unknown as [{ takes: unknown[][] }][])[0][0].takes[0]).toContainEqual({ delivery_line_id: lines[2].id, quantity: "1.5" });
 });
