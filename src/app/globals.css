@@ -2667,4 +2667,5 @@ a.card:hover, a.card:focus-visible { transform: translateY(-2px); border-color: 
 body:has(.app-update) { padding-bottom: 150px; }
 
 .split-count-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.split-count-row input { width: 96px; }
+.split-count-row input { width: 72px; min-height: 44px; text-align: center; font-size: 1.1rem; }
+.split-step { min-width: 44px; min-height: 44px; font-size: 1.25rem; line-height: 1; }

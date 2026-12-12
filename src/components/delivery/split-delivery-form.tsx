@@ -21,6 +21,8 @@ export function SplitDeliveryForm({ deliveryId, version, lines, employees, vehic
   intro?: ReactNode;
 }) {
   const [partCount, setPartCount] = useState(SPLIT_MIN_PARTS);
+  // What is typed in the trip box. Kept apart from partCount so a half-typed number (e.g. "2" then "3" → "23") never snaps to the maximum.
+  const [countDraft, setCountDraft] = useState(String(SPLIT_MIN_PARTS));
   const [quantities, setQuantities] = useState<SplitQuantities>({});
   const [assignments, setAssignments] = useState<SplitAssignment[]>(() => Array.from({ length: SPLIT_MAX_PARTS }, () => ({ employeeId: "", vehicleId: "", scheduledStart: "" })));
   const [operationId, setOperationId] = useState(() => crypto.randomUUID());
@@ -41,6 +43,16 @@ export function SplitDeliveryForm({ deliveryId, version, lines, employees, vehic
       return { ...current, [lineId]: row };
     });
     changed();
+  }
+  function applyPartCount(next: number) {
+    const clamped = Math.min(SPLIT_MAX_PARTS, Math.max(SPLIT_MIN_PARTS, next));
+    setPartCount(clamped); setCountDraft(String(clamped)); changed();
+  }
+  function typeCount(raw: string) {
+    const digits = raw.replace(/\D/g, "").slice(0, 2);
+    setCountDraft(digits);
+    const next = Number(digits);
+    if (digits && next >= SPLIT_MIN_PARTS && next <= SPLIT_MAX_PARTS) { setPartCount(next); changed(); }
   }
   function setAssignment(part: number, field: keyof SplitAssignment, value: string) {
     setAssignments((current) => current.map((item, index) => index === part ? { ...item, [field]: value,
@@ -69,8 +81,10 @@ export function SplitDeliveryForm({ deliveryId, version, lines, employees, vehic
     <div className="field">
       <label className="field-label" htmlFor="split-count">Số chuyến (số phiếu mới)</label>
       <div className="split-count-row">
-        <input id="split-count" type="number" inputMode="numeric" min={SPLIT_MIN_PARTS} max={SPLIT_MAX_PARTS} value={partCount}
-          onChange={(event) => { const next = Math.round(Number(event.target.value)); if (Number.isFinite(next)) { setPartCount(Math.min(SPLIT_MAX_PARTS, Math.max(SPLIT_MIN_PARTS, next))); changed(); } }} />
+        <button type="button" className="button button-secondary split-step" aria-label="Giảm số chuyến" disabled={partCount <= SPLIT_MIN_PARTS} onClick={() => applyPartCount(partCount - 1)}>−</button>
+        <input id="split-count" type="text" inputMode="numeric" pattern="[0-9]*" autoComplete="off" value={countDraft}
+          onFocus={(event) => event.target.select()} onChange={(event) => typeCount(event.target.value)} onBlur={() => setCountDraft(String(partCount))} />
+        <button type="button" className="button button-secondary split-step" aria-label="Tăng số chuyến" disabled={partCount >= SPLIT_MAX_PARTS} onClick={() => applyPartCount(partCount + 1)}>+</button>
         <button type="button" className="button button-secondary" onClick={() => { setQuantities(evenSplitQuantities(lines.map((line) => ({ id: line.id, planned: line.planned })), partCount)); changed(); }}>
           Chia đều {partCount} chuyến</button>
       </div>
@@ -78,7 +92,7 @@ export function SplitDeliveryForm({ deliveryId, version, lines, employees, vehic
     </div>
     <p className="muted">Nhập số lượng cho Phiếu 2 trở đi (hoặc bấm “Chia đều”). Phần còn lại của mỗi dòng tự để ở Phiếu 1. Được chia lẻ một dòng cho nhiều phiếu.</p>
     <div className="table-wrap"><table>
-      <thead><tr><th>Dòng hàng</th><th className="numeric">Kế hoạch</th>{partNumbers.map((part) => <th key={part} className="numeric">Phiếu {part}</th>)}</tr></thead>
+      <thead><tr><th>Dòng hàng</th><th className="numeric">Kế hoạch</th>{partNumbers.map((part) => <th key={part} className="numeric">Phiếu {part}{part === 1 ? " (phần còn lại)" : ""}</th>)}</tr></thead>
       <tbody>{lines.map((line) => {
         const row = quantities[line.id] ?? [];
         const left = remainderOf({ id: line.id, planned: line.planned }, row.slice(1, partCount));
