@@ -63,3 +63,18 @@ it("D104: ô số chuyến + Chia đều điền số lượng cho các chuyến
   expect(screen.getByLabelText("Cát đen cho Phiếu 5 (xe)")).toHaveValue("1");
   expect(screen.getByRole("button", { name: "Tách thành 5 phiếu" })).toBeEnabled();
 });
+
+it("gõ số chuyến trên điện thoại không bị nhảy về 20; có nút tăng/giảm", () => {
+  render(<SplitDeliveryForm {...props} />);
+  const box = screen.getByLabelText("Số chuyến (số phiếu mới)");
+  fireEvent.change(box, { target: { value: "23" } });
+  expect(screen.getByRole("button", { name: "Tách thành 2 phiếu" })).toBeInTheDocument();
+  fireEvent.blur(box);
+  expect(box).toHaveValue("2");
+  fireEvent.change(box, { target: { value: "4" } });
+  expect(box).toHaveValue("4");
+  fireEvent.click(screen.getByRole("button", { name: "Tăng số chuyến" }));
+  expect(box).toHaveValue("5");
+  fireEvent.click(screen.getByRole("button", { name: "Giảm số chuyến" }));
+  expect(screen.getByRole("button", { name: "Tách thành 4 phiếu" })).toBeInTheDocument();
+});
