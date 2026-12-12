@@ -30,7 +30,7 @@ export type FieldDispatchWaitingDelivery = {
   customer_name?: string;
   site_name?: string;
   address?: string;
-  lines: { material_name: string; quantity: string; unit: string }[];
+  lines: { id?: string; material_name: string; quantity: string; unit: string }[];
   declined?: FieldDispatchDeclined[];
   /** Every free worker + truck; loaded when the sheet opens (field_dispatch_options), absent on the board. */
   pairs?: FieldDispatchPair[];
