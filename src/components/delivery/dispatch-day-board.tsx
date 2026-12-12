@@ -29,11 +29,13 @@ export type DispatchAssignOptions = { drivers: AssignOption[]; vehicles: AssignO
  * D22: the day by driver (timeline of deliveries), what still waits for a truck, and "Tự chia việc". The waiting
  * deliveries are a compact table that scrolls inside its box, beside the drivers on a wide screen.
  */
-export function DispatchDayBoard({ day, board, canAssign, notice, error, assign, fieldLabels, goods }: { day: string; board: DispatchDay; canAssign: boolean; notice?: string; error?: string; assign?: DispatchAssignOptions;
+export function DispatchDayBoard({ day, board, canAssign, notice, error, assign, fieldLabels, goods, canCancel }: { day: string; board: DispatchDay; canAssign: boolean; notice?: string; error?: string; assign?: DispatchAssignOptions;
   /** D85: delivery id → "Thợ chính Tuấn giao" / "Tuấn đổi người: Hùng → Sơn" / "Thợ chính tự nhận". */
   fieldLabels?: Record<string, string>;
   /** Mã phiếu giao → hàng khách lấy (hiện thành các dòng nhỏ dưới phiếu). */
-  goods?: Record<string, DispatchGoodsLine[]> }) {
+  goods?: Record<string, DispatchGoodsLine[]>;
+  /** Có quyền xử lý ngoại lệ giao hàng: hiện nút "Hủy chuyến" (mở trang hủy có nhập lý do). */
+  canCancel?: boolean }) {
   return <section className="card card-pad dispatch-day" aria-labelledby="dispatch-day-title">
     <div className="section-head flush"><h2 id="dispatch-day-title">Lịch giao theo tài xế</h2>
       <form className="inline-actions" action="/admin/dispatch" method="get"><label className="sr-only" htmlFor="dispatch-day">Ngày</label>
@@ -47,7 +49,7 @@ export function DispatchDayBoard({ day, board, canAssign, notice, error, assign,
         {canAssign && board.waiting.length > 0 && <form action={autoDispatchDayAction}><input type="hidden" name="day" value={day} />
           <input type="hidden" name="operationId" value={randomUUID()} /><button className="button button-primary button-compact" type="submit">Tự chia việc</button></form>}</div>
       {board.waiting.length === 0 ? <p className="muted">Không có phiếu chờ điều phối.</p>
-        : <DispatchWaitingTable day={day} canAssign={canAssign} drivers={assign?.drivers ?? []} vehicles={assign?.vehicles ?? []} stopMinutes={assign?.stopMinutes ?? 60}
+        : <DispatchWaitingTable day={day} canAssign={canAssign} canCancel={canCancel ?? false} drivers={assign?.drivers ?? []} vehicles={assign?.vehicles ?? []} stopMinutes={assign?.stopMinutes ?? 60}
           rows={board.waiting.map((item) => ({ ...item, goods: goods?.[item.id] ?? [], version: assign?.versions[item.id] ?? null, assignOperationId: randomUUID(), proposalOperationId: randomUUID() }))} />}
     </div>
     {board.drivers.length === 0 ? <p className="muted">Chưa có tài xế nào trong lịch. Khai báo “Tài xế mặc định” cho xe trong danh mục Xe để tự chia việc; vẫn có thể bấm “Gán” ở phiếu chờ để phân tay.</p> : <div className="dispatch-drivers">
@@ -57,7 +59,8 @@ export function DispatchDayBoard({ day, board, canAssign, notice, error, assign,
           {driver.deliveries.map((item) => <li key={item.id}><span className="mono">{time(item.start)}–{time(item.end)}</span>
             <Link className="code-link mono" href={`/admin/deliveries/${item.id}`}>{item.number}</Link><span>{item.customer} · {item.site}<GoodsLines lines={goods?.[item.id]} /></span>
             <StatusBadge tone={deliveryStateTone(item.state)}>{deliveryStateLabel(item.state)}</StatusBadge>
-            {fieldLabels?.[item.id] && <StatusBadge tone="info">{fieldLabels[item.id]}</StatusBadge>}</li>)}</ol>}
+            {fieldLabels?.[item.id] && <StatusBadge tone="info">{fieldLabels[item.id]}</StatusBadge>}
+            {canCancel && ["PLANNED", "ASSIGNED"].includes(item.state) && <Link className="button button-danger button-compact" href={`/admin/deliveries/${item.id}/cancel`}>Hủy chuyến</Link>}</li>)}</ol>}
       </article>)}
     </div>}
     </div>

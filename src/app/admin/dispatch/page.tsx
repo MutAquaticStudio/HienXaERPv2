@@ -112,7 +112,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   }
   return <div className="page-stack">
     <header className="page-heading"><div><h1>Điều phối giao hàng</h1><p className="lede">Phân công và theo dõi tiến độ giao hàng.</p></div>{access.permissions.has("roles.manage") && <div className="action-cluster"><Link className="button button-secondary" href="/admin/dispatch/resources?kind=vehicles">Xe</Link><Link className="button button-secondary" href="/admin/dispatch/resources?kind=machines">Máy / thiết bị</Link></div>}</header>
-    {dayData ? <DispatchDayBoard day={day} board={dayData as DispatchDay} canAssign={access.permissions.has("delivery.assign")} assign={assign} fieldLabels={(fieldLabels as Record<string, string> | null) ?? undefined} goods={goods}
+    {dayData ? <DispatchDayBoard day={day} board={dayData as DispatchDay} canAssign={access.permissions.has("delivery.assign")} assign={assign} fieldLabels={(fieldLabels as Record<string, string> | null) ?? undefined} goods={goods} canCancel={access.permissions.has("delivery.exception")}
       notice={firstValue(query.dispatched) || undefined} error={firstValue(query.error) || undefined} />
       : <p className="form-message" role="alert">Chưa tải được lịch giao theo tài xế. Hãy tải lại trang.</p>}
     <FleetMap initial={fleet as FleetPosition[]} />

@@ -85,3 +85,12 @@ it("lists the goods under each waiting delivery and each driver stop", () => {
   expect(within(waiting).getByText(/Cát đen/)).toHaveTextContent("1,5 m3");
   expect(within(waiting).getByText(/Gạch đỏ/)).toHaveTextContent("500 viên");
 });
+
+it("offers 'Hủy chuyến' only with the exception right, on waiting and not-yet-started stops", () => {
+  const { unmount } = render(<DispatchDayBoard day="2026-10-20" board={board} canAssign canCancel />);
+  const links = screen.getAllByRole("link", { name: "Hủy chuyến" });
+  expect(links.map((l) => l.getAttribute("href"))).toEqual(["/admin/deliveries/d2/cancel", "/admin/deliveries/d1/cancel"]);
+  unmount();
+  render(<DispatchDayBoard day="2026-10-20" board={board} canAssign />);
+  expect(screen.queryByRole("link", { name: "Hủy chuyến" })).toBeNull();
+});
