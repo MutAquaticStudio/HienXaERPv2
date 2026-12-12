@@ -6,6 +6,8 @@ import { applyDispatchProposalAction, quickAssignDeliveryAction } from "@/module
 
 export type WaitingDelivery = { id: string; number: string; customer: string; site: string; start: string | null; version: number | null;
   proposal: { reason: string; start: string } | null; declined: string | null;
+  /** Hàng khách lấy: tên vật tư, số lượng, đơn vị. */
+  goods?: readonly { name: string; quantity: string; unit: string }[];
   /** Made on the server so the page and the browser agree on them. */
   assignOperationId: string; proposalOperationId: string };
 export type AssignOption = { id: string; label: string };
@@ -45,6 +47,7 @@ export function DispatchWaitingTable({ day, rows, canAssign, drivers, vehicles, 
             <tr>
               <td><Link className="code-link mono" href={`/admin/deliveries/${row.id}`}>{row.number}</Link></td>
               <td><strong>{row.customer}</strong><small className="table-subline">{row.site}</small>
+                {row.goods && row.goods.length > 0 && <ul className="dispatch-goods" aria-label="Hàng giao">{row.goods.map((line, index) => <li key={index}>{line.name} · <span className="mono">{line.quantity} {line.unit}</span></li>)}</ul>}
                 {row.declined && <small className="table-subline field-error">Thợ đã từ chối: {row.declined}</small>}
                 {row.proposal && <small className="table-subline">Gợi ý: {row.proposal.reason}</small>}</td>
               <td className="mono">{time(row.start)}</td>

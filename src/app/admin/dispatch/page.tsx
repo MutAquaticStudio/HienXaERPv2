@@ -4,9 +4,10 @@ import { requireInternalPermission } from "@/lib/access/context";
 import { CORE_LIST_PAGE_SIZE, parseCoreListQuery } from "@/lib/core-list";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { deliveryStateLabel, deliveryStateTone } from "@/modules/delivery/presentation";
-import { DispatchDayBoard, type DispatchAssignOptions, type DispatchDay } from "@/components/delivery/dispatch-day-board";
+import { DispatchDayBoard, type DispatchAssignOptions, type DispatchDay, type DispatchGoodsLine } from "@/components/delivery/dispatch-day-board";
 import { listAssignmentEmployees } from "@/modules/delivery/assignment-options";
 import { vehicleStatusLabel } from "@/modules/delivery/presentation";
+import { formatQuantity } from "@/lib/core/quantity";
 import { businessInputValue } from "@/lib/core/business-time";
 import { FleetMap, type FleetPosition } from "@/components/routing/fleet-map";
 import { loadFleetSnapshot } from "@/modules/routing/server";
@@ -80,6 +81,19 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   // "Gán" on a waiting delivery: who may take delivery work, the trucks, each delivery's version and the stop length.
   const waitingIds = ((dayData as DispatchDay | null)?.waiting ?? []).map((item) => item.id);
   const waitingSet = new Set(waitingIds);
+  // Hàng khách lấy trên từng phiếu (chờ điều phối + lịch tài xế), hiện thành dòng nhỏ dưới phiếu.
+  const board = dayData as DispatchDay | null;
+  const dayIds = [...waitingIds, ...(board?.drivers ?? []).flatMap((driver) => driver.deliveries.map((item) => item.id))];
+  const goods: Record<string, DispatchGoodsLine[]> = {};
+  if (dayIds.length) {
+    const { data: lineRows } = await supabase.from("delivery_lines")
+      .select("delivery_id, planned_base_quantity::text, materials:material_id(name), units_of_measure:base_uom_id(symbol)")
+      .in("delivery_id", dayIds).order("id");
+    const one = <T,>(value: T | T[] | null) => (Array.isArray(value) ? value[0] : value) ?? null;
+    for (const row of (lineRows ?? []) as unknown as { delivery_id: string; planned_base_quantity: string; materials: { name: string } | { name: string }[] | null; units_of_measure: { symbol: string } | { symbol: string }[] | null }[]) {
+      (goods[row.delivery_id] ??= []).push({ name: one(row.materials)?.name ?? "Vật tư", quantity: formatQuantity(row.planned_base_quantity), unit: one(row.units_of_measure)?.symbol ?? "" });
+    }
+  }
   let assign: DispatchAssignOptions | undefined;
   if (access.permissions.has("delivery.assign") && waitingIds.length) {
     const [employees, vehicleResult, versionResult, settingsResult] = await Promise.all([
@@ -98,7 +112,7 @@ export default async function DispatchPage({ searchParams }: { searchParams: Pro
   }
   return <div className="page-stack">
     <header className="page-heading"><div><h1>Điều phối giao hàng</h1><p className="lede">Phân công và theo dõi tiến độ giao hàng.</p></div>{access.permissions.has("roles.manage") && <div className="action-cluster"><Link className="button button-secondary" href="/admin/dispatch/resources?kind=vehicles">Xe</Link><Link className="button button-secondary" href="/admin/dispatch/resources?kind=machines">Máy / thiết bị</Link></div>}</header>
-    {dayData ? <DispatchDayBoard day={day} board={dayData as DispatchDay} canAssign={access.permissions.has("delivery.assign")} assign={assign} fieldLabels={(fieldLabels as Record<string, string> | null) ?? undefined}
+    {dayData ? <DispatchDayBoard day={day} board={dayData as DispatchDay} canAssign={access.permissions.has("delivery.assign")} assign={assign} fieldLabels={(fieldLabels as Record<string, string> | null) ?? undefined} goods={goods}
       notice={firstValue(query.dispatched) || undefined} error={firstValue(query.error) || undefined} />
       : <p className="form-message" role="alert">Chưa tải được lịch giao theo tài xế. Hãy tải lại trang.</p>}
     <FleetMap initial={fleet as FleetPosition[]} />
