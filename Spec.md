@@ -3367,3 +3367,10 @@ Owner: "bây giờ đừng cho chờ duyệt mà tự động duyệt luôn đi"
 Owner: "phần phân chia công việc do Đại tự phân chia cho các anh em… tách thành từng đơn nhỏ, có nhập số chuyến, để chia cho nhiều người" — làm ở cả admin và app thợ.
 - Số chuyến từ 2 đến 20 (trước: 5). Admin: ô "Số chuyến" + nút "Chia đều" trên trang Tách phiếu giao.
 - App thợ (Điều phối, thợ chính có `work.field_dispatch`): nút "Tách chuyến" trên phiếu giao đang chờ người; nhập số chuyến, hệ thống chia đều từng dòng (làm tròn xuống 6 chữ số thập phân, chuyến 1 giữ phần dư), mỗi chuyến là một phiếu chờ người để thợ chính giao tiếp.
+
+## D105 — Thưởng làm thêm giờ (OT) theo khung giờ (Owner 10/12/2026)
+
+Owner: "5h31–7h30 x1.25 · 7h31–9h30 x1.5 · 9h31–11h30 x1.75 — set giúp tôi móc thưởng OT", chọn **buổi tối** (17h31–19h30, 19h31–21h30, 21h31–23h30), **áp dụng mọi ngày**.
+- Phút làm thêm vẫn là phút sau giờ tan ca; mỗi phút nhân hệ số theo giờ đồng hồ (giờ Việt Nam): 17h31–19h30 ×1,25; 19h31–21h30 ×1,5; 21h31–23h30 ×1,75. Phút trước 17h31 tính ×1,25; sau 23h30 và sau nửa đêm tính ×1,75 (quy ước kỹ thuật, Owner chưa nêu).
+- Ngày nghỉ và ngày lễ dùng cùng bảng này; các hệ số ngày thường/nghỉ/lễ trong hồ sơ lương không còn dùng cho tiền OT. Đơn giá giờ vẫn theo hồ sơ lương (đơn giá OT riêng hoặc lương/ngày chuẩn/8).
+- Migration `20261210090000_d105_overtime_time_bands.sql` (`private.overtime_weighted_minutes`, `compute_payroll_line`); test `supabase/tests/native/440_d105_overtime_time_bands.sql`, `307` cập nhật.

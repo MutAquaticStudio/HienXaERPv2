@@ -32,10 +32,10 @@ begin
   period := public.create_payroll(branch, '2026-09-01', '2026-09-30', 'Lương tháng 9', '7f307000-0000-4000-8000-000000000001');
   assert public.create_payroll(branch, '2026-09-01', '2026-09-30', 'Lương tháng 9', '7f307000-0000-4000-8000-000000000001') = period, 'replay';
   select * into line from public.payroll_lines where payroll_period_id = period and employee_id = worker;
-  -- 26,000,000 × 3 / 26 = 3,000,000; overtime 125,000/h × 2 h × 150% = 375,000; lunch 30,000 × 3; late 50,000 × 1.
+  -- 26,000,000 × 3 / 26 = 3,000,000; overtime (D105: 17:00–19:00 nằm trong khung đến 19h30, x1,25) 125,000/h × 2 h × 125% = 312,500; lunch 30,000 × 3; late 50,000 × 1.
   assert line.work_days = 3 and line.unpaid_days = 1 and line.late_count = 1 and line.overtime_minutes = 120, format('attendance read %s', row_to_json(line));
-  assert line.base_amount_vnd = 3000000 and line.overtime_amount_vnd = 375000 and line.allowance_vnd = 90000 and line.deduction_vnd = 50000
-    and line.bonus_vnd = 0 and line.net_pay_vnd = 3415000, format('payslip %s', row_to_json(line));
+  assert line.base_amount_vnd = 3000000 and line.overtime_amount_vnd = 312500 and line.allowance_vnd = 90000 and line.deduction_vnd = 50000
+    and line.bonus_vnd = 0 and line.net_pay_vnd = 3352500, format('payslip %s', row_to_json(line));
   failed := null;
   begin perform public.create_payroll(branch, '2026-09-15', '2026-10-10', 'Trùng', gen_random_uuid()); exception when others then failed := sqlerrm; end;
   assert failed = 'payroll_period_overlaps', format('no overlap, got %s', failed);
@@ -44,7 +44,7 @@ begin
   select version into ver from public.payroll_periods where id = period;
   perform public.recalculate_payroll(period, ver, gen_random_uuid());
   select * into line from public.payroll_lines where id = line.id;
-  assert line.net_pay_vnd = 3315000 and line.manual_deduction_vnd = 200000, format('hand entries kept %s', row_to_json(line));
+  assert line.net_pay_vnd = 3252500 and line.manual_deduction_vnd = 200000, format('hand entries kept %s', row_to_json(line));
 
   -- The worker does not see a draft payslip.
   perform pg_temp.act_as('10000000-0000-4000-8000-000000000003');
@@ -57,10 +57,10 @@ begin
   assert failed = 'payroll_attendance_not_closed', format('attendance first, got %s', failed);
   perform public.close_attendance_period(branch, '2026-09-01', '2026-09-30', gen_random_uuid());
   outcome := public.close_payroll(period, ver, '7f307000-0000-4000-8000-000000000002');
-  assert outcome->>'posted' = '1' and outcome->>'total_vnd' = '3315000', format('posted %s', outcome);
+  assert outcome->>'posted' = '1' and outcome->>'total_vnd' = '3252500', format('posted %s', outcome);
   assert (public.close_payroll(period, ver, '7f307000-0000-4000-8000-000000000002')->>'replayed')::boolean, 'close replay';
   select * into line from public.payroll_lines where id = line.id;
-  assert (select e.approval_state = 'APPROVED' and e.approved_amount_vnd = 3315000 and p.original_amount_vnd = 3315000
+  assert (select e.approval_state = 'APPROVED' and e.approved_amount_vnd = 3252500 and p.original_amount_vnd = 3252500
     from public.earning_events e join public.payable_obligations p on p.id = e.payable_obligation_id where e.id = line.earning_event_id), 'net pay is a payable';
   failed := null;
   begin perform public.adjust_payroll_line(line.id, 0, 0, null, gen_random_uuid()); exception when others then failed := sqlerrm; end;
