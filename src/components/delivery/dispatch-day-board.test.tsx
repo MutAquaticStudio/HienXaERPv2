@@ -75,3 +75,22 @@ it("keeps a long waiting list in one scrolling table and finds a delivery by cus
   // A delivery without its version (not loaded) cannot be assigned from the board.
   expect(screen.queryByRole("button", { name: "Gán" })).not.toBeInTheDocument();
 });
+
+it("lists the goods under each waiting delivery and each driver stop", () => {
+  const goods = { d1: [{ name: "Xi măng Hoàng Thạch", quantity: "20", unit: "bao" }], d2: [{ name: "Cát đen", quantity: "1,5", unit: "m3" }, { name: "Gạch đỏ", quantity: "500", unit: "viên" }] };
+  render(<DispatchDayBoard day="2026-10-20" board={board} canAssign goods={goods} />);
+  const a = screen.getByText("Tài xế A").closest("article")!;
+  expect(within(a).getByText(/Xi măng Hoàng Thạch/)).toHaveTextContent("20 bao");
+  const waiting = screen.getByText(/Chờ điều phối \(1\)/).closest(".dispatch-waiting")! as HTMLElement;
+  expect(within(waiting).getByText(/Cát đen/)).toHaveTextContent("1,5 m3");
+  expect(within(waiting).getByText(/Gạch đỏ/)).toHaveTextContent("500 viên");
+});
+
+it("offers 'Hủy chuyến' only with the exception right, on waiting and not-yet-started stops", () => {
+  const { unmount } = render(<DispatchDayBoard day="2026-10-20" board={board} canAssign canCancel />);
+  const links = screen.getAllByRole("link", { name: "Hủy chuyến" });
+  expect(links.map((l) => l.getAttribute("href"))).toEqual(["/admin/deliveries/d2/cancel", "/admin/deliveries/d1/cancel"]);
+  unmount();
+  render(<DispatchDayBoard day="2026-10-20" board={board} canAssign />);
+  expect(screen.queryByRole("link", { name: "Hủy chuyến" })).toBeNull();
+});

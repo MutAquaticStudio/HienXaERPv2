@@ -450,6 +450,7 @@ a.variant-chip:hover, a.variant-chip:focus-visible { border-color: var(--primary
 .axis-card > span:first-child { color: var(--muted); font-size: var(--font-size-caption); font-weight: 700; }
 .section-head.flush { padding: 0 0 18px; }
 .table-subline { display: block; color: var(--muted); }
+.dispatch-goods { list-style: none; margin: 2px 0 0; padding: 0; display: grid; gap: 1px; color: var(--muted); font-size: var(--font-size-caption); }
 .code-link { color: var(--primary); font-weight: 700; }
 .empty-inline { margin: 0; padding: 28px; color: var(--muted); text-align: center; }
 .command-panel, .inline-command { display: grid; align-content: start; gap: 14px; }
