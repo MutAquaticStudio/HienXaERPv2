@@ -1955,7 +1955,7 @@ a.card:hover, a.card:focus-visible { transform: translateY(-2px); border-color: 
 .day-columns > span:not(:first-child):not(:last-child):not(:nth-child(7n + 1)) small { display: none; }
 .report-table-card .section-head { padding-bottom: 10px; }
 .report-table th.numeric, .report-table td.numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.report-table tfoot td { font-weight: 700; background: var(--surface-soft); border-top: 1px solid var(--border-strong, var(--border)); }
+.report-table tfoot td { font-weight: 700; background: var(--surface-soft); border-top: 1px solid var(--border-strong); }
 .report-row-strong td { font-weight: 700; background: var(--surface-soft); }
 .report-empty { margin: 0; color: var(--muted); }
 .report-empty-wrap { padding: 4px 16px 18px; }
@@ -2669,3 +2669,20 @@ body:has(.app-update) { padding-bottom: 150px; }
 .split-count-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .split-count-row input { width: 72px; min-height: 44px; text-align: center; font-size: 1.1rem; }
 .split-step { min-width: 44px; min-height: 44px; font-size: 1.25rem; line-height: 1; }
+
+/* Tab "Đơn bán" của khách: ▸ trước mã đơn mở hàng khách đặt, phiếu giao, xe và người giao. */
+.order-toggle-cell { display: inline-flex; align-items: center; gap: 6px; }
+.order-toggle { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--muted); cursor: pointer; }
+.order-toggle:hover { color: var(--text); border-color: var(--border-strong); }
+.order-toggle svg { transition: transform 150ms ease-out; }
+.order-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .order-toggle svg { transition: none; } }
+.order-detail-row > td { background: var(--surface-sunken); }
+.order-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 32px; padding: 4px 0 4px 34px; }
+.order-detail h3 { margin: 0 0 6px; font-size: var(--font-size-caption); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.order-detail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.order-detail-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.order-detail-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.order-detail-list strong { flex: none; font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) { .order-detail { padding-left: 0; } }
