@@ -15,7 +15,7 @@ export function ClaimJobButton({ workItemId, version }: { workItemId: string; ve
   async function claim() {
     if (!operationId.current) operationId.current = crypto.randomUUID();
     setStatus("busy");
-    setMessage("Đang giữ chỗ công việc...");
+    setMessage("Đang nhận việc...");
     try {
       const response = await fetch("/api/portal/work-items/claim", {
         method: "POST",
@@ -34,8 +34,8 @@ export function ClaimJobButton({ workItemId, version }: { workItemId: string; ve
 
   return (
     <div className={styles.form}>
-      <button className={styles.button} disabled={status === "busy"} onClick={claim} type="button">
-        {status === "busy" ? "Đang nhận việc" : "Nhận việc này"}
+      <button className={styles.button + " " + styles.claimButton} disabled={status === "busy"} onClick={claim} type="button">
+        {status === "busy" ? "Đang nhận..." : "Nhận việc này"}
       </button>
       {message ? (
         <p className={styles.status + " " + (status === "error" ? styles.error : "")} role="status">

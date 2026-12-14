@@ -244,6 +244,8 @@
 .workerShell .goodsList > li,
 .workerShell .doneLines > li { font-size: 0.95rem; }
 .workerShell .pageHead h1 { font-size: 1.2rem; }
+.workerShell .sectionHead h1 { font-size: 1.5rem; }
+.workerShell .svcRadio small { font-size: 0.8125rem; }
 
 .shell {
   min-height: 100dvh;
@@ -1683,6 +1685,13 @@ a.card:active { transform: scale(0.985); }
 .shortcutService { color: var(--portal-primary-text); background: var(--portal-surface); border: 1.5px solid var(--portal-primary); }
 
 /* D79: a delivery waiting for dispatch in "Nhận việc" — what to carry, then the truck to take it with. */
+.claimPlace { margin: 0; color: var(--portal-muted); overflow-wrap: anywhere; }
+.claimTruck { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 12px; background: var(--portal-surface-sunken); }
+.claimTruck > span { min-width: 0; overflow-wrap: anywhere; }
+.nowrap { white-space: nowrap; }
+.claimTruck .linkButton { min-height: 44px; flex: none; }
+.claimDetail { justify-self: center; padding: 8px 12px; color: var(--portal-primary-text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.claimButton { width: 100%; min-height: 60px; font-size: 1.15rem; font-weight: 800; }
 .claimLines { list-style: none; margin: 0; padding: 10px 0; display: grid; gap: 6px; border-block: 1px solid var(--portal-border); }
 .claimLines li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.92rem; }
 .claimLines li span { min-width: 0; overflow-wrap: anywhere; }
