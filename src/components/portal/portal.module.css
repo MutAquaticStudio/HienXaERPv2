@@ -232,8 +232,7 @@
 .workerShell .placeCard small,
 .workerShell .goodsList small,
 .workerShell .earningHead p,
-.workerShell .earningCard p,
-.workerShell .earningTiles small,
+.workerShell .earningCard > p,
 .workerShell .weekStrip li,
 .workerShell .weekNote,
 .workerShell .stateChip { font-size: 0.8125rem; }
@@ -1384,6 +1383,16 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .earningCard { display: grid; gap: 14px; padding: 18px 16px; border-radius: 20px; color: var(--portal-on-inverse); background: var(--portal-inverse); }
 .earningCard p { margin: 0; font-size: 0.75rem; color: var(--portal-on-inverse-muted); }
 .earningCard strong { display: block; margin-top: 4px; font-size: 2rem; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.earningTotal { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid rgb(255 255 255 / 14%); }
+.earningTotal p { font-size: 1rem; font-weight: 700; color: var(--portal-on-inverse); }
+.earningTotal strong { margin: 0; font-size: 2.1rem; line-height: 1.15; }
+.earningTotal small { color: var(--portal-on-inverse-muted); font-size: 0.85rem; }
+/* The month's parts as plain rows (label · amount), so long amounts never break inside the number. */
+.workerShell .earningTiles { grid-template-columns: 1fr; gap: 0; }
+.workerShell .earningTiles > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-radius: 0; background: none; border-bottom: 1px solid rgb(255 255 255 / 10%); }
+.workerShell .earningTiles small { font-size: 0.95rem; }
+.workerShell .earningTiles b { font-size: 1.05rem; white-space: nowrap; }
+.earningNote { font-size: 0.8125rem; }
 .earningTiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .earningTiles > span { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: rgb(255 255 255 / 8%); min-width: 0; }
 .earningTiles small { font-size: 0.6875rem; color: var(--portal-on-inverse-muted); }
@@ -1717,10 +1726,6 @@ a.card:active { transform: scale(0.985); }
 .choiceTrack label:has(input[value="lg"]) { font-size: 1.0625rem; }
 
 /* Owner 03/12: "Thu nhập theo ngày" on the worker earnings page. */
-.dayPicker { display: flex; align-items: end; gap: 8px; margin: 10px 0; }
-.dayPicker label { display: grid; gap: 4px; font-size: 0.75rem; color: var(--portal-muted); flex: 1; }
-.dayPicker input { min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 1px solid var(--portal-border-strong); border-radius: 10px; background: var(--portal-surface); color: inherit; font: inherit; }
-.dayPicker button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 10px; background: var(--portal-primary-fill); color: var(--portal-on-primary); font: inherit; font-weight: 700; }
 .dayResult { display: grid; gap: 4px; padding: 12px; margin-bottom: 8px; border-radius: 12px; background: var(--portal-surface-soft); }
 .dayResult p { margin: 0; font-size: 0.8125rem; color: var(--portal-muted); }
 .dayResult > strong { font-size: 1.25rem; }

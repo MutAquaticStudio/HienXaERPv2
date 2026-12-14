@@ -18,7 +18,10 @@ type Payslip = {
 };
 type DayRecord = { work_date: string; status: string; clock_in_at: string | null; clock_out_at: string | null; late_minutes: number; early_minutes: number; overtime_minutes: number };
 
-/** Concept cổng thợ "Thu nhập & chấm công": this month's estimate split by kind, the week's attendance, closed payslips. */
+/**
+ * Concept cổng thợ "Thu nhập & chấm công". App thợ gọn: today and this month in big numbers first, what the month is made
+ * of, the week's attendance, every day of the month (tap to open), closed payslips.
+ */
 export default async function WorkEarningsPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
   const access = await requireInternalAccess("/work/login");
   const snapshot = await getWorkerPortalSnapshot();
@@ -36,6 +39,8 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
   const picked = typeof asked === "string" && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : null;
   const pickedDay = picked ? dayEarning(snapshot.earnings, picked) : null;
   const days = dailyEarnings(snapshot.earnings, viewMonth);
+  const current = viewMonth === thisMonth;
+  const todayEarning = dayEarning(snapshot.earnings, today);
   const monday = weekStart(today);
   // FB12 (D34b): the person's closed payslips (the database shows nothing else).
   const supabase = await createServerSupabase();
@@ -69,13 +74,21 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
         </nav>
         <h1>Thu nhập của tôi</h1>
       </header>
-      <section className={styles.earningCard} aria-label={viewMonth === thisMonth ? "Dự kiến nhận tháng này" : `Thu nhập tháng ${Number(mon)}/${year}`}>
-        <div><p>{viewMonth === thisMonth ? "Dự kiến nhận" : "Thu nhập tháng"}</p><strong>{money(month.total)}</strong></div>
+      {/* App thợ gọn: the two numbers a worker looks for, big — today and this month — then what the month is made of. */}
+      <section className={styles.earningCard} aria-label={current ? "Dự kiến nhận tháng này" : `Thu nhập tháng ${Number(mon)}/${year}`}>
+        {current && <div className={styles.earningTotal}>
+          <p>Hôm nay</p><strong>{money(todayEarning.total)}</strong>
+          <small>{todayEarning.tripCount ? `${todayEarning.tripCount} chuyến` : "Chưa có chuyến"}</small>
+        </div>}
+        <div className={styles.earningTotal}>
+          <p>{current ? "Tháng này" : `Tháng ${Number(mon)}/${year}`}</p><strong>{money(month.total)}</strong>
+        </div>
         <div className={styles.earningTiles}>
           <span><small>Lương ngày công</small><b>{money(month.time)}</b></span>
           <span><small>Tiền chuyến · {month.tripCount}</small><b>{money(month.trips)}</b></span>
           <span><small>Thưởng / khác</small><b>{money(month.other)}</b></span>
         </div>
+        <p className={styles.earningNote}>Số tạm tính. Số chính xác ở phiếu lương khi chốt lương.</p>
       </section>
       <section className={styles.card} aria-labelledby="week-title">
         <div className={styles.sectionHead}><h2 id="week-title">Chấm công tuần này</h2><span className={styles.hint}>{week.worked} / {week.scheduled} ngày</span></div>
@@ -86,11 +99,7 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
       </section>
       <section className={styles.card} aria-labelledby="day-title">
         <h2 id="day-title">Thu nhập theo ngày</h2>
-        <p className={styles.hint}>Bấm một ngày ở dải chấm công, hoặc chọn ngày bên dưới.</p>
-        <form method="get" className={styles.dayPicker}>
-          <label>Chọn ngày <input type="date" name="ngay" defaultValue={picked ?? today} max={today} required /></label>
-          <button type="submit">Xem</button>
-        </form>
+        <p className={styles.hint}>Bấm một ngày để xem từng khoản.</p>
         {pickedDay && <div className={styles.dayResult}>
           <p><b>{formatBusinessDate(pickedDay.date)}</b> · tạm tính</p>
           {pickedDay.items.length ? <>
@@ -103,7 +112,7 @@ export default async function WorkEarningsPage({ searchParams }: { searchParams?
         {days.length === 0 && <p className={styles.empty}>Tháng này chưa có khoản thu nhập được ghi nhận.</p>}
         {days.length > 0 && <ul className={styles.slipList}>{days.map((day) => <li key={day.date}>
           <details className={styles.payslip}>
-            <summary><span><span className={styles.attendanceDay}>{formatBusinessDate(day.date)}</span>
+            <summary><span><span className={styles.attendanceDay}>{day.date === today ? "Hôm nay" : formatBusinessDate(day.date)}</span>
               <small>{day.tripCount ? `${day.tripCount} chuyến` : "Không có chuyến"}</small></span> <strong>{money(day.total)}</strong></summary>
             <ul className={styles.timeline}>{day.items.map((item) => <li key={item.id} className={styles.earningRow}>
               <span><strong>{earningKindLabel(item.type)}</strong><small>{earningStateLabel(item.state)}</small></span><strong>{money(item.amount_vnd)}</strong></li>)}</ul>
