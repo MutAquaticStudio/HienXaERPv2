@@ -113,3 +113,26 @@ it("asks for a new address when there is no site and tells the customer when not
   render(<PortalOrderForm catalog={{ ...catalog, items: [] }} operationId={operation} />);
   expect(screen.getByText(/chưa mở bán mặt hàng nào/)).toBeInTheDocument();
 });
+
+it("opens a reorder on the goods already chosen, and shows everything once they are all removed (cổng khách gọn)", () => {
+  render(<PortalOrderForm catalog={catalog} operationId={operation} initial={{ lines: [{ materialId: "g1", uomId: "vien", quantity: "500" }],
+    siteId: "22222222-2222-4222-8222-222222222222" }} />);
+  expect(screen.getByRole("note")).toHaveTextContent("Đã chọn sẵn hàng của lần trước");
+  expect(screen.getByRole("button", { name: "Đã chọn (1)" })).toHaveAttribute("aria-pressed", "true");
+  expect(within(screen.getByRole("list", { name: "Hàng của bạn" })).getAllByRole("listitem")).toHaveLength(1);
+  expect(footer()).toHaveTextContent("650.000");
+  fireEvent.click(screen.getByRole("button", { name: "Thêm hàng khác" }));
+  expect(screen.getByRole("button", { name: "Tất cả" })).toHaveAttribute("aria-pressed", "true");
+  fireEvent.click(screen.getByRole("button", { name: "Đã chọn (1)" }));
+  fireEvent.change(screen.getByLabelText("Số lượng Gạch đỏ"), { target: { value: "1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Bớt 1 Gạch đỏ" }));
+  expect(screen.getByRole("button", { name: "Tất cả" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Thêm Gạch đỏ" })).toBeInTheDocument();
+});
+
+it("keeps the delivery time and the note behind one optional line", () => {
+  render(<PortalOrderForm catalog={catalog} operationId={operation} />);
+  const fold = screen.getByText("Hẹn giờ nhận / ghi chú cho cửa hàng (không bắt buộc)").closest("details")!;
+  expect(fold.open).toBe(false);
+  expect(within(fold).getByLabelText("Ghi chú cho cửa hàng")).toBeInTheDocument();
+});

@@ -63,7 +63,8 @@ export function PortalOrderForm({ catalog, operationId: initialOperationId, init
   const router = useRouter();
   const nextKey = useRef((initial?.lines.length ?? 0) + 1);
   const [query, setQuery] = useState("");
-  const [group, setGroup] = useState<string>("");
+  // Cổng khách gọn: "Đặt lại" opens on the goods already chosen, so the customer only fixes the quantities and sends.
+  const [group, setGroup] = useState<string>(initial?.lines.length ? PICKED : "");
   const [unitChoice, setUnitChoice] = useState<Record<string, string>>({});
   const materials = useMemo(() => portalMaterials(catalog.items), [catalog.items]);
   const prices = useMemo(() => new Map(catalog.items.map((item) => [priceKey(item.material_id, item.uom_id), item.unit_price_vnd])), [catalog.items]);
@@ -134,7 +135,9 @@ export function PortalOrderForm({ catalog, operationId: initialOperationId, init
   const whenText = requestedAt && parseBusinessDateTime(requestedAt) ? formatBusinessDateTime(parseBusinessDateTime(requestedAt)!) : "Sớm nhất có thể";
   const groups = [...new Set(materials.map((material) => material.group).filter((name): name is string => Boolean(name)))];
   const needle = query.trim().toLocaleLowerCase("vi-VN");
-  const shown = materials.filter((material) => (group === "" || (group === PICKED ? Boolean(lineOf(material.id)) : material.group === group))
+  // Nothing chosen any more: "Đã chọn" would be an empty list, so show everything.
+  const showing = group === PICKED && !lines.length ? "" : group;
+  const shown = materials.filter((material) => (showing === "" || (showing === PICKED ? Boolean(lineOf(material.id)) : material.group === showing))
     && (!needle || `${material.name} ${material.code} ${material.variant?.label ?? ""}`.toLocaleLowerCase("vi-VN").includes(needle)));
 
   return <div className={styles.shop}>
@@ -159,12 +162,14 @@ export function PortalOrderForm({ catalog, operationId: initialOperationId, init
       <label className={styles.shopSearch}><Search aria-hidden size={18} /><span className="sr-only">Tìm hàng</span>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Tìm xi măng, thép, cát…" /></label>
       <div className={styles.shopChips} role="group" aria-label="Nhóm hàng">
-        <button type="button" aria-pressed={group === ""} onClick={() => setGroup("")}>Tất cả</button>
-        {lines.length > 0 && <button type="button" aria-pressed={group === PICKED} onClick={() => setGroup(PICKED)}>Đã chọn ({lines.length})</button>}
-        {groups.map((name) => <button key={name} type="button" aria-pressed={group === name} onClick={() => setGroup(name)}>{name}</button>)}
+        <button type="button" aria-pressed={showing === ""} onClick={() => setGroup("")}>Tất cả</button>
+        {lines.length > 0 && <button type="button" aria-pressed={showing === PICKED} onClick={() => setGroup(PICKED)}>Đã chọn ({lines.length})</button>}
+        {groups.map((name) => <button key={name} type="button" aria-pressed={showing === name} onClick={() => setGroup(name)}>{name}</button>)}
       </div>
     </section>
 
+    {initial?.lines.length ? <p className={styles.reorderNote} role="note">Đã chọn sẵn hàng của lần trước. Sửa số lượng bằng − / + rồi bấm <b>Xem & gửi đơn</b>.
+      {showing === PICKED && <button type="button" className={styles.linkButton} onClick={() => setGroup("")}>Thêm hàng khác</button>}</p> : null}
     <ul className={styles.shopList} aria-label="Hàng của bạn">{shown.map((material) => {
       const line = lineOf(material.id);
       const uomId = line?.uomId ?? unitChoice[material.id] ?? material.uoms[0]?.id;
@@ -192,12 +197,16 @@ export function PortalOrderForm({ catalog, operationId: initialOperationId, init
     })}</ul>
     {!shown.length && <p className={styles.empty}>Không có hàng phù hợp. Thử tìm tên khác hoặc chọn &quot;Tất cả&quot;.</p>}
 
-    <div className={styles.shopExtra} role="group" aria-label="Ngày nhận và ghi chú">
-      <div className="field"><label htmlFor="order-when">Muốn nhận lúc (để trống = sớm nhất)</label>
-        <input id="order-when" type="datetime-local" value={requestedAt} onChange={(event) => setRequestedAt(event.target.value)} /></div>
-      <div className="field"><label htmlFor="order-note">Ghi chú cho cửa hàng</label>
-        <textarea id="order-note" rows={2} value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} placeholder="Ví dụ: giao buổi sáng, xe nhỏ vào được" /></div>
-    </div>
+    {/* Cổng khách gọn: most orders are "as soon as possible, no note" — the two fields wait behind one line. */}
+    <details className={styles.shopExtraFold} open={Boolean(requestedAt || note) || undefined}>
+      <summary>Hẹn giờ nhận / ghi chú cho cửa hàng (không bắt buộc)</summary>
+      <div className={styles.shopExtra} role="group" aria-label="Ngày nhận và ghi chú">
+        <div className="field"><label htmlFor="order-when">Muốn nhận lúc (để trống = sớm nhất)</label>
+          <input id="order-when" type="datetime-local" value={requestedAt} onChange={(event) => setRequestedAt(event.target.value)} /></div>
+        <div className="field"><label htmlFor="order-note">Ghi chú cho cửa hàng</label>
+          <textarea id="order-note" rows={2} value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)} placeholder="Ví dụ: giao buổi sáng, xe nhỏ vào được" /></div>
+      </div>
+    </details>
 
     <div className={styles.shopFooter} role="group" aria-label="Tổng tiền và gửi đơn">
       {message && !reviewing && <p className="form-message" role="status">{message}</p>}
@@ -205,7 +214,7 @@ export function PortalOrderForm({ catalog, operationId: initialOperationId, init
       {lines.length > 0 && !siteReady && <p className={styles.hint}>Nhập tên và địa chỉ giao mới.</p>}
       <button type="button" className={styles.shopSubmit} disabled={!ready} onClick={() => setReviewing(true)}>
         <span className={styles.shopCount}>{lines.length}</span>
-        <span><small>Tạm tính theo bảng giá</small><strong>{money(total.toString())}</strong></span>
+        <span><small>Tạm tính</small><strong>{money(total.toString())}</strong></span>
         <span>Xem & gửi đơn</span>
       </button>
     </div>

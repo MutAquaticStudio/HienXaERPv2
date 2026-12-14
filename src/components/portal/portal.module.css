@@ -1744,3 +1744,13 @@ a.card:active { transform: scale(0.985); }
 .orderHeroMore { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
 .orderHeroMore a { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; font-size: 0.95rem; border-radius: 14px; color: var(--portal-primary-text); background: var(--portal-primary-soft); font-weight: 700; text-decoration: none; white-space: nowrap; }
 .orderHeroMore svg { flex-shrink: 0; }
+
+/* Cổng khách gọn: the reorder hint above the chosen goods, and the folded "Hẹn giờ nhận / ghi chú". */
+.reorderNote { margin: 0; padding: 12px 14px; border-radius: 14px; color: var(--portal-success); background: var(--portal-success-soft); font-weight: 500; }
+.reorderNote .linkButton { display: block; min-height: 44px; margin-top: 2px; }
+.shopExtraFold { border: 1px solid var(--portal-border); border-radius: 14px; background: var(--portal-surface); }
+.shopExtraFold > summary { min-height: 52px; display: flex; align-items: center; padding: 0 14px; color: var(--portal-primary-text); font-weight: 600; cursor: pointer; }
+.shopExtraFold > .shopExtra { padding: 0 14px 14px; }
+.largeShell .shopSubmit { gap: 10px; padding: 0 12px; }
+.largeShell .shopSubmit strong { white-space: nowrap; font-size: 1.05rem; }
+.largeShell .shopSubmit > span:last-child { margin-left: auto; text-align: right; }
