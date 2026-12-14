@@ -1,7 +1,7 @@
 "use server";
 
 import { creditBlockOf } from "./credit-block";
-import { commandError } from "./command-messages";
+import { commandError, pickupNowError } from "./command-messages";
 import { assignSellerAfterCreate } from "./seller";
 import Decimal from "decimal.js";
 import { applySalesDiscounts, readDiscountInputs } from "./discounts";
@@ -157,6 +157,9 @@ async function recordPrepayment(supabase: Awaited<ReturnType<typeof createServer
   return null;
 }
 
+/** "Khách lấy luôn" needs every step a delivery goes through: create, give out, take out of the warehouse, verify. */
+const PICKUP_PERMISSIONS = ["delivery.create", "delivery.assign", "delivery.handoff", "delivery.verify"];
+
 async function saveDocument(kind: "order" | "quote", mode: "create" | "edit", formData: FormData): Promise<SalesActionState> {
   const materialIds = formData.getAll("materialId");
   const orderedUomIds = formData.getAll("orderedUomId");
@@ -278,6 +281,13 @@ async function saveDocument(kind: "order" | "quote", mode: "create" | "edit", fo
     const sourced = await autoSourceConfirmedOrder(supabase, access.branchId, result.data, derivedOperationId(confirmOperationId, "auto-source"), { onlyIfEnabled: true });
     // Giao diện gọn (14/12): xác nhận đơn là có phiếu giao cho phần lấy từ kho.
     if (access.permissions.has("delivery.create")) await autoCreateDeliveries(supabase, result.data, confirmOperationId);
+    // "Khách lấy luôn": hàng ra khỏi kho và ghi nợ ngay; lỗi thì đơn vẫn đã xác nhận, phiếu giao chờ làm tay.
+    if (kind === "order" && formData.get("pickupNow") === "on" && PICKUP_PERMISSIONS.every((code) => access.permissions.has(code))) {
+      const picked = await supabase.rpc("hand_over_order_now", { target_sales_order_id: result.data, operation_id: derivedOperationId(confirmOperationId, "pickup-now") });
+      if (picked.error) redirect(`/admin/orders/${result.data}?notice=${confirmedNotice(sourced)}&error=${encodeURIComponent(`Đơn đã xác nhận nhưng chưa ghi được khách lấy luôn: ${pickupNowError(picked.error.message)}${prepaymentProblem ? ` ${prepaymentProblem}` : ""}`)}`);
+      revalidatePath("/admin/deliveries");
+      redirect(`/admin/orders/${result.data}?notice=picked-up${prepaymentQuery}`);
+    }
     redirect(`/admin/orders/${result.data}?notice=${confirmedNotice(sourced)}${prepaymentQuery}`);
   }
   const destinationId = edit?.success && kind === "quote" ? quoteId : result.data;

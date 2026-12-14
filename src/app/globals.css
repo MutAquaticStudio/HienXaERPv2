@@ -2820,3 +2820,11 @@ a.home-figure:hover { background: var(--row-hover); }
 .pay-done p { margin: 0; }
 .pay-done-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 560px; }
 .pay-done-actions .button { min-height: 48px; }
+
+/* Giao diện gọn — Tạo đơn: "Lặp đơn trước" and "Khách lấy luôn". */
+.doc-editor-side .repeat-order { justify-self: start; }
+.pickup-now { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, #e4ddd3); border-radius: 10px; cursor: pointer; }
+.pickup-now:has(input:checked) { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, transparent); }
+.pickup-now input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--primary); flex: none; }
+.pickup-now span { display: grid; gap: 2px; }
+.pickup-now small { font-size: 0.8125rem; }

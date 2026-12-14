@@ -393,3 +393,20 @@ it("says so when the customer has no confirmed order to repeat", async () => {
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lặp đơn trước" })); });
   expect(screen.getByText("Khách chưa có đơn đã xác nhận để lặp lại.")).toBeInTheDocument();
 });
+
+it("offers \"Khách lấy luôn\" when confirming and says so in the review", async () => {
+  render(<CommercialDocumentForm {...ready} canConfirm confirmOperationId={confirmId} canPickUp />);
+  const pickup = screen.getByRole("checkbox", { name: /Khách lấy luôn tại kho/ });
+  expect(pickup).toHaveAttribute("name", "pickupNow");
+  fireEvent.click(pickup);
+  await waitForPrice();
+  fireEvent.click(screen.getByRole("button", { name: "Xác nhận đơn" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(within(dialog).getByText(/hàng trừ khỏi kho và ghi nợ cho khách ngay/)).toBeInTheDocument();
+  expect(within(dialog).getByRole("button", { name: "Xác nhận — khách lấy luôn" })).toBeInTheDocument();
+});
+
+it("hides \"Khách lấy luôn\" without the rights to hand goods over", () => {
+  render(<CommercialDocumentForm {...ready} canConfirm confirmOperationId={confirmId} />);
+  expect(screen.queryByRole("checkbox", { name: /Khách lấy luôn/ })).not.toBeInTheDocument();
+});
