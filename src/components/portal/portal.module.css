@@ -175,19 +175,19 @@
   font-size: 112.5%;
 }
 
-/* App thợ gọn: the worker portal reads at arm's length, in the sun, with gloves on — bigger text and bigger buttons than
-   the customer portal by default (and bigger again with Cỡ chữ "Lớn"). Text in rem grows with the root; text sized
+/* App thợ gọn / cổng khách gọn: the portals are read at arm's length, in the sun, by people who are not at a desk — bigger
+   text and bigger buttons than before by default (and bigger again with Cỡ chữ "Lớn"). Text in rem grows with the root; text sized
    with the shared px tokens grows with the tokens below. */
-:root:has(.workerShell) {
+:root:has(.largeShell) {
   font-size: 112.5%;
 }
-:root[data-font-size="lg"]:has(.workerShell) {
+:root[data-font-size="lg"]:has(.largeShell) {
   font-size: 125%;
 }
-:root[data-font-size="sm"]:has(.workerShell) {
+:root[data-font-size="sm"]:has(.largeShell) {
   font-size: 106.25%;
 }
-.workerShell {
+.largeShell {
   --font-size-caption: 15px; --font-size-label: 15px; --font-size-table: 16px; --font-size-body: 17px;
   --font-size-section: 20px; --font-size-title: 24px;
   font-size: var(--font-size-body);
@@ -213,38 +213,38 @@
   --portal-glow-primary: 0 0 0; --portal-ring-rgb: 90 162 242;
 }
 :root[data-color="dark"] .workerShell.workerShell :global(.button-primary) { background: #2b74c6; color: #fff; }
-:root[data-font-size="lg"] .workerShell {
+:root[data-font-size="lg"] .largeShell {
   --font-size-caption: 16px; --font-size-label: 16px; --font-size-table: 18px; --font-size-body: 19px;
   --font-size-section: 22px; --font-size-title: 27px;
 }
-.workerShell :is(.button, .buttonSecondary, .buttonDanger) { min-height: 56px; font-size: 1.05rem; }
-.workerShell .segmented button { min-height: 52px; font-size: 1rem; }
-.workerShell .quickAction { min-height: 56px; gap: 4px; padding: 0 4px; font-size: 0.9rem; white-space: nowrap; }
-.workerShell .quickAction svg { flex-shrink: 0; }
-.workerShell .clockCompact { min-height: 48px; font-size: 1rem; }
+.largeShell :is(.button, .buttonSecondary, .buttonDanger) { min-height: 56px; font-size: 1.05rem; }
+.largeShell .segmented button { min-height: 52px; font-size: 1rem; }
+.largeShell .quickAction { min-height: 56px; gap: 4px; padding: 0 4px; font-size: 0.9rem; white-space: nowrap; }
+.largeShell .quickAction svg { flex-shrink: 0; }
+.largeShell .clockCompact { min-height: 48px; font-size: 1rem; }
 /* Five places (six for a lead worker, with Điều phối) on a 360 px phone: the labels are sized in px so Cỡ chữ "Lớn" cannot
    push them into each other, and a label that still does not fit breaks onto a second line instead of overlapping. */
-.workerShell .bottomNav .navLink { min-height: 68px; padding: 4px 0; font-size: 12.5px; line-height: 1.15; white-space: normal; text-align: center; }
-.workerShell .bottomNav:has(> :nth-child(6)) .navLink { font-size: 11.5px; letter-spacing: -0.01em; }
-.workerShell .steps li { font-size: 0.75rem; white-space: nowrap; }
-.workerShell .currentTop,
-.workerShell .pageHead p,
-.workerShell .placeCard small,
-.workerShell .goodsList small,
-.workerShell .earningHead p,
-.workerShell .earningCard > p,
-.workerShell .weekStrip li,
-.workerShell .weekNote,
-.workerShell .stateChip { font-size: 0.8125rem; }
-.workerShell .currentJob p,
-.workerShell .poolHint,
-.workerShell .timeline strong,
-.workerShell .placeCard strong,
-.workerShell .goodsList > li,
-.workerShell .doneLines > li { font-size: 0.95rem; }
-.workerShell .pageHead h1 { font-size: 1.2rem; }
-.workerShell .sectionHead h1 { font-size: 1.5rem; }
-.workerShell .svcRadio small { font-size: 0.8125rem; }
+.largeShell .bottomNav .navLink { min-height: 68px; padding: 4px 0; font-size: 12.5px; line-height: 1.15; white-space: normal; text-align: center; }
+.largeShell .bottomNav:has(> :nth-child(6)) .navLink { font-size: 11.5px; letter-spacing: -0.01em; }
+.largeShell .steps li { font-size: 0.75rem; white-space: nowrap; }
+.largeShell .currentTop,
+.largeShell .pageHead p,
+.largeShell .placeCard small,
+.largeShell .goodsList small,
+.largeShell .earningHead p,
+.largeShell .earningCard > p,
+.largeShell .weekStrip li,
+.largeShell .weekNote,
+.largeShell .stateChip { font-size: 0.8125rem; }
+.largeShell .currentJob p,
+.largeShell .poolHint,
+.largeShell .timeline strong,
+.largeShell .placeCard strong,
+.largeShell .goodsList > li,
+.largeShell .doneLines > li { font-size: 0.95rem; }
+.largeShell .pageHead h1 { font-size: 1.2rem; }
+.largeShell .sectionHead h1 { font-size: 1.5rem; }
+.largeShell .svcRadio small { font-size: 0.8125rem; }
 
 .shell {
   min-height: 100dvh;
@@ -1388,10 +1388,10 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .earningTotal strong { margin: 0; font-size: 2.1rem; line-height: 1.15; }
 .earningTotal small { color: var(--portal-on-inverse-muted); font-size: 0.85rem; }
 /* The month's parts as plain rows (label · amount), so long amounts never break inside the number. */
-.workerShell .earningTiles { grid-template-columns: 1fr; gap: 0; }
-.workerShell .earningTiles > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-radius: 0; background: none; border-bottom: 1px solid rgb(255 255 255 / 10%); }
-.workerShell .earningTiles small { font-size: 0.95rem; }
-.workerShell .earningTiles b { font-size: 1.05rem; white-space: nowrap; }
+.largeShell .earningTiles { grid-template-columns: 1fr; gap: 0; }
+.largeShell .earningTiles > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-radius: 0; background: none; border-bottom: 1px solid rgb(255 255 255 / 10%); }
+.largeShell .earningTiles small { font-size: 0.95rem; }
+.largeShell .earningTiles b { font-size: 1.05rem; white-space: nowrap; }
 .earningNote { font-size: 0.8125rem; }
 .earningTiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .earningTiles > span { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: rgb(255 255 255 / 8%); min-width: 0; }
@@ -1688,10 +1688,6 @@ a.card:active { transform: scale(0.985); }
 .svcHomeMain strong { font-size: 0.9375rem; overflow-wrap: anywhere; }
 .svcHomeMain small { color: var(--portal-muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .svcHomeIcon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; color: var(--portal-primary-text); background: var(--portal-primary-soft); }
-.shortcutGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.shortcutGrid a { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; border-radius: 14px; font-weight: 700; text-align: center; text-decoration: none; }
-.shortcutGoods { color: var(--portal-on-primary); background: var(--portal-success-fill); }
-.shortcutService { color: var(--portal-primary-text); background: var(--portal-surface); border: 1.5px solid var(--portal-primary); }
 
 /* D79: a delivery waiting for dispatch in "Nhận việc" — what to carry, then the truck to take it with. */
 .claimPlace { margin: 0; color: var(--portal-muted); overflow-wrap: anywhere; }
@@ -1736,3 +1732,15 @@ a.card:active { transform: scale(0.985); }
 .monthNav a { display: grid; place-items: center; min-height: 44px; font-size: 1.5rem; color: inherit; text-decoration: none; border-radius: 10px; }
 .monthNav a:focus-visible { outline: 2px solid var(--portal-primary-fill); outline-offset: 2px; }
 .monthNav p { margin: 0; }
+
+/* Cổng khách gọn: "Đặt lại như lần trước" — what was ordered last time and one big button, with the other ways to order below. */
+.orderHero { display: grid; gap: 6px; padding: 16px; border-radius: 20px; background: var(--portal-surface); box-shadow: var(--portal-shadow); border: 1px solid var(--portal-border); }
+.orderHeroLabel { margin: 0; color: var(--portal-muted); font-size: var(--font-size-caption); }
+.orderHeroGoods { font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+.orderHeroSite { color: var(--portal-muted); font-size: var(--font-size-caption); }
+.orderHeroMain { margin-top: 8px; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; color: #fff; background: var(--portal-success-fill); box-shadow: 0 8px 20px rgb(var(--portal-glow-success) / 28%); font-size: 1.15rem; font-weight: 800; text-decoration: none; transition: transform var(--dur-fast) var(--ease-out); }
+.orderHeroMain:active { transform: scale(0.98); }
+.orderHeroMain:focus-visible { outline: 3px solid var(--portal-primary); outline-offset: 2px; }
+.orderHeroMore { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.orderHeroMore a { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; font-size: 0.95rem; border-radius: 14px; color: var(--portal-primary-text); background: var(--portal-primary-soft); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.orderHeroMore svg { flex-shrink: 0; }
