@@ -192,6 +192,27 @@
   --font-size-section: 20px; --font-size-title: 24px;
   font-size: var(--font-size-body);
 }
+/* The worker app keeps the blue it had before the office turned orange (giao diện gọn): primary, top bar and the
+   job-in-hand panel. The portal tokens are declared again here because the :root ones already resolved to orange. */
+.workerShell {
+  --primary: #0b63c6; --primary-strong: #0a55aa; --primary-soft: #e6f0fb; --primary-text: #0b5cb8;
+  --navigation: #0b63c6; --navigation-soft: #0a55aa; --navigation-tint: rgba(4, 30, 64, 0.24);
+  --focus-ring: 0 0 0 1px var(--primary), 0 0 0 4px rgba(11, 99, 198, 0.18);
+  --portal-primary: var(--primary); --portal-primary-text: var(--primary-text); --portal-primary-soft: var(--primary-soft);
+  --portal-primary-soft-hover: #dbe9fa; --portal-primary-fill: var(--primary); --portal-primary-fill-hover: var(--primary-strong);
+  --portal-bar: var(--navigation);
+  --portal-hero-from: var(--primary-strong); --portal-hero-to: var(--primary); --portal-on-hero-button: var(--primary-text);
+  --portal-glow-primary: 11 99 198; --portal-ring-rgb: 11 99 198;
+}
+:root[data-color="dark"] .workerShell {
+  --primary: #5aa2f2; --primary-strong: #7db6f5; --primary-soft: #16304d; --primary-text: #8cc0f7;
+  --navigation: #0d2a4d; --navigation-soft: #123760; --navigation-tint: rgba(255, 255, 255, 0.12);
+  --focus-ring: 0 0 0 1px var(--primary), 0 0 0 4px rgba(90, 162, 242, 0.3);
+  --portal-primary-soft-hover: #1c3a5c; --portal-primary-fill: #2b74c6; --portal-primary-fill-hover: #2468b4;
+  --portal-hero-from: #0c3f75; --portal-hero-to: #13569e; --portal-on-hero-button: #0c3f75;
+  --portal-glow-primary: 0 0 0; --portal-ring-rgb: 90 162 242;
+}
+:root[data-color="dark"] .workerShell.workerShell :global(.button-primary) { background: #2b74c6; color: #fff; }
 :root[data-font-size="lg"] .workerShell {
   --font-size-caption: 16px; --font-size-label: 16px; --font-size-table: 18px; --font-size-body: 19px;
   --font-size-section: 22px; --font-size-title: 27px;
