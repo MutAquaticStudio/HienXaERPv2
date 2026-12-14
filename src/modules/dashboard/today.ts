@@ -56,7 +56,7 @@ export function todayItems(facts: TodayFacts): TodayItem[] {
   if (facts.unreconciled?.count) items.push({ key: "reconcile", count: facts.unreconciled.count, title: "Giao dịch chưa đối soát ngân hàng",
     detail: "Ở Sổ quỹ, cột Đối soát", href: "/admin/cashbook", action: "Đối soát", tone: "info" });
   if (facts.lowStock?.count) items.push({ key: "stock", count: facts.lowStock.count, title: "Vật tư dưới ngưỡng tồn",
-    detail: "Tạo đơn mua nháp khi cần", href: "/admin/inventory?stock=low", action: "Xem tồn kho", tone: "warning" });
+    detail: "Tạo đơn mua nháp khi cần", href: "/admin/kho", action: "Xem kho", tone: "warning" });
   return items;
 }
 

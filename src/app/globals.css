@@ -2840,3 +2840,28 @@ a.home-figure:hover { background: var(--row-hover); }
 .simple-delivery.needs-check { border-color: var(--danger); }
 .simple-delivery .debt-card-actions { grid-template-columns: 1fr; }
 .simple-delivery-flag { color: var(--danger); }
+
+/* Kho theo giao diện gọn (14/12/2026). */
+.form-message.warning { border-color: var(--warning-soft); color: var(--warning); background: var(--warning-soft); }
+.simple-stock-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.simple-stock-actions form { display: grid; }
+.simple-stock-actions .button { min-height: 52px; justify-content: center; }
+.simple-stock-list { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.simple-stock-row { padding: 12px 14px; border-top: 1px solid var(--border); }
+.simple-stock-row:first-child { border-top: 0; }
+.simple-stock-row > a { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text); text-decoration: none; }
+.simple-stock-name { display: grid; gap: 2px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.simple-stock-name small { font-weight: 400; }
+.simple-stock-qty { display: grid; justify-items: end; flex-shrink: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.simple-stock-qty strong { font-size: 20px; }
+.simple-stock-qty small { color: var(--muted); font-size: var(--font-size-caption); }
+.simple-stock-row.het .simple-stock-qty strong, .simple-stock-row.het .simple-stock-qty small { color: var(--danger); }
+.simple-stock-row.sap-het .simple-stock-qty strong, .simple-stock-row.sap-het .simple-stock-qty small { color: var(--warning); }
+.simple-stock-note { margin: 4px 0 0; font-size: var(--font-size-caption); }
+.goods-in { display: grid; gap: 14px; }
+.goods-in-lines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.goods-in-line { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.goods-in-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.goods-in-remove { justify-self: start; }
+.goods-in-save { min-height: 52px; }
+@media (max-width: 420px) { .goods-in-numbers { grid-template-columns: 1fr; } }

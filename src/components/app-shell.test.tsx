@@ -78,8 +78,9 @@ describe("blue menu bar (D29)", () => {
   it("keeps all existing destinations and exposes existing stock-count and purchase-document routes", () => {
     const { container } = render(shell());
     const hrefs = [...container.querySelectorAll("nav a")].map((link) => link.getAttribute("href"));
-    // Giao diện gọn: the "Giao hàng" tab opens /admin/giao-hang.
-    expect(new Set(hrefs).size).toBe(25);
+    // Giao diện gọn: the "Giao hàng" tab opens /admin/giao-hang; "Kho" opens /admin/kho.
+    expect(new Set(hrefs).size).toBe(26);
+    expect(hrefs).toContain("/admin/kho");
     // FB12: Bảng lương under Nhân công.
     expect(hrefs).toContain("/admin/payroll");
     expect(hrefs).not.toContain("/admin/quotations");

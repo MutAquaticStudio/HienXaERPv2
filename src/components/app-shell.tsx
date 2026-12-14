@@ -46,6 +46,7 @@ const navigation: Record<Surface, readonly NavigationItem[]> = {
     { href: "/admin/suppliers/pricing", label: "Giá mua", icon: WalletCards, permissionsAny: ["purchasing.price.read", "purchasing.price.manage"], group: "purchasing" },
     { href: "/admin/products", label: "Vật tư", icon: Boxes, permission: "catalog.read", managementPermission: "catalog.manage", managementHref: "/admin/products/manage", group: "inventory" },
     { href: "/admin/products/pricing", label: "Giá bán", icon: WalletCards, permission: "pricing.read", group: "inventory" },
+    { href: "/admin/kho", label: "Kho", icon: Warehouse, permission: "inventory.read", group: "inventory" },
     { href: "/admin/inventory", label: "Tồn kho", icon: Warehouse, permission: "inventory.read", managementPermission: "roles.manage", managementHref: "/admin/inventory/warehouses", group: "inventory" },
     { href: "/admin/stock-counts", label: "Kiểm kho", icon: ClipboardCheck, permission: "inventory.read", group: "inventory" },
     { href: "/admin/dispatch", label: "Điều phối", icon: ClipboardCheck, permission: "delivery.read", managementPermission: "roles.manage", managementHref: "/admin/dispatch/resources", group: "delivery" },
