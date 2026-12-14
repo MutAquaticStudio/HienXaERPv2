@@ -1,27 +1,27 @@
 :root {
   /* UI-R1 (D29): KiotViet-style structure, calmer palette, denser type, one set of motion timings. */
-  --background: #f2f5f9;
+  --background: #f4f1ec;
   --surface: #ffffff;
-  --surface-soft: #eef4fb;
-  --surface-sunken: #f7f9fc;
-  --navigation: #0b63c6;
-  --navigation-soft: #0a55aa;
+  --surface-soft: #fbf3ec;
+  --surface-sunken: #faf8f5;
+  --navigation: #1d1a16;
+  --navigation-soft: #2e2924;
   --navigation-text: rgba(255, 255, 255, 0.9);
-  --navigation-tint: rgba(4, 30, 64, 0.24);
-  --primary: #0b63c6;
-  --primary-strong: #0a55aa;
-  --primary-soft: #e6f0fb;
-  --primary-text: #0b5cb8;
+  --navigation-tint: rgba(255, 255, 255, 0.12);
+  --primary: #c2410c;
+  --primary-strong: #9a3412;
+  --primary-soft: #fff0e6;
+  --primary-text: #b03a0b;
   --commerce: #12804a;
   --commerce-strong: #0e6b3d;
-  --text: #10223a;
-  --muted: #5a6b82;
-  --subtle: #8696ab;
-  --border: #e3e9f1;
-  --border-strong: #d5dee9;
-  --input-border: #8292a8;
-  --row-hover: #f5f9fe;
-  --table-head: #f7f9fc;
+  --text: #1d1a16;
+  --muted: #645d54;
+  --subtle: #8c8479;
+  --border: #e6e0d7;
+  --border-strong: #d8d0c4;
+  --input-border: #8c8479;
+  --row-hover: #fbf6f0;
+  --table-head: #faf8f5;
   --paper: var(--surface);
   --line: var(--border);
   --ink: var(--text);
@@ -47,7 +47,7 @@
   --shadow-sm: 0 1px 2px rgba(16, 34, 58, 0.05);
   --shadow: 0 1px 2px rgba(16, 34, 58, 0.04), 0 8px 24px rgba(16, 34, 58, 0.06);
   --shadow-lg: 0 20px 50px rgba(16, 34, 58, 0.22);
-  --focus-ring: 0 0 0 1px var(--primary), 0 0 0 4px rgba(11, 99, 198, 0.18);
+  --focus-ring: 0 0 0 1px var(--primary), 0 0 0 4px rgba(194, 65, 12, 0.2);
   --font-sans: "Be Vietnam Pro", "Noto Sans", sans-serif;
   --font-size-caption: 13px;
   --font-size-label: 13px;
@@ -514,8 +514,8 @@ a.variant-chip:hover, a.variant-chip:focus-visible { border-color: var(--primary
 .password-field { position: relative; }
 .password-field input { padding-right: 48px; }
 .password-field button { position: absolute; inset: 0 4px 0 auto; display: grid; width: 42px; place-items: center; border: 0; color: var(--muted); background: transparent; cursor: pointer; }
-.auth-submit { width: 100%; min-height: 48px; margin-top: 6px; border-radius: 10px; box-shadow: 0 6px 16px rgba(11, 99, 198, 0.24); }
-.auth-submit:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(11, 99, 198, 0.30); }
+.auth-submit { width: 100%; min-height: 48px; margin-top: 6px; border-radius: 10px; box-shadow: 0 6px 16px rgba(194, 65, 12, 0.24); }
+.auth-submit:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(194, 65, 12, 0.3); }
 .auth-link, .auth-switch { color: var(--primary); font-size: var(--font-size-caption); font-weight: 700; text-align: center; }
 /* D77: "Ghi nhớ đăng nhập" — a full-width tap target with the shared-device hint under it. */
 .auth-remember { display: grid; gap: 2px; margin-top: -4px; }
@@ -1531,27 +1531,27 @@ td.cell-wrap { min-width: 11rem; max-width: 26rem; white-space: normal; }
   --site-orange-strong: #ea6a2c;
   --site-orange-soft: #3a2416;
   --site-dark: #2a251f;
-  --background: #0f1620;
-  --surface: #172130;
-  --surface-soft: #1f2c3d;
-  --surface-sunken: #131c29;
-  --navigation: #0d2a4d;
-  --navigation-soft: #123760;
-  --navigation-text: rgba(228, 235, 243, 0.88);
-  --primary: #5aa2f2;
-  --primary-strong: #7db6f5;
-  --primary-soft: #16304d;
-  --primary-text: #8cc0f7;
+  --background: #15120f;
+  --surface: #211d18;
+  --surface-soft: #2a251f;
+  --surface-sunken: #1a1713;
+  --navigation: #0e0c0a;
+  --navigation-soft: #1d1a16;
+  --navigation-text: rgba(243, 238, 231, 0.88);
+  --primary: #f0894f;
+  --primary-strong: #f6a274;
+  --primary-soft: #3a2416;
+  --primary-text: #f4a06b;
   --commerce: #2f9e66;
   --commerce-strong: #3bb377;
-  --text: #e4ebf3;
-  --muted: #a1afc2;
-  --subtle: #7d8ca1;
-  --border: #2d3c50;
-  --border-strong: #3a4b62;
-  --input-border: #62758f;
-  --row-hover: #1b2736;
-  --table-head: #1f2c3d;
+  --text: #f3eee7;
+  --muted: #b3aa9e;
+  --subtle: #8f877c;
+  --border: #38322a;
+  --border-strong: #4a4237;
+  --input-border: #7a7064;
+  --row-hover: #2a251f;
+  --table-head: #2a251f;
   --info: #7fd0e0;
   --info-soft: #12303a;
   --warning-accent: #f0b55e;
@@ -1567,14 +1567,14 @@ td.cell-wrap { min-width: 11rem; max-width: 26rem; white-space: normal; }
   --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.5);
 }
 :root[data-color="dark"]:has(.app-shell, .portal-shell) .button-primary,
-:root[data-color="dark"]:has(.app-shell, .portal-shell) .route-step-number { background: #2b74c6; color: #fff; }
+:root[data-color="dark"]:has(.app-shell, .portal-shell) .route-step-number { background: #c2410c; color: #fff; }
 /* D84: the other solid primary fills with white text (on the dark theme's light --primary they fell to 2.6:1). */
 :root[data-color="dark"]:has(.app-shell, .portal-shell) :is(.chat-bubble-row.mine .chat-bubble, .messenger-unread, .chat-dock-dot, .delivery-progress li.current .delivery-progress-dot,
-  .discount-mode button[aria-pressed="true"]) { background: #2b74c6; color: #fff; }
-:root[data-color="dark"]:has(.app-shell, .portal-shell) .import-steps li::before { background: #2b74c6; color: #fff; }
+  .discount-mode button[aria-pressed="true"]) { background: #c2410c; color: #fff; }
+:root[data-color="dark"]:has(.app-shell, .portal-shell) .import-steps li::before { background: #c2410c; color: #fff; }
 :root[data-color="dark"]:has(.app-shell, .portal-shell) .notification-count { background: #c4392f; }
 :root[data-color="dark"]:has(.app-shell, .portal-shell) th { background: var(--surface-soft); }
-:root[data-color="dark"]:has(.app-shell, .portal-shell) tbody tr:hover { background: #1b2736; }
+:root[data-color="dark"]:has(.app-shell, .portal-shell) tbody tr:hover { background: #2a251f; }
 :root[data-color="dark"]:has(.app-shell, .portal-shell) .status-info { background: #16304d; }
 :root[data-color="dark"]:has(.app-shell, .portal-shell) .mock-banner { border-color: #2f5f92; color: #9cc8f7; background: #13263b; }
 :root[data-color="dark"]:has(.app-shell) :is(.field input, .field select, .field textarea, .doc-editor-search input, .doc-editor-lines input, .doc-editor-lines select,
@@ -1746,7 +1746,7 @@ td.cell-wrap { min-width: 11rem; max-width: 26rem; white-space: normal; }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes notice-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@keyframes step-pulse { 0% { box-shadow: 0 0 0 0 rgba(11, 99, 198, 0.45); } 80% { box-shadow: 0 0 0 9px rgba(11, 99, 198, 0); } 100% { box-shadow: 0 0 0 0 rgba(11, 99, 198, 0); } }
+@keyframes step-pulse { 0% { box-shadow: 0 0 0 0 rgba(194, 65, 12, 0.45); } 80% { box-shadow: 0 0 0 9px rgba(194, 65, 12, 0); } 100% { box-shadow: 0 0 0 0 rgba(194, 65, 12, 0); } }
 @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes bump-a { from { transform: scale(0.86); } to { transform: none; } }
 @keyframes bump-b { from { transform: scale(0.86); } to { transform: none; } }
@@ -2599,8 +2599,8 @@ a.card:hover, a.card:focus-visible { transform: translateY(-2px); border-color: 
 .install-head h2 { margin: 0; font-size: var(--font-size-section); line-height: var(--line-height-heading); }
 .install-head h2:focus:not(:focus-visible) { outline: none; }
 .install-pill { padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); background: var(--surface-sunken); font-size: var(--font-size-caption); font-weight: 600; white-space: nowrap; }
-.install-action { width: 100%; min-height: 48px; border-radius: 10px; font-size: var(--font-size-body); box-shadow: 0 6px 16px rgba(11, 99, 198, 0.24); }
-.install-action:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(11, 99, 198, 0.30); }
+.install-action { width: 100%; min-height: 48px; border-radius: 10px; font-size: var(--font-size-body); box-shadow: 0 6px 16px rgba(194, 65, 12, 0.24); }
+.install-action:hover:not(:disabled) { box-shadow: 0 8px 20px rgba(194, 65, 12, 0.3); }
 .install-steps { display: grid; margin: 0; padding: 0; list-style: none; counter-reset: install-step; line-height: 1.55; }
 .install-steps > li { position: relative; padding: 3px 0 22px 42px; counter-increment: install-step; text-wrap: pretty; }
 .install-steps > li:last-child { padding-bottom: 0; }
@@ -2608,7 +2608,7 @@ a.card:hover, a.card:focus-visible { transform: translateY(-2px); border-color: 
 .install-steps > li:not(:last-child)::after { content: ""; position: absolute; top: 34px; bottom: 6px; left: 13px; width: 2px; border-radius: 1px; background: var(--border); }
 /* A step's drawing: Safari's Share button, the "Thêm vào MH chính" row, the app on the home screen. The part to tap is ringed. */
 .install-figure { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; margin-top: 10px; padding: 8px 14px 8px 8px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); background: var(--surface-sunken); font-size: var(--font-size-table); font-weight: 600; line-height: 1.3; }
-.install-figure-tap { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 10px; color: var(--primary); background: var(--surface); box-shadow: 0 0 0 2px var(--primary), 0 3px 8px rgba(11, 99, 198, 0.18); }
+.install-figure-tap { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 10px; color: var(--primary); background: var(--surface); box-shadow: 0 0 0 2px var(--primary), 0 3px 8px rgba(194, 65, 12, 0.2); }
 .install-figure-share { width: 36px; height: 36px; }
 .install-figure-row { flex: 0 1 232px; justify-content: space-between; gap: 12px; min-width: 0; min-height: 40px; padding: 0 12px; color: var(--text); font-weight: 500; }
 .install-figure:has(.install-figure-row) { padding-right: 8px; }
@@ -2732,3 +2732,20 @@ a.home-figure:hover { background: var(--row-hover); }
   .home-figure strong { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-action { transition: none; } }
+
+/* Thanh 5 thẻ dưới đáy (giao diện gọn 14/12): chỉ hiện khi menu chính đã thu vào ngăn kéo (dưới 1180px). */
+.bottom-tabs { display: none; }
+@media (max-width: 1179px) {
+  .has-bottom-tabs .bottom-tabs { position: fixed; inset: auto 0 0 0; z-index: 50; display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
+    padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--border); background: var(--surface); box-shadow: 0 -2px 12px rgba(29, 26, 22, 0.06); }
+  .bottom-tabs a, .bottom-tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 60px; padding: 6px 2px 8px;
+    border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; text-decoration: none; cursor: pointer; }
+  .bottom-tabs a.active { color: var(--primary); font-weight: 700; }
+  .bottom-tabs a:focus-visible, .bottom-tabs button:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+  .has-bottom-tabs .workspace { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .has-bottom-tabs .ai-bubble { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .has-bottom-tabs .app-update { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .has-bottom-tabs .chat-windows { bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .has-bottom-tabs .mobile-menu { display: none; }
+}
+@media print { .bottom-tabs { display: none !important; } }
