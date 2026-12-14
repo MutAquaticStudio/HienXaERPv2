@@ -124,6 +124,9 @@ it("opens each order from the arrow before its code: goods in the ordered unit, 
   m.tables.vehicles = [{ id: "v1", code: "Xe cn to", plate_number: null }];
   m.tables.employees = [{ id: "e1", display_name: "Đại" }];
   await page("orders");
+  expect(screen.getByRole("columnheader", { name: "Người giao" })).toBeInTheDocument();
+  const orderRow = screen.getByRole("link", { name: "SO-1" }).closest("tr")!;
+  expect(within(orderRow).getByText("Đại")).toBeInTheDocument();
   expect(screen.queryByText("Cát đen")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Xem hàng và người giao của SO-1" }));
   const detail = document.getElementById("order-detail-o1")!;
