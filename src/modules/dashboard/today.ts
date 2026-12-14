@@ -12,6 +12,8 @@ export type TodayItem = { key: string; count: number; title: string; detail: str
 
 export type TodayFacts = {
   waitingDeliveries?: { count: number; earliestAt: string | null; late: number; declined: number } | null;
+  /** Giao diện gọn (14/12): deliveries reported "Thiếu / hỏng" (or not verified automatically) that the office checks. */
+  deliveriesToCheck?: { count: number; firstNumber: string | null; firstCustomer: string | null } | null;
   bankReview?: { count: number; latestAmountVnd: string | null; latestAt: string | null } | null;
   cashRequests?: { count: number } | null;
   portalOrders?: { count: number; firstNumber: string | null; firstCustomer: string | null } | null;
@@ -26,6 +28,10 @@ const time = (value: string) => formatBusinessDateTime(value).slice(-5);
 /** The rows to show, most urgent first; a fact the user may not see (null) or with nothing to do is left out. */
 export function todayItems(facts: TodayFacts): TodayItem[] {
   const items: TodayItem[] = [];
+  const check = facts.deliveriesToCheck;
+  if (check?.count) items.push({ key: "delivery-check", count: check.count, title: "Phiếu giao báo thiếu / hỏng cần kiểm tra",
+    detail: [check.firstNumber, check.firstCustomer].filter(Boolean).join(" · "), href: "/admin/deliveries?state=RESULT_SUBMITTED",
+    action: "Kiểm tra", tone: "warning" });
   const delivery = facts.waitingDeliveries;
   if (delivery?.count) items.push({ key: "deliveries", count: delivery.count, title: "Phiếu giao chờ phân xe, tài xế",
     detail: [delivery.earliestAt ? `Sớm nhất ${time(delivery.earliestAt)}` : "Chưa hẹn giờ", delivery.late ? `${delivery.late} phiếu trễ hẹn` : null,
@@ -65,7 +71,7 @@ export async function loadTodayFacts(supabase: Supabase, branchId: string, permi
     if (!enabled) return null;
     try { return await read(); } catch { return null; }
   };
-  const [waitingDeliveries, bankReview, cashRequests, portalOrders, draftPurchases, unreconciled, openShifts, lowStock] = await Promise.all([
+  const [waitingDeliveries, deliveriesToCheck, bankReview, cashRequests, portalOrders, draftPurchases, unreconciled, openShifts, lowStock] = await Promise.all([
     settle(can("delivery.read"), async () => {
       const { data, error } = await supabase.rpc("dispatch_day", { target_branch_id: branchId, target_day: today });
       if (error || !data) return null;
@@ -73,6 +79,13 @@ export async function loadTodayFacts(supabase: Supabase, branchId: string, permi
       const starts = waiting.map((row) => row.start).filter((value): value is string => !!value).sort();
       return { count: waiting.length, earliestAt: starts[0] ?? null, late: starts.filter((value) => new Date(value) < now).length,
         declined: waiting.filter((row) => row.declined).length };
+    }),
+    settle(can("delivery.verify"), async () => {
+      const { data, error, count } = await supabase.from("delivery_read").select("delivery_number, customer_name_snapshot", { count: "exact" })
+        .eq("branch_id", branchId).eq("execution_state", "RESULT_SUBMITTED").order("created_at").limit(1);
+      if (error) return null;
+      const row = first(data as { delivery_number: string; customer_name_snapshot: string }[]);
+      return { count: count ?? 0, firstNumber: row?.delivery_number ?? null, firstCustomer: row?.customer_name_snapshot ?? null };
     }),
     settle(can("finance.payment.post"), async () => {
       const { data, error, count } = await supabase.from("bank_transactions").select("amount_vnd::text, transaction_at", { count: "exact" })
@@ -116,5 +129,5 @@ export async function loadTodayFacts(supabase: Supabase, branchId: string, permi
       return error ? null : { count: count ?? 0 };
     }),
   ]);
-  return { waitingDeliveries, bankReview, cashRequests, portalOrders, draftPurchases, unreconciled, openShifts, lowStock };
+  return { waitingDeliveries, deliveriesToCheck, bankReview, cashRequests, portalOrders, draftPurchases, unreconciled, openShifts, lowStock };
 }

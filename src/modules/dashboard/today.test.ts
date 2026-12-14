@@ -19,6 +19,14 @@ describe("Cần xử lý hôm nay (D56)", () => {
     expect(todayItems({})).toEqual([]);
   });
 
+  it("puts deliveries reported short or damaged first, for the office to check (giao diện gọn)", () => {
+    const items = todayItems({ waitingDeliveries: { count: 1, earliestAt: null, late: 0, declined: 0 },
+      deliveriesToCheck: { count: 2, firstNumber: "GH-0012", firstCustomer: "An Phát" } });
+    expect(items.map((item) => item.key)).toEqual(["delivery-check", "deliveries"]);
+    expect(items[0]).toMatchObject({ count: 2, title: "Phiếu giao báo thiếu / hỏng cần kiểm tra", detail: "GH-0012 · An Phát",
+      href: "/admin/deliveries?state=RESULT_SUBMITTED", action: "Kiểm tra", tone: "warning" });
+  });
+
   it("reads nothing the user may not see", async () => {
     const supabase = { rpc: vi.fn(), from: vi.fn() };
     const facts = await loadTodayFacts(supabase as never, "b1", new Set(["dashboard.read"]), new Date("2026-11-04T02:00:00Z"));

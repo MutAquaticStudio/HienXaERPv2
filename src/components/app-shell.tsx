@@ -83,7 +83,7 @@ const navigation: Record<Surface, readonly NavigationItem[]> = {
 const bottomTabs: readonly { href: string; label: string; icon: LucideIcon; permissionsAny: readonly string[]; activePrefixes: readonly string[]; exact?: boolean }[] = [
   { href: "/admin", label: "Hôm nay", icon: House, permissionsAny: ["dashboard.read"], activePrefixes: [], exact: true },
   { href: "/admin/orders", label: "Đơn", icon: ShoppingCart, permissionsAny: ["orders.read"], activePrefixes: ["/admin/orders"] },
-  { href: "/admin/dispatch", label: "Giao hàng", icon: Truck, permissionsAny: ["delivery.read"], activePrefixes: ["/admin/dispatch", "/admin/deliveries", "/admin/routes"] },
+  { href: "/admin/giao-hang", label: "Giao hàng", icon: Truck, permissionsAny: ["delivery.read"], activePrefixes: ["/admin/giao-hang", "/admin/dispatch", "/admin/deliveries", "/admin/routes"] },
   { href: "/admin/debts", label: "Công nợ", icon: WalletCards, permissionsAny: ["finance.ar.read", "finance.ap.read"], activePrefixes: ["/admin/debts", "/admin/receivables", "/admin/payables"] },
 ];
 

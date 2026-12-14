@@ -78,7 +78,8 @@ describe("blue menu bar (D29)", () => {
   it("keeps all existing destinations and exposes existing stock-count and purchase-document routes", () => {
     const { container } = render(shell());
     const hrefs = [...container.querySelectorAll("nav a")].map((link) => link.getAttribute("href"));
-    expect(new Set(hrefs).size).toBe(24);
+    // Giao diện gọn: the "Giao hàng" tab opens /admin/giao-hang.
+    expect(new Set(hrefs).size).toBe(25);
     // FB12: Bảng lương under Nhân công.
     expect(hrefs).toContain("/admin/payroll");
     expect(hrefs).not.toContain("/admin/quotations");
@@ -277,6 +278,14 @@ describe("thanh 5 thẻ dưới đáy (giao diện gọn)", () => {
     expect(within(bar).getByRole("link", { name: "Hôm nay" })).not.toHaveAttribute("aria-current");
     fireEvent.click(within(bar).getByRole("button", { name: "Thêm" }));
     expect(document.getElementById("app-menu")).toHaveClass("open");
+  });
+
+  it("opens the simple delivery screen and stays marked on the detailed dispatch pages", () => {
+    location.pathname = "/admin/dispatch";
+    render(shell());
+    const tab = within(screen.getByRole("navigation", { name: "Thanh việc chính" })).getByRole("link", { name: "Giao hàng" });
+    expect(tab).toHaveAttribute("href", "/admin/giao-hang");
+    expect(tab).toHaveAttribute("aria-current", "page");
   });
 
   it("leaves out tabs the person may not open", () => {

@@ -2828,3 +2828,15 @@ a.home-figure:hover { background: var(--row-hover); }
 .pickup-now input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--primary); flex: none; }
 .pickup-now span { display: grid; gap: 2px; }
 .pickup-now small { font-size: 0.8125rem; }
+
+/* Giao hàng gọn (14/12): Chờ giao / Đang giao / Đã giao. */
+.simple-delivery-site, .simple-delivery-goods { margin: 4px 0 0; overflow-wrap: anywhere; }
+.simple-delivery-site { color: var(--muted); }
+.simple-delivery-goods { font-size: var(--font-size-table); }
+.simple-delivery-status { margin: 8px 0 0; font-size: var(--font-size-table); font-weight: 600; }
+.simple-delivery-status.warning { color: var(--warning); }
+.simple-delivery-status.success { color: var(--success); }
+.simple-delivery-status.info { color: var(--primary-text); }
+.simple-delivery.needs-check { border-color: var(--danger); }
+.simple-delivery .debt-card-actions { grid-template-columns: 1fr; }
+.simple-delivery-flag { color: var(--danger); }

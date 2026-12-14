@@ -76,6 +76,7 @@ export default async function WorkHomePage({ searchParams }: { searchParams: Pro
       {query.notice === "work-unavailable" && <p className={styles.status} role="status">Công việc đã chuyển người phụ trách hoặc bạn không còn quyền mở. Hãy dùng danh sách công việc hiện tại hoặc liên hệ điều phối.</p>}
       {query.notice === "work-declined" && <p className={styles.status} role="status">Đã từ chối việc. Điều phối sẽ giao cho người khác.</p>}
       {query.notice === "delivery-reported" && <p className={styles.status} role="status">Đã báo giao hàng kèm ảnh.{todays.length ? " Việc kế tiếp ở bên dưới." : ""}</p>}
+      {query.notice === "shortfall-reported" && <p className={styles.status} role="status">Đã báo thiếu / hỏng. Văn phòng sẽ kiểm tra.{todays.length ? " Việc kế tiếp ở bên dưới." : ""}</p>}
 
       <header className={styles.greeting}>
         <span className={styles.avatar} aria-hidden="true">{initials}</span>
