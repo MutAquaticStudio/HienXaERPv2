@@ -175,6 +175,52 @@
   font-size: 112.5%;
 }
 
+/* App thợ gọn: the worker portal reads at arm's length, in the sun, with gloves on — bigger text and bigger buttons than
+   the customer portal by default (and bigger again with Cỡ chữ "Lớn"). Text in rem grows with the root; text sized
+   with the shared px tokens grows with the tokens below. */
+:root:has(.workerShell) {
+  font-size: 112.5%;
+}
+:root[data-font-size="lg"]:has(.workerShell) {
+  font-size: 125%;
+}
+:root[data-font-size="sm"]:has(.workerShell) {
+  font-size: 106.25%;
+}
+.workerShell {
+  --font-size-caption: 15px; --font-size-label: 15px; --font-size-table: 16px; --font-size-body: 17px;
+  --font-size-section: 20px; --font-size-title: 24px;
+  font-size: var(--font-size-body);
+}
+:root[data-font-size="lg"] .workerShell {
+  --font-size-caption: 16px; --font-size-label: 16px; --font-size-table: 18px; --font-size-body: 19px;
+  --font-size-section: 22px; --font-size-title: 27px;
+}
+.workerShell :is(.button, .buttonSecondary, .buttonDanger) { min-height: 56px; font-size: 1.05rem; }
+.workerShell .segmented button { min-height: 52px; font-size: 1rem; }
+.workerShell .quickAction { min-height: 56px; gap: 4px; padding: 0 4px; font-size: 0.9rem; white-space: nowrap; }
+.workerShell .quickAction svg { flex-shrink: 0; }
+.workerShell .clockCompact { min-height: 48px; font-size: 1rem; }
+.workerShell .bottomNav .navLink { min-height: 68px; font-size: 0.75rem; }
+.workerShell .steps li { font-size: 0.75rem; white-space: nowrap; }
+.workerShell .currentTop,
+.workerShell .pageHead p,
+.workerShell .placeCard small,
+.workerShell .goodsList small,
+.workerShell .earningHead p,
+.workerShell .earningCard p,
+.workerShell .earningTiles small,
+.workerShell .weekStrip li,
+.workerShell .weekNote,
+.workerShell .stateChip { font-size: 0.8125rem; }
+.workerShell .currentJob p,
+.workerShell .poolHint,
+.workerShell .timeline strong,
+.workerShell .placeCard strong,
+.workerShell .goodsList > li,
+.workerShell .doneLines > li { font-size: 0.95rem; }
+.workerShell .pageHead h1 { font-size: 1.2rem; }
+
 .shell {
   min-height: 100dvh;
   color: var(--portal-text);
