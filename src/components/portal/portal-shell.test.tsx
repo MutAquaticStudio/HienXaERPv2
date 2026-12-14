@@ -27,10 +27,10 @@ it("tells assistive technology which menu item is the current page, in both the 
   unmount();
 });
 
-it("keeps four places in the worker's phone menu and raises Đặt hàng for customers who order (FB18)", () => {
+it("keeps five places in the worker's phone menu, Chấm công among them, and raises Đặt hàng for customers who order (FB18)", () => {
   const { container, unmount } = render(<PortalShell audience="worker">QA</PortalShell>);
   const bottom = [...container.querySelectorAll("nav")].at(-1) as HTMLElement;
-  expect([...bottom.querySelectorAll("a")].map((link) => link.textContent)).toEqual(["Hôm nay", "Nhận việc", "Thu nhập", "Tôi"]);
+  expect([...bottom.querySelectorAll("a")].map((link) => link.textContent)).toEqual(["Hôm nay", "Nhận việc", "Chấm công", "Thu nhập", "Tôi"]);
   expect(screen.getAllByRole("link", { name: "Tin nhắn" }).every((link) => link.getAttribute("href") === "/work/messages")).toBe(true);
   unmount();
   const customer = render(<PortalShell audience="customer" canOrder canViewDebt>QA</PortalShell>);
@@ -95,10 +95,10 @@ it("marks Báo cáo as the current place on the report, in the side and the bott
   unmount();
 });
 
-it("gives a lead worker a fifth place, Điều phối in the middle with the jobs waiting; ordinary workers keep four (D85)", () => {
+it("gives a lead worker a sixth place, Điều phối after Nhận việc with the jobs waiting; ordinary workers keep five (D85)", () => {
   const { container, unmount } = render(<PortalShell audience="worker" dispatchCount={4}>QA</PortalShell>);
   const bottom = [...container.querySelectorAll("nav")].at(-1) as HTMLElement;
-  expect([...bottom.querySelectorAll("a")].map((link) => link.querySelector("span")?.textContent)).toEqual(["Hôm nay", "Nhận việc", "Điều phối", "Thu nhập", "Tôi"]);
+  expect([...bottom.querySelectorAll("a")].map((link) => link.querySelector("span")?.textContent)).toEqual(["Hôm nay", "Nhận việc", "Điều phối", "Chấm công", "Thu nhập", "Tôi"]);
   const item = within(bottom).getByRole("link", { name: "Điều phối, 4 việc chờ người" });
   expect(item.getAttribute("href")).toBe("/work/dispatch");
   expect(item.textContent).toBe("Điều phối4");

@@ -222,7 +222,10 @@
 .workerShell .quickAction { min-height: 56px; gap: 4px; padding: 0 4px; font-size: 0.9rem; white-space: nowrap; }
 .workerShell .quickAction svg { flex-shrink: 0; }
 .workerShell .clockCompact { min-height: 48px; font-size: 1rem; }
-.workerShell .bottomNav .navLink { min-height: 68px; font-size: 0.75rem; }
+/* Five places (six for a lead worker, with Điều phối) on a 360 px phone: the labels are sized in px so Cỡ chữ "Lớn" cannot
+   push them into each other, and a label that still does not fit breaks onto a second line instead of overlapping. */
+.workerShell .bottomNav .navLink { min-height: 68px; padding: 4px 0; font-size: 12.5px; line-height: 1.15; white-space: normal; text-align: center; }
+.workerShell .bottomNav:has(> :nth-child(6)) .navLink { font-size: 11.5px; letter-spacing: -0.01em; }
 .workerShell .steps li { font-size: 0.75rem; white-space: nowrap; }
 .workerShell .currentTop,
 .workerShell .pageHead p,

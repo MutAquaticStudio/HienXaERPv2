@@ -30,8 +30,9 @@ import { QUOTATIONS_ENABLED } from "@/lib/features";
 const workerLinks = [
   { href: "/work", label: "Hôm nay", icon: House, bottom: true },
   { href: "/work/pool", label: "Nhận việc", icon: Compass, bottom: true },
+  // App thợ gọn: "Chấm công" is on the phone menu, next to the jobs, so a worker finds Vào ca / Ra ca in one tap.
+  { href: "/work/attendance", label: "Chấm công", icon: Clock3, bottom: true },
   { href: "/work/earnings", label: "Thu nhập", icon: CircleDollarSign, bottom: true },
-  { href: "/work/attendance", label: "Chấm công", icon: Clock3, bottom: false },
   { href: "/work/tracking", label: "Vị trí", icon: MapPin, bottom: false },
   { href: "/work/messages", label: "Tin nhắn", icon: MessageSquare, bottom: false },
   { href: "/work/profile", label: "Tôi", icon: UserRound, bottom: true },
