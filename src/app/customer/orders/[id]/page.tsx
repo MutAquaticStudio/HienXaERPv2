@@ -12,14 +12,16 @@ import { QUOTATIONS_ENABLED } from "@/lib/features";
 import { randomUUID } from "node:crypto";
 import { formatQuantity } from "@/lib/core/quantity";
 import { customerDeliveryStateLabel, portalOrderStateLabel } from "@/modules/portal/presentation";
-import { cancelPortalOrderAction } from "@/modules/portal/order-actions";
+import { CancelOrderPanel } from "@/components/portal/cancel-order-panel";
 
 
 const notices: Record<string, string> = {
   submitted: "Đã gửi đơn. Cửa hàng sẽ duyệt và báo ngày giao.",
-  cancelled: "Đã hủy đơn.",
-  "cancel-failed": "Không hủy được đơn — có thể cửa hàng vừa duyệt. Tải lại trang để xem trạng thái mới.",
-  "cancel-reason": "Không hủy được đơn. Tải lại trang rồi thử lại (ghi chú tối đa 300 ký tự).",
+  cancelled: "Đã hủy đơn. Cửa hàng đã nhận báo.",
+  "cancel-loaded": "Xe đã lên hàng nên không hủy được nữa. Gọi cửa hàng nếu cần đổi.",
+  "cancel-purchase": "Cửa hàng đã đặt hàng nhà cung cấp cho đơn này. Gọi cửa hàng để hủy.",
+  "cancel-failed": "Chưa hủy được đơn. Tải lại trang để xem trạng thái mới rồi thử lại.",
+  "cancel-reason": "Chưa hủy được đơn. Tải lại trang rồi thử lại.",
 };
 
 export default async function CustomerOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }> }) {
@@ -63,17 +65,9 @@ export default async function CustomerOrderPage({ params, searchParams }: { para
         <div className={styles.kv}><span>Giao tới</span><strong>{order.site_name}{order.delivery_address ? ` — ${order.delivery_address}` : ""}</strong></div>
         {order.requested_delivery_date && <div className={styles.kv}><span>Muốn nhận</span><strong>{formatBusinessDateTime(order.requested_delivery_date)}</strong></div>}
         {order.portal_note && <div className={styles.kv}><span>Ghi chú</span><strong>{order.portal_note}</strong></div>}
-        {order.can_cancel && <details>
-          <summary className={styles.link}>Hủy đơn</summary>
-          <form action={cancelPortalOrderAction} className={styles.form}>
-            <input type="hidden" name="orderId" value={order.id} />
-            <input type="hidden" name="operationId" value={randomUUID()} />
-            <div className={styles.field}><label htmlFor="cancel-reason">Ghi chú (không bắt buộc)</label><textarea id="cancel-reason" name="reason" maxLength={300} /></div>
-            <button className={styles.buttonDanger} type="submit">Hủy đơn này</button>
-          </form>
-        </details>}
       </section>}
       {order.state !== "CANCELLED" && order.state !== "DRAFT" && <Link className={styles.reorderOutline} href={`/customer/orders/new?from=${order.id}`}>Đặt lại đơn này</Link>}
+      {order.can_cancel && <CancelOrderPanel orderId={order.id} orderNumber={order.number} operationId={randomUUID()} approved={order.state === "CONFIRMED"} />}
       <section className={styles.card}>
         <h2>Các lượt giao</h2>
         <div className={styles.timeline}>

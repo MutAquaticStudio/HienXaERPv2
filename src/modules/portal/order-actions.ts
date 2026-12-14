@@ -80,7 +80,16 @@ export async function submitPortalOrderAction(input: PortalOrderInput): Promise<
     message: approved ? "Đã gửi và duyệt đơn. Cửa hàng đang xếp xe giao." : "Đã gửi đơn. Cửa hàng sẽ duyệt và báo ngày giao." };
 }
 
-/** "Hủy đơn" while the order still waits for approval. */
+/** Why a cancel was refused, as the notice the order page shows. */
+function cancelNotice(error: { message?: string } | null) {
+  if (!error) return "cancelled";
+  const message = error.message ?? "";
+  if (message.startsWith("sales_order_cancel_delivery_started")) return "cancel-loaded";
+  if (message === "sales_order_cancel_has_purchase") return "cancel-purchase";
+  return "cancel-failed";
+}
+
+/** "Hủy đơn" until the goods are loaded (waiting or approved); the reason is a quick choice and may be skipped. */
 export async function cancelPortalOrderAction(form: FormData) {
   const parsed = z.object({ orderId: z.guid(), reason: z.string().trim().max(300).nullish(), operationId: z.guid() })
     .safeParse({ orderId: form.get("orderId"), reason: form.get("reason"), operationId: form.get("operationId") });
@@ -91,5 +100,5 @@ export async function cancelPortalOrderAction(form: FormData) {
     operation_id: parsed.data.operationId });
   revalidatePath(`/customer/orders/${parsed.data.orderId}`);
   revalidatePath("/customer/orders");
-  redirect(`/customer/orders/${parsed.data.orderId}?notice=${error ? "cancel-failed" : "cancelled"}`);
+  redirect(`/customer/orders/${parsed.data.orderId}?notice=${cancelNotice(error)}`);
 }

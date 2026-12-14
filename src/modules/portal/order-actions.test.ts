@@ -57,3 +57,13 @@ it("cancels a waiting order with an optional note and returns to it", async () =
   form.set("reason", "x".repeat(301));
   await expect(cancelPortalOrderAction(form)).rejects.toThrow("notice=cancel-reason");
 });
+
+it("says why an order could not be cancelled", async () => {
+  const form = new FormData(); form.set("orderId", ids.order); form.set("reason", ""); form.set("operationId", ids.op);
+  m.rpc.mockResolvedValueOnce({ data: null, error: { code: "23514", message: "sales_order_cancel_delivery_started: PG-0001" } });
+  await expect(cancelPortalOrderAction(form)).rejects.toThrow("notice=cancel-loaded");
+  m.rpc.mockResolvedValueOnce({ data: null, error: { code: "23514", message: "sales_order_cancel_has_purchase" } });
+  await expect(cancelPortalOrderAction(form)).rejects.toThrow("notice=cancel-purchase");
+  m.rpc.mockResolvedValueOnce({ data: null, error: { message: "fetch failed" } });
+  await expect(cancelPortalOrderAction(form)).rejects.toThrow("notice=cancel-failed");
+});

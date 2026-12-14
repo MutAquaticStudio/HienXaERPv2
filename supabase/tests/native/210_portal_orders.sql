@@ -1,6 +1,6 @@
 -- FB3 D15: the customer portal shows only what this customer can buy at its own price ("Còn hàng / Đặt trước", no stock
 -- numbers), a submitted order is a DRAFT "Chờ duyệt" priced on the server, the business is told and confirms it with the
--- normal confirm; the customer can cancel while it waits and sees why an order was cancelled.
+-- normal confirm; the customer can cancel until the goods are loaded and sees why an order was cancelled.
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 insert into auth.users(id, email) values
   ('7f210000-0000-4000-8000-0000000000a1', 'chu210@example.test'),
@@ -165,14 +165,10 @@ begin
   assert failed, 'already cancelled';
 
   -- D79: the second (cement only, in stock, within the credit limit) was approved at once, without "Duyệt đơn";
-  -- the customer can no longer cancel it.
+  -- Cổng khách gọn: the customer may still cancel it until the goods are loaded (tests 460).
   perform pg_temp.act_as('7f210000-0000-4000-8000-0000000000a1');
   detail := public.customer_portal_order(second);
-  assert detail->>'state' = 'CONFIRMED' and not (detail->>'can_cancel')::boolean, 'approved';
-  failed := false;
-  begin perform public.cancel_portal_order(second, 'Muốn hủy', '7f210000-0000-4000-8000-0000000000c5');
-  exception when check_violation then failed := true; end;
-  assert failed, 'approved order is not cancelled from the portal';
+  assert detail->>'state' = 'CONFIRMED' and (detail->>'can_cancel')::boolean, format('approved, still cancellable %s', detail);
   assert (select count(*) from jsonb_array_elements(public.customer_portal_snapshot(null)->'orders') o where o->>'channel' = 'CUSTOMER_PORTAL') = 2, 'listed with channel';
 
   -- Anonymous callers have no access at all.

@@ -1481,6 +1481,22 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .journey > li[data-state="current"] small { color: var(--portal-primary-text); font-weight: 700; }
 .reorderOutline { min-height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 1px solid var(--portal-success); color: var(--portal-success); background: var(--portal-surface); font-weight: 800; text-decoration: none; }
 
+/* Cổng khách gọn: "Hủy đơn" — one clear button, then a short confirm with optional quick reasons. */
+.cancelEntry { display: grid; gap: 6px; justify-items: center; }
+.cancelOpen { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; border: 1px solid var(--portal-danger); color: var(--portal-danger); background: var(--portal-surface); font: inherit; font-weight: 800; cursor: pointer; }
+.cancelOpen:active { transform: scale(0.98); }
+.cancelPanel { display: grid; gap: 12px; padding: 16px; border-radius: 16px; border: 1px solid var(--portal-danger); background: var(--portal-surface); }
+.cancelPanel h2 { margin: 0; font-size: var(--font-size-section, 1.125rem); }
+.cancelPanel p { margin: 0; color: var(--portal-muted); }
+.cancelReasons { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.cancelReasons legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.cancelReasons div { display: flex; flex-wrap: wrap; gap: 8px; }
+.cancelReasons button { min-height: 48px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--portal-border-strong); background: var(--portal-surface); color: var(--portal-text); font: inherit; font-weight: 600; cursor: pointer; }
+.cancelReasons button[aria-pressed="true"] { border: 2px solid var(--portal-danger); padding: 0 15px; color: var(--portal-danger); background: var(--portal-danger-soft); font-weight: 800; }
+.cancelActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cancelConfirm { color: #fff; background: var(--portal-danger-fill); }
+.cancelConfirm:disabled { opacity: 0.7; cursor: progress; }
+
 /* Concept "Khách · Đặt hàng": where to deliver, search, group chips, product cards with − / +, total pinned at the bottom. */
 .shop { display: grid; gap: 12px; padding-bottom: 96px; }
 .shopPlace { display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: var(--portal-surface); }
