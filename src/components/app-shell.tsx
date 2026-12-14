@@ -34,7 +34,7 @@ const adminGroups = [
 
 const navigation: Record<Surface, readonly NavigationItem[]> = {
   admin: [
-    { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true, permission: "dashboard.read" },
+    { href: "/admin", label: "Hôm nay", icon: LayoutDashboard, exact: true, permission: "dashboard.read" },
     { href: "/admin/orders", label: "Đơn bán", icon: ShoppingCart, permission: "orders.read", group: "sales" },
     ...(QUOTATIONS_ENABLED ? [{ href: "/admin/quotations", label: "Báo giá", icon: FileText, permission: "quotation.read", group: "sales" }] : []),
     { href: "/admin/customers", label: "Khách hàng", icon: UsersRound, permission: "customers.read", managementPermission: "customers.manage", managementHref: "/admin/customers/manage", group: "sales" },

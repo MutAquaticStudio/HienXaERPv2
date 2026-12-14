@@ -32,6 +32,11 @@
   --warning: #8a4b00;
   --warning-soft: #fff4e0;
   --warning-accent: #e8890c;
+  /* Giao diện gọn (14/12): cam công trường cho nút việc chính; chữ trắng trên nền này đạt 5:1. */
+  --site-orange: #c2410c;
+  --site-orange-strong: #9a3412;
+  --site-orange-soft: #fff0e6;
+  --site-dark: #1d1a16;
   --danger: #b4291f;
   --danger-soft: #fdedec;
   --info: #0b6476;
@@ -1522,6 +1527,10 @@ td.cell-wrap { min-width: 11rem; max-width: 26rem; white-space: normal; }
    keep their light colours. Browsers without :has() simply stay light. */
 :root[data-color="dark"]:has(.app-shell, .portal-shell) {
   color-scheme: dark;
+  --site-orange: #c2410c;
+  --site-orange-strong: #ea6a2c;
+  --site-orange-soft: #3a2416;
+  --site-dark: #2a251f;
   --background: #0f1620;
   --surface: #172130;
   --surface-soft: #1f2c3d;
@@ -2686,3 +2695,40 @@ body:has(.app-update) { padding-bottom: 150px; }
 .order-detail-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .order-detail-list strong { flex: none; font-variant-numeric: tabular-nums; }
 @media (max-width: 680px) { .order-detail { padding-left: 0; } }
+
+/* Màn "Hôm nay" (giao diện gọn, Owner duyệt 14/12): ba nút việc chính to, danh sách việc cần làm, ba con số. */
+.home { display: grid; gap: 20px; max-width: 760px; }
+.home-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.home-head h1 { margin: 0; font-size: var(--font-size-title); }
+.home-date { margin: 0; color: var(--muted); }
+.home-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.home-action { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 108px; padding: 16px 8px;
+  border-radius: var(--radius-lg); background: var(--site-dark); color: #fff; font-size: 18px; font-weight: 700; text-align: center; text-decoration: none;
+  transition: transform var(--dur-fast) var(--ease-out), filter var(--dur-fast) var(--ease-out); }
+.home-action.primary { background: var(--site-orange); }
+.home-action:hover { filter: brightness(1.08); color: #fff; }
+.home-action:active { transform: scale(0.98); }
+.home-action:focus-visible { outline: 3px solid var(--site-orange); outline-offset: 3px; }
+.home-section-title { margin: 0 0 8px; font-size: var(--font-size-body); font-weight: 600; color: var(--muted); }
+.home-todo { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.home-todo .today-list { padding: 4px 6px; }
+.home-todo .today-list li:first-child a { border-top: 0; }
+.home-todo .today-list a { min-height: 60px; font-size: var(--font-size-section); }
+.home-todo .today-count { color: var(--site-orange); font-size: 22px; }
+.home-todo .today-empty { padding: 20px 16px; }
+.home-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.home-figure { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; }
+a.home-figure:hover { background: var(--row-hover); }
+.home-figure small { color: var(--muted); font-size: var(--font-size-caption); }
+.home-figure strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+.home-figure-note { color: var(--danger); font-size: var(--font-size-caption); font-weight: 600; }
+.home-more { margin: 0; }
+.home-more a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; color: var(--primary-text); font-weight: 600; }
+.home-loading { padding: 12px 0; }
+@media (max-width: 520px) {
+  .home-action { min-height: 96px; font-size: 16px; }
+  .home-figures { gap: 8px; }
+  .home-figure { padding: 10px; }
+  .home-figure strong { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .home-action { transition: none; } }
