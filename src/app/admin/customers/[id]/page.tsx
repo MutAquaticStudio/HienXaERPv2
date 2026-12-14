@@ -22,6 +22,10 @@ import { SendToCustomerZalo } from "@/components/zalo/send-to-customer";
 import { debtReminderMessage, paymentReceivedMessage, zaloChatLink } from "@/modules/zalo/customer-messages";
 import { bankTransferNote } from "@/modules/finance/transfer-note";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { CustomerOrdersTable, type CustomerOrderRow } from "@/components/customers/customer-orders-table";
+import { formatQuantity } from "@/lib/core/quantity";
+import { vehicleName } from "@/modules/catalog/vehicle-label";
+import { listAssignmentEmployees } from "@/modules/delivery/assignment-options";
 
 type CustomerProfile = { id: string; code: string; display_name: string; customer_type: string; phone: string | null; email: string | null; address_text: string | null; tax_code: string | null; tier_code: string | null; payment_terms_days: number; active: boolean; source?: string };
 type SiteRow = { id: string; code: string; name: string; address_text: string; receiver_name: string | null; receiver_phone: string | null; access_note: string | null; active: boolean };
@@ -96,7 +100,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
   // Only the open tab is read; awaited here so the page streams as one piece.
   const body = tab === "info" ? await InfoTab({ customer, note: can.manage ? privateRow?.internal_note ?? null : undefined, can, supabase,
       siteEdit: can.manage ? await catalogChildRecordsProps("sites", "customer_id", id, access, supabase) : null })
-    : tab === "orders" ? await OrdersTab({ customerId: id, branchId: access.branchId, supabase })
+    : tab === "orders" ? await OrdersTab({ customerId: id, branchId: access.branchId, supabase, canDeliveries: can.deliveries })
     : tab === "deliveries" ? await DeliveriesTab({ customerId: id, branchId: access.branchId, supabase })
     : tab === "debts" ? await DebtsTab({ customerId: id, branchId: access.branchId, supabase, canPostPayment, customer })
     : tab === "prices" ? await PricesTab({ customerId: id, branchId: access.branchId, supabase, canManage: access.permissions.has("pricing.manage") })
@@ -170,23 +174,46 @@ async function InfoTab({ customer, note, can, supabase, siteEdit }: { customer: 
   </div>;
 }
 
-async function OrdersTab({ customerId, branchId, supabase }: { customerId: string; branchId: string; supabase: Supabase }) {
+type OrderLine = { sales_order_id: string; line_number: number; material_name_snapshot: string; quantity: string; units_of_measure: { symbol: string } | { symbol: string }[] | null };
+type OrderDelivery = { id: string; sales_order_id: string; delivery_number: string; execution_state: string; employee_id: string | null; vehicle_id: string | null; external_carrier_name: string | null; scheduled_at: string | null; created_at: string };
+const one = <T,>(value: T | T[] | null) => (Array.isArray(value) ? value[0] : value) ?? null;
+
+async function OrdersTab({ customerId, branchId, supabase, canDeliveries }: { customerId: string; branchId: string; supabase: Supabase; canDeliveries: boolean }) {
   const { data } = await supabase.from("sales_order_read").select("id, order_number, commercial_state, fulfillment_state, payment_state, total_vnd::text, site_name_snapshot, created_at")
     .eq("branch_id", branchId).eq("customer_id", customerId).order("created_at", { ascending: false }).limit(50);
-  const rows = (data ?? []) as unknown as OrderRow[];
+  const orders = (data ?? []) as unknown as OrderRow[];
+  const ids = orders.map((row) => row.id);
+  // ▸ trước mã đơn: hàng khách đặt theo đơn vị đặt (Xe cn to, Bao…), phiếu giao, xe và người giao.
+  const [lineResult, deliveryResult] = ids.length ? await Promise.all([
+    supabase.from("sales_order_lines").select("sales_order_id, line_number, material_name_snapshot, quantity, units_of_measure:ordered_uom_id(symbol)").in("sales_order_id", ids).order("line_number"),
+    canDeliveries ? supabase.from("delivery_read").select("id, sales_order_id, delivery_number, execution_state, employee_id, vehicle_id, external_carrier_name, scheduled_at, created_at")
+      .in("sales_order_id", ids).order("created_at") : Promise.resolve({ data: [] }),
+  ]) : [{ data: [] }, { data: [] }];
+  const lines = (lineResult.data ?? []) as unknown as OrderLine[];
+  const deliveries = (deliveryResult.data ?? []) as unknown as OrderDelivery[];
+  const vehicleIds = [...new Set(deliveries.flatMap((item) => item.vehicle_id ? [item.vehicle_id] : []))];
+  const employeeIds = [...new Set(deliveries.flatMap((item) => item.employee_id ? [item.employee_id] : []))];
+  const [vehicleResult, employeeResult, workerResult] = await Promise.all([
+    vehicleIds.length ? supabase.from("vehicles").select("id, code, plate_number").in("id", vehicleIds) : Promise.resolve({ data: [] }),
+    employeeIds.length ? supabase.from("employees").select("id, display_name").in("id", employeeIds) : Promise.resolve({ data: [] }),
+    // Người nhận việc giao hàng (cùng nguồn trang đơn bán dùng) khi không được đọc hồ sơ nhân viên.
+    employeeIds.length ? listAssignmentEmployees(supabase, branchId).catch(() => ({ data: [] as { id: string; display_name: string }[] })) : Promise.resolve({ data: [] as { id: string; display_name: string }[] }),
+  ]);
+  const vehicles = new Map(((vehicleResult.data ?? []) as { id: string; code: string; plate_number: string | null }[]).map((row) => [row.id, vehicleName(row)]));
+  const employees = new Map([...workerResult.data, ...((employeeResult.data ?? []) as { id: string; display_name: string }[])].map((row) => [row.id, row.display_name]));
+  const rows: CustomerOrderRow[] = orders.map((row) => ({
+    id: row.id, number: row.order_number, site: row.site_name_snapshot, state: salesStateLabel(row.commercial_state), stateTone: salesStateTone(row.commercial_state),
+    delivery: salesDeliveryStateLabel(row.fulfillment_state), payment: salesStateLabel(row.payment_state), total: money(row.total_vnd), created: date(row.created_at),
+    lines: lines.filter((line) => line.sales_order_id === row.id).map((line) => ({ name: line.material_name_snapshot, quantity: formatQuantity(String(line.quantity)), unit: one(line.units_of_measure)?.symbol ?? "" })),
+    deliveries: deliveries.filter((item) => item.sales_order_id === row.id).map((item) => ({
+      id: item.id, number: item.delivery_number, state: deliveryStateLabel(item.execution_state), tone: deliveryStateTone(item.execution_state),
+      vehicle: item.vehicle_id ? vehicles.get(item.vehicle_id) ?? null : null,
+      driver: (item.employee_id ? employees.get(item.employee_id) ?? "Đã phân" : null) ?? item.external_carrier_name ?? null,
+      when: item.scheduled_at ? date(item.scheduled_at) : null,
+    })),
+  }));
   return <section className="card list-main"><div className="section-head"><h2>Đơn bán</h2><span className="scope-chip">50 gần nhất</span></div>
-    {rows.length ? <div className="table-wrap"><table>
-      <thead><tr><th scope="col">Mã đơn</th><th scope="col">Công trình</th><th scope="col">Trạng thái</th><th scope="col">Giao hàng</th><th scope="col">Thanh toán</th><th scope="col" className="numeric">Tổng tiền</th><th scope="col">Ngày tạo</th></tr></thead>
-      <tbody>{rows.map((row) => <tr key={row.id}>
-        <td className="mono" data-label="Mã đơn"><Link className="code-link" href={`/admin/orders/${row.id}`}>{row.order_number}</Link></td>
-        <td data-label="Công trình">{row.site_name_snapshot}</td>
-        <td data-label="Trạng thái"><StatusBadge tone={salesStateTone(row.commercial_state)}>{salesStateLabel(row.commercial_state)}</StatusBadge></td>
-        <td data-label="Giao hàng">{salesDeliveryStateLabel(row.fulfillment_state)}</td>
-        <td data-label="Thanh toán">{salesStateLabel(row.payment_state)}</td>
-        <td className="numeric mono" data-label="Tổng tiền">{money(row.total_vnd)}</td>
-        <td data-label="Ngày tạo">{date(row.created_at)}</td>
-      </tr>)}</tbody>
-    </table></div> : <p className="empty-inline">Chưa có đơn bán.</p>}
+    {rows.length ? <CustomerOrdersTable rows={rows} showDeliveries={canDeliveries} /> : <p className="empty-inline">Chưa có đơn bán.</p>}
   </section>;
 }
 

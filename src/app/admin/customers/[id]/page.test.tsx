@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ access: vi.fn(), calls: [] as { table: string; method: string; args: unknown[] }[], tables: {} as Record<string, unknown[]>, rpc: vi.fn() }));
@@ -112,4 +112,25 @@ it("lists the customer's portal logins on the profile tab, marks self-registered
   expect(screen.getByText("Tự đăng ký")).toBeInTheDocument();
   expect(screen.getByRole("note")).toHaveTextContent("Có thể trùng khách");
   expect(m.calls.some((call) => call.table === "customers" && call.method === "neq")).toBe(true);
+});
+
+it("opens each order from the arrow before its code: goods in the ordered unit, delivery notes, truck and person", async () => {
+  m.access.mockResolvedValue({ branchId: "b", permissions: new Set(["customers.read", "orders.read", "delivery.read"]) });
+  m.tables.sales_order_lines = [
+    { sales_order_id: "o1", line_number: 1, material_name_snapshot: "Cát đen", quantity: "3.000000", units_of_measure: { symbol: "Xe cn to" } },
+    { sales_order_id: "o2", line_number: 1, material_name_snapshot: "Gạch đặc", quantity: "1000", units_of_measure: { symbol: "Viên" } },
+  ];
+  m.tables.delivery_read = [{ id: "d1", sales_order_id: "o1", delivery_number: "DL-1", execution_state: "ASSIGNED", employee_id: "e1", vehicle_id: "v1", external_carrier_name: null, scheduled_at: "2026-10-11T02:00:00Z", created_at: "2026-10-10T03:00:00Z" }];
+  m.tables.vehicles = [{ id: "v1", code: "Xe cn to", plate_number: null }];
+  m.tables.employees = [{ id: "e1", display_name: "Đại" }];
+  await page("orders");
+  expect(screen.queryByText("Cát đen")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Xem hàng và người giao của SO-1" }));
+  const detail = document.getElementById("order-detail-o1")!;
+  expect(within(detail).getByText("Cát đen").closest("li")).toHaveTextContent("3 Xe cn to");
+  expect(within(detail).getByRole("link", { name: "DL-1" })).toHaveAttribute("href", "/admin/deliveries/d1");
+  expect(detail).toHaveTextContent("Xe: Xe cn to · Người giao: Đại");
+  expect(within(detail).queryByText("Gạch đặc")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Thu gọn SO-1" }));
+  expect(document.getElementById("order-detail-o1")).toBeNull();
 });
