@@ -1176,6 +1176,18 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .quickAction { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 14px; color: var(--portal-on-hero); background: rgb(4 30 64 / 24%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 28%); font-weight: 700; font-size: 0.85rem; text-decoration: none; transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
 .quickAction:active { transform: scale(0.97); }
 .quickActionMain { color: var(--portal-on-hero-button); background: var(--portal-hero-button); }
+/* App thợ gọn: the next step of the delivery in hand as one big button on the "Hôm nay" card. */
+.homeAction { display: grid; gap: 8px; }
+.homeActionButton { min-height: 60px; width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 16px; color: var(--portal-on-hero-button); background: var(--portal-hero-button); font: inherit; font-size: 1.15rem; font-weight: 800; box-shadow: 0 8px 18px rgb(4 30 64 / 22%); cursor: pointer; transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.homeActionButton:active:not(:disabled) { transform: scale(0.98); }
+.homeActionButton:disabled { opacity: 0.7; cursor: progress; }
+.homeActionButton:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.homeActionCommerce { color: #fff; background: var(--portal-success-fill); }
+.homeActionStatus, .homeActionError { margin: 0; padding: 0.6rem 0.8rem; border-radius: 12px; font-weight: 600; background: rgb(255 255 255 / 92%); }
+.homeActionStatus { color: var(--portal-info); }
+.homeActionError { color: var(--portal-danger); }
+.homeActionLink { justify-self: center; padding: 6px 10px; color: var(--portal-on-hero); font-weight: 600; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 3px; }
+.homeAction .photoGrid { padding: 8px; border-radius: 14px; background: rgb(255 255 255 / 92%); }
 .timeline { list-style: none; margin: 0; padding: 0; }
 .timeline li + li { border-top: 1px solid var(--portal-border); }
 .timeline a { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding: 11px 0; color: inherit; text-decoration: none; }
