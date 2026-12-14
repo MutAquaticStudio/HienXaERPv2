@@ -58,6 +58,15 @@ create function pg_temp.warehouse240() returns numeric language sql as $$
   where warehouse_id = '7f248000-0000-4000-8000-000000000003' and material_id = '7f242000-0000-4000-8000-000000000031';
 $$;
 
+-- Giao diện gọn (14/12/2026): the office checks a "Thiếu / hỏng" report and verifies it as reported.
+create function pg_temp.office_verify240(target uuid, op uuid) returns void language sql as $$
+  select public.verify_delivery((select id from public.delivery_results where delivery_id = target),
+    (select jsonb_agg(jsonb_build_object('delivery_line_id', rl.delivery_line_id, 'accepted_base_quantity', trim_scale(rl.actual_base_quantity)::text,
+      'billable_base_quantity', trim_scale(rl.actual_base_quantity)::text)) from public.delivery_result_lines rl
+      join public.delivery_results r on r.id = rl.delivery_result_id where r.delivery_id = target),
+    (select version from public.deliveries where id = target), op);
+$$;
+
 do $test$
 declare
   orders constant uuid := '7f248000-0000-4000-8000-000000000010';
@@ -130,6 +139,17 @@ begin
     null, null, array['7f249000-0000-4000-8000-0000000000e2'::uuid], (job->>'version')::integer, (job->'delivery'->>'version')::integer,
     (job->'delivery'->>'assignment_version')::integer, '7f249000-0000-4000-8000-000000000003');
   perform pg_temp.act_as_admin();
+  -- Giao diện gọn (14/12/2026): "Thiếu / hỏng" waits for the office; nothing is billed or returned until it checks.
+  assert (select execution_state || ':' || result_kind from public.deliveries where id = delivery) = 'RESULT_SUBMITTED:PARTIAL', 'shortfall waits for the office';
+  assert (select execution_state from public.work_items where id = work) = 'DONE', 'job done';
+  assert not exists (select 1 from public.receivable_obligations r join public.delivery_verifications v on v.id = r.delivery_verification_id
+    where v.delivery_id = delivery), 'nothing billed before the check';
+  assert pg_temp.warehouse240() = 400, format('remainder still on the truck, %s', pg_temp.warehouse240());
+  assert exists (select 1 from public.notifications where entity_id = delivery and title like 'Tài xế báo thiếu / hỏng % — cần kiểm tra'
+    and required_permission = 'delivery.verify'), 'office asked to check';
+  perform pg_temp.act_as(owner_login);
+  perform pg_temp.office_verify240(delivery, '7f249000-0000-4000-8000-0000000000c1');
+  perform pg_temp.act_as_admin();
   assert (select execution_state || ':' || result_kind from public.deliveries where id = delivery) = 'VERIFIED:PARTIAL', 'partial delivery verified';
   assert (select execution_state from public.work_items where id = work) = 'VERIFIED', 'job verified with the delivery';
   -- 60 kg = 1,2 bao × 90 000 ₫.
@@ -140,8 +160,7 @@ begin
   assert pg_temp.warehouse240() = 440, format('40 kg back in the warehouse, %s', pg_temp.warehouse240());
   assert (select base_quantity from private.delivery_line_transit_position((select id from public.delivery_lines where delivery_id = delivery))) = 0, 'nothing left on the truck';
   assert (select state from public.return_cases where delivery_line_id = (select id from public.delivery_lines where delivery_id = delivery)) = 'RETURNED', 'remainder case closed';
-  assert exists (select 1 from public.notifications where entity_id = delivery and title like 'Giao thiếu % — phần còn lại đã về kho'), 'office told';
-  assert not exists (select 1 from public.notifications where entity_id = delivery and title like '%chờ xác minh%'), 'no verification request';
+  assert not exists (select 1 from public.notifications where entity_id = delivery and title like '%chờ xác minh%'), 'no second verification request';
 
   -- 2. Not delivered: no photo, no note, nothing billed, everything back.
   perform pg_temp.act_as(owner_login);
@@ -160,6 +179,10 @@ begin
     jsonb_build_array(jsonb_build_object('delivery_line_id', job->'delivery'->'lines'->0->>'id', 'actual_base_quantity', '0')),
     null, null, '{}', (job->>'version')::integer, (job->'delivery'->>'version')::integer, (job->'delivery'->>'assignment_version')::integer,
     '7f249000-0000-4000-8000-000000000006');
+  perform pg_temp.act_as_admin();
+  assert (select execution_state || ':' || result_kind from public.deliveries where id = delivery) = 'RESULT_SUBMITTED:FAILED', 'not delivered waits for the office';
+  perform pg_temp.act_as(owner_login);
+  perform pg_temp.office_verify240(delivery, '7f249000-0000-4000-8000-0000000000c2');
   perform pg_temp.act_as_admin();
   assert (select execution_state || ':' || result_kind from public.deliveries where id = delivery) = 'VERIFIED:FAILED', 'failed delivery verified';
   assert not exists (select 1 from public.receivable_obligations r join public.delivery_verifications v on v.id = r.delivery_verification_id

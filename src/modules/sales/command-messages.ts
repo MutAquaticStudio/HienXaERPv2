@@ -3,6 +3,15 @@ import { operationalPostingError, quantityInputError } from "@/lib/core/errors";
 
 export { creditBlockOf } from "./credit-block";
 
+/** "Khách lấy luôn" (giao diện gọn 14/12): why the goods could not be handed over right after confirming. */
+export function pickupNowError(message: string) {
+  if (message.includes("no_delivery_to_hand_over")) return "Không có hàng trong kho cho đơn này (thiếu hàng hoặc lấy từ nhà cung cấp), nên chưa ghi khách lấy luôn.";
+  if (message.includes("insufficient_inventory")) return "Tồn kho không đủ để khách lấy luôn.";
+  if (message.includes("credit_commitment_insufficient") || message.includes("credit")) return "Hạn mức tín dụng của khách không đủ để ghi nợ.";
+  if (message.includes("forbidden")) return "Bạn không có quyền xuất kho và xác minh giao hàng tại chi nhánh này.";
+  return commandError(message);
+}
+
 export function commandError(message: string, confirmingOrder = false) {
   const postingError = operationalPostingError(message, confirmingOrder ? "sales-order-confirmation" : "posting");
   if (postingError) return postingError;

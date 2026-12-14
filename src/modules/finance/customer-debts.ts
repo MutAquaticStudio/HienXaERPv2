@@ -1,0 +1,45 @@
+/** One open receivable line (receivable_read with outstanding > 0). */
+export type OpenReceivable = { id: string; customer_id: string; customer_name: string; site_name: string | null; source_label: string;
+  due_date: string; outstanding_amount_vnd: string; state: string };
+
+export type CustomerDebt = {
+  customerId: string; customerName: string; totalVnd: bigint; overdueVnd: bigint;
+  /** Days past the oldest overdue due date (0 when nothing is overdue). */
+  oldestOverdueDays: number; lines: OpenReceivable[];
+};
+
+const DAY = 86_400_000;
+const days = (from: string, to: string) => Math.max(0, Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from.slice(0, 10)}T00:00:00Z`)) / DAY));
+
+/**
+ * Giao diện gọn (14/12): công nợ gộp mỗi khách một dòng. Khách quá hạn lâu nhất đứng đầu, rồi đến khách nợ nhiều nhất.
+ * `today` là ngày làm việc (YYYY-MM-DD, giờ Việt Nam).
+ */
+export function groupDebtsByCustomer(rows: OpenReceivable[], today: string): CustomerDebt[] {
+  const byCustomer = new Map<string, CustomerDebt>();
+  for (const row of rows) {
+    const amount = BigInt(row.outstanding_amount_vnd || "0");
+    if (amount <= 0n) continue;
+    const debt = byCustomer.get(row.customer_id) ?? { customerId: row.customer_id, customerName: row.customer_name, totalVnd: 0n, overdueVnd: 0n, oldestOverdueDays: 0, lines: [] };
+    debt.totalVnd += amount;
+    if (row.state === "OVERDUE") {
+      debt.overdueVnd += amount;
+      debt.oldestOverdueDays = Math.max(debt.oldestOverdueDays, days(row.due_date, today));
+    }
+    debt.lines.push(row);
+    byCustomer.set(row.customer_id, debt);
+  }
+  return [...byCustomer.values()].sort((a, b) => b.oldestOverdueDays - a.oldestOverdueDays
+    || (b.totalVnd > a.totalVnd ? 1 : b.totalVnd < a.totalVnd ? -1 : 0) || a.customerName.localeCompare(b.customerName, "vi"));
+}
+
+export function debtTotals(debts: CustomerDebt[]) {
+  return debts.reduce((sum, debt) => ({ totalVnd: sum.totalVnd + debt.totalVnd, overdueVnd: sum.overdueVnd + debt.overdueVnd,
+    overdueCustomers: sum.overdueCustomers + (debt.overdueVnd > 0n ? 1 : 0) }), { totalVnd: 0n, overdueVnd: 0n, overdueCustomers: 0 });
+}
+
+/** Tìm theo tên khách, không phân biệt dấu và hoa thường. */
+export function matchesCustomer(name: string, query: string) {
+  const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLocaleLowerCase("vi-VN");
+  return !query.trim() || fold(name).includes(fold(query.trim()));
+}

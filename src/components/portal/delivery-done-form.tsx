@@ -36,8 +36,9 @@ export function inSoldUnit(base: string, line: Line) {
 
 /**
  * "Đã giao": one tap opens the camera, photos are shrunk on the phone and uploaded, then "Xác nhận đã giao" reports every
- * line as loaded. "Giao thiếu / Không giao được" takes the quantities instead; a note is welcome but not required (FB7).
- * The report is the verification: the order shows as delivered to the customer right away.
+ * line as loaded; that report is the verification (FB7), the customer's debt is recorded right away.
+ * "Thiếu / hỏng" (giao diện gọn 14/12) takes what the customer actually received instead; the office checks it before
+ * anything is billed. A note is welcome but not required.
  */
 export function DeliveryDoneForm({ workItemId, version, delivery, receiverName, savedPhotoIds = [] }: {
   workItemId: string; version: number; delivery: Delivery; receiverName?: string; savedPhotoIds?: string[];
@@ -92,8 +93,8 @@ export function DeliveryDoneForm({ workItemId, version, delivery, receiverName, 
         setMessage({ error: true, text: body.error ?? "Không gửi được kết quả." });
         return;
       }
-      setMessage({ error: false, text: "Đã báo giao hàng." });
-      router.push("/work?notice=delivery-reported");
+      setMessage({ error: false, text: mode === "OTHER" ? "Đã báo thiếu / hỏng. Văn phòng sẽ kiểm tra." : "Đã báo giao hàng." });
+      router.push(`/work?notice=${mode === "OTHER" ? "shortfall-reported" : "delivery-reported"}`);
     } catch {
       setMessage({ error: true, text: "Mất kết nối. Ảnh đã tải vẫn được giữ; kết nối lại rồi bấm gửi lần nữa." });
     } finally {
@@ -106,7 +107,7 @@ export function DeliveryDoneForm({ workItemId, version, delivery, receiverName, 
     {/* Concept "Báo đã giao": Giao đủ / Giao thiếu, then the lines (x / y in DONE), photos, receiver, one big button. */}
     <div className={styles.segmented} role="radiogroup" aria-label="Kết quả giao">
       <button type="button" role="radio" aria-checked={mode === "DONE"} disabled={sending} onClick={() => choose("DONE")}>Giao đủ</button>
-      <button type="button" role="radio" aria-checked={mode === "OTHER"} disabled={sending} onClick={() => choose("OTHER")}>Giao thiếu / không giao được</button>
+      <button type="button" role="radio" aria-checked={mode === "OTHER"} disabled={sending} onClick={() => choose("OTHER")}>Thiếu / hỏng</button>
     </div>
     {mode === "DONE" && <ul className={styles.doneLines}>{delivery.lines.map((line) => <li key={line.id}>
       <span>{line.material_name}</span><strong>{soldQuantityLabel(line.reportable_base_quantity, line, formatQuantity)}</strong></li>)}</ul>}
@@ -115,9 +116,10 @@ export function DeliveryDoneForm({ workItemId, version, delivery, receiverName, 
         <label htmlFor={`done-${line.id}`}>{line.material_name} · đã lấy {soldQuantityLabel(line.reportable_base_quantity, line, formatQuantity)}</label>
         <input id={`done-${line.id}`} inputMode="decimal" value={quantities[line.id] ?? ""} disabled={sending}
           onChange={(event) => setQuantities((all) => ({ ...all, [line.id]: event.target.value }))} />
-        <span className={styles.hint}>Số lượng khách nhận{line.sold_unit && soldRatio(line) ? ` (${line.sold_unit})` : ` (${line.unit})`}; 0 nếu không giao được.</span>
+        <span className={styles.hint}>Số lượng khách nhận đủ, không hỏng{line.sold_unit && soldRatio(line) ? ` (${line.sold_unit})` : ` (${line.unit})`}; 0 nếu không giao được.</span>
       </div>)}
-      <div className={styles.field}><label htmlFor="done-note">Ghi chú (không bắt buộc)</label>
+      <p className={styles.hint}>Văn phòng sẽ kiểm tra báo cáo này rồi mới ghi nợ cho khách. Phần chưa giao, hàng hỏng mang về kho.</p>
+      <div className={styles.field}><label htmlFor="done-note">Thiếu / hỏng gì (không bắt buộc)</label>
         <textarea id="done-note" value={note} maxLength={1000} disabled={sending} onChange={(event) => setNote(event.target.value)} /></div>
     </div>}
     <JobPhotoGrid photos={photos} label="Ảnh giao hàng" disabled={sending} />
@@ -125,6 +127,6 @@ export function DeliveryDoneForm({ workItemId, version, delivery, receiverName, 
       <input id="done-receiver" value={receiver} maxLength={120} disabled={sending} onChange={(event) => setReceiver(event.target.value)} /></div>
     {message && <p className={message.error ? styles.error : styles.status} role={message.error ? "alert" : "status"}>{message.text}</p>}
     <button type="button" className={`${styles.button} ${styles.buttonCommerce} ${styles.stickyAction}`} disabled={sending || uploading} onClick={() => { void send(); }}>
-      {sending ? "Đang gửi..." : mode === "OTHER" ? "Gửi báo cáo giao" : ready.length ? `Xác nhận đã giao (${ready.length} ảnh)` : "Đã giao · chụp ảnh"}</button>
+      {sending ? "Đang gửi..." : mode === "OTHER" ? "Gửi báo thiếu / hỏng" : ready.length ? `Xác nhận đã giao (${ready.length} ảnh)` : "Đã giao · chụp ảnh"}</button>
   </div>;
 }

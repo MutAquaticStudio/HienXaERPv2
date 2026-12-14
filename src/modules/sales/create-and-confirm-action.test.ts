@@ -173,3 +173,31 @@ it("records nothing when no prepayment is entered", async () => {
   expect(await redirectOf(await prepaidForm("draft", ""))).toBe(`/admin/orders/${order}?notice=created`);
   expect(rpcNames()).toEqual(["create_sales_order_draft"]);
 });
+
+const pickupRights = ["orders.create", "orders.confirm", "delivery.create", "delivery.assign", "delivery.handoff", "delivery.verify"];
+
+it("hands the goods over at the warehouse when \"Khách lấy luôn\" is ticked", async () => {
+  fixture(pickupRights);
+  const data = await form("confirm");
+  data.set("pickupNow", "on");
+  expect(await redirectOf(data)).toBe(`/admin/orders/${order}?notice=picked-up`);
+  expect(m.rpc).toHaveBeenLastCalledWith("hand_over_order_now", { target_sales_order_id: order, operation_id: derivedOperationId(confirmOperation, "pickup-now") });
+});
+
+it("keeps the order confirmed and says why when the goods cannot be handed over", async () => {
+  fixture(pickupRights);
+  m.rpc.mockImplementation(async (name: string) => name === "hand_over_order_now" ? { data: null, error: { message: "no_delivery_to_hand_over" } } : { data: order, error: null });
+  const data = await form("confirm");
+  data.set("pickupNow", "on");
+  const target = decodeURIComponent(await redirectOf(data));
+  expect(target).toContain("notice=confirmed-sourced");
+  expect(target).toContain("chưa ghi được khách lấy luôn: Không có hàng trong kho");
+});
+
+it("ignores \"Khách lấy luôn\" without the delivery rights", async () => {
+  fixture(["orders.create", "orders.confirm"]);
+  const data = await form("confirm");
+  data.set("pickupNow", "on");
+  expect(await redirectOf(data)).toBe(`/admin/orders/${order}?notice=confirmed-sourced`);
+  expect(rpcNames()).not.toContain("hand_over_order_now");
+});

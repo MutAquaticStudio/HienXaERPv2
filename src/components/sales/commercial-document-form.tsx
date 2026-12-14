@@ -21,6 +21,7 @@ import { userFacingError } from "@/lib/core/errors";
 import { createCustomerQuickAction, createSiteQuickAction } from "@/modules/customers/actions";
 import { createQuotationAction, createSalesOrderAction, previewCommercialDocumentAction, updateQuotationDraftAction, updateSalesOrderDraftAction, type PricePreviewResult, type SalesActionState } from "@/modules/sales/actions";
 import { loadCustomerDebtAction, type CustomerDebt } from "@/modules/sales/customer-debt-actions";
+import { loadLastOrderAction } from "@/modules/sales/repeat-order-actions";
 import { searchSalesCustomersAction, searchSalesSitesAction } from "@/modules/sales/form-lookup-actions";
 import type { SalesFormOptions } from "@/modules/sales/form-options";
 import { defaultPrepaymentAccount, PREPAYMENT_METHODS, prepaymentMethodLabels, type PrepaymentMethod, type PrepaymentOptions } from "@/modules/sales/prepayment";
@@ -87,8 +88,8 @@ type ReviewLine = { key: number; name: string; quantity: string; symbol: string;
  * "Xác nhận đơn" review (D6): what will be confirmed, the customer's current and overdue debt (with receivable rights),
  * then the confirm button submits the order form with intent "confirm".
  */
-function OrderReview({ formId, customer, site, siteAddress, lines, totalVnd, grossVnd, discountVnd, prepaid, onClose }: {
-  formId: string; customer: EntityOption | null; site: EntityOption | null; siteAddress?: string; lines: ReviewLine[]; totalVnd: string | null;
+function OrderReview({ formId, customer, site, siteAddress, lines, totalVnd, grossVnd, discountVnd, prepaid, pickupNow = false, onClose }: {
+  formId: string; pickupNow?: boolean; customer: EntityOption | null; site: EntityOption | null; siteAddress?: string; lines: ReviewLine[]; totalVnd: string | null;
   grossVnd?: string | null; discountVnd?: string | null; prepaid?: { amountVnd: string; method: string; account: string } | null; onClose: () => void;
 }) {
   const [debt, setDebt] = useState<CustomerDebt | null | undefined>(undefined);
@@ -117,16 +118,19 @@ function OrderReview({ formId, customer, site, siteAddress, lines, totalVnd, gro
       <tbody>{lines.map((line) => <tr key={line.key}><td>{line.name}</td><td className="numeric">{formatQuantity(line.quantity)} {line.symbol}</td><td className="numeric">{money(line.totalVnd)}</td></tr>)}</tbody>
     </table></div>
     {debt && debt.overdueVnd !== "0" && <p className="form-message" role="status">Khách đang có nợ quá hạn; đơn có thể bị chặn theo hạn mức. Khi bị chặn, đơn được giữ ở nháp và có lối duyệt vượt hạn mức.</p>}
+    {pickupNow && <p className="form-message" role="status">Khách lấy luôn tại kho: hàng trừ khỏi kho và ghi nợ cho khách ngay khi xác nhận.</p>}
     <p className="muted">Kiểm tra kỹ khách, công trình, số lượng và giá. Sau khi xác nhận, sửa đơn phải qua điều chỉnh.</p>
     <div className="form-actions">
-      <button id="order-review-confirm" className="button button-commerce" type="submit" form={formId} name="intent" value="confirm">Xác nhận đơn</button>
+      <button id="order-review-confirm" className="button button-commerce" type="submit" form={formId} name="intent" value="confirm">{pickupNow ? "Xác nhận — khách lấy luôn" : "Xác nhận đơn"}</button>
       <button className="button button-secondary" type="button" onClick={onClose}>Quay lại sửa</button>
     </div>
   </Dialog>;
 }
 
-export function CommercialDocumentForm({ kind, options, operationId, confirmOperationId, canConfirm = false, canManagePrice, canManageCustomers, existing, initialCustomerId, initialSiteId, initialMaterialId, prepayment, sellers }: {
+export function CommercialDocumentForm({ kind, options, operationId, confirmOperationId, canConfirm = false, canPickUp = false, canManagePrice, canManageCustomers, existing, initialCustomerId, initialSiteId, initialMaterialId, prepayment, sellers }: {
   kind: "order" | "quote"; options: SalesFormOptions; operationId: string; confirmOperationId?: string; canConfirm?: boolean;
+  /** Giao diện gọn (14/12): may hand the goods over at the warehouse on confirming ("Khách lấy luôn"). */
+  canPickUp?: boolean;
   canManagePrice: boolean; canManageCustomers: boolean; existing?: ExistingCommercialDraft;
   /** FB16 (D38): only for the owner creating an order — who the order is for. A salesperson's own order is theirs. */
   sellers?: { id: string; name: string }[];
@@ -247,6 +251,31 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
     void loadSites(option.id, "").then(() => siteRef.current?.focus(), () => setLookupMessage("Không thể tải công trình. Thử lại sau."));
   }
 
+  const [repeating, setRepeating] = useState(false);
+  const [pickupNow, setPickupNow] = useState(false);
+  /** "Lặp đơn trước": copy what the customer bought last time; prices are worked out again for today. */
+  async function repeatLastOrder() {
+    if (!customer || repeating) return;
+    const forCustomer = customer.id;
+    setRepeating(true);
+    setLookupMessage("");
+    try {
+      const last = await loadLastOrderAction(forCustomer);
+      if (customer.id !== forCustomer) return;
+      if (!last) { setLookupMessage("Khách chưa có đơn đã xác nhận để lặp lại."); return; }
+      const copied = last.lines.filter((line) => materialOf(line.materialId)?.uoms.some((uom) => uom.id === line.uomId));
+      if (!copied.length) { setLookupMessage(`Vật tư trong đơn ${last.orderNumber} không còn bán.`); return; }
+      const start = nextLineKey.current;
+      nextLineKey.current += copied.length;
+      changeLines(() => copied.map((line, index) => ({ key: start + index, sourceLineId: "", materialId: line.materialId, uomId: line.uomId, quantity: line.quantity, manualPriceVnd: "", manualReason: "" })));
+      const lastSite = !site ? sites.find((item) => item.id === last.siteId) : undefined;
+      if (lastSite) setSite(siteOption(lastSite));
+      const skipped = last.lines.length - copied.length;
+      setLookupMessage(`Đã chép ${copied.length} dòng từ đơn ${last.orderNumber}${skipped ? `, bỏ ${skipped} vật tư không còn bán` : ""}. Giá tính lại theo hôm nay — sửa số lượng nếu cần.`);
+    } catch { setLookupMessage("Không thể tải đơn trước. Thử lại sau."); }
+    finally { setRepeating(false); }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submissionPending.current || pending || empty || !preview?.success || state?.outcomeUnknown) return;
@@ -309,11 +338,15 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
         onSearch={customerId ? async (term) => (await loadSites(customerId, term)).map(siteOption) : undefined}
         onSelect={(option) => { setSite(option); invalidate(); if (option) searchRef.current?.focus(); }}
         action={!existing && canManageCustomers ? <button type="button" className="quick-create-trigger" onClick={() => setQuickMode("site")} disabled={!customerId}>+ Thêm công trình</button> : undefined} />
+      {kind === "order" && !existing && customer && !lines.length && <button type="button" className="button button-secondary repeat-order" onClick={repeatLastOrder} disabled={repeating || pending}>
+        {repeating ? "Đang tải đơn trước..." : "Lặp đơn trước"}</button>}
       {sellers && !existing && kind === "order" && <div className="field"><label htmlFor={`${formId}-seller`}>NV bán hàng</label>
         <select id={`${formId}-seller`} name="sellerEmployeeId" defaultValue="">
           <option value="">Theo NV phụ trách khách / công trình</option>
           {sellers.map((seller) => <option key={seller.id} value={seller.id}>{seller.name}</option>)}
         </select><small className="muted">Đơn tính doanh số cho người này. Nhân viên tự tạo đơn thì đơn là của họ.</small></div>}
+      {confirmable && canPickUp && <label className="pickup-now"><input type="checkbox" name="pickupNow" checked={pickupNow} onChange={(event) => setPickupNow(event.target.checked)} />
+        <span><strong>Khách lấy luôn tại kho</strong><small className="muted">Xác nhận đơn là trừ kho và ghi nợ ngay, không cần giao.</small></span></label>}
       {lookupMessage && <p className="form-message" role="status">{lookupMessage}</p>}
     </aside>
 
@@ -369,7 +402,7 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
     lines={lines.map((line, index) => ({ key: line.key, name: materialOf(line.materialId)?.name ?? "Vật tư", quantity: line.quantity,
       symbol: materialOf(line.materialId)?.uoms.find((uom) => uom.id === line.uomId)?.symbol ?? "", totalVnd: discountedOk?.lines[index]?.lineTotalVnd ?? preview.lines?.[index]?.lineTotalVnd ?? null }))}
     totalVnd={discountedOk?.netTotalVnd ?? preview.totalVnd ?? null} grossVnd={preview.totalVnd ?? null} discountVnd={discountedOk?.discountTotalVnd ?? null}
-    prepaid={prepaying && prepaidAmount && prepaidAccount ? { amountVnd: prepaidAmount, method: prepaymentMethodLabels[prepaidMethod], account: prepaidAccount.name } : null} onClose={() => setReviewOpen(false)} />}
+    prepaid={prepaying && prepaidAmount && prepaidAccount ? { amountVnd: prepaidAmount, method: prepaymentMethodLabels[prepaidMethod], account: prepaidAccount.name } : null} pickupNow={canPickUp && pickupNow} onClose={() => setReviewOpen(false)} />}
     {priceLine && <LinePriceDialog row={lines.indexOf(priceLine) + 1} name={materialOf(priceLine.materialId)?.name ?? "Vật tư"}
       unit={materialOf(priceLine.materialId)?.uoms.find((uom) => uom.id === priceLine.uomId)?.symbol ?? ""}
       listUnitVnd={previewLines?.[lines.indexOf(priceLine)]?.unitPriceVnd ?? null}

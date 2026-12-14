@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Boxes, ChevronDown, ClipboardCheck, Clock3, Sparkles, Factory, FileText, LayoutDashboard, LogOut, Menu, MessageSquare, PackageSearch, Plus, Route, ScrollText, Settings2, ShieldCheck, ShoppingCart, Truck, UserRound, UsersRound, WalletCards, Warehouse, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, ChevronDown, ClipboardCheck, Clock3, Sparkles, Factory, FileText, House, LayoutDashboard, LogOut, Menu, MessageSquare, PackageSearch, Plus, Route, ScrollText, Settings2, ShieldCheck, ShoppingCart, Truck, UserRound, UsersRound, WalletCards, Warehouse, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -34,7 +34,7 @@ const adminGroups = [
 
 const navigation: Record<Surface, readonly NavigationItem[]> = {
   admin: [
-    { href: "/admin", label: "Tổng quan", icon: LayoutDashboard, exact: true, permission: "dashboard.read" },
+    { href: "/admin", label: "Hôm nay", icon: LayoutDashboard, exact: true, permission: "dashboard.read" },
     { href: "/admin/orders", label: "Đơn bán", icon: ShoppingCart, permission: "orders.read", group: "sales" },
     ...(QUOTATIONS_ENABLED ? [{ href: "/admin/quotations", label: "Báo giá", icon: FileText, permission: "quotation.read", group: "sales" }] : []),
     { href: "/admin/customers", label: "Khách hàng", icon: UsersRound, permission: "customers.read", managementPermission: "customers.manage", managementHref: "/admin/customers/manage", group: "sales" },
@@ -79,6 +79,14 @@ const navigation: Record<Surface, readonly NavigationItem[]> = {
   ],
 } as const;
 
+/** Giao diện gọn (14/12): trên điện thoại/máy tính bảng, 4 việc hay dùng ở thanh dưới đáy; "Thêm" mở menu đầy đủ. */
+const bottomTabs: readonly { href: string; label: string; icon: LucideIcon; permissionsAny: readonly string[]; activePrefixes: readonly string[]; exact?: boolean }[] = [
+  { href: "/admin", label: "Hôm nay", icon: House, permissionsAny: ["dashboard.read"], activePrefixes: [], exact: true },
+  { href: "/admin/orders", label: "Đơn", icon: ShoppingCart, permissionsAny: ["orders.read"], activePrefixes: ["/admin/orders"] },
+  { href: "/admin/giao-hang", label: "Giao hàng", icon: Truck, permissionsAny: ["delivery.read"], activePrefixes: ["/admin/giao-hang", "/admin/dispatch", "/admin/deliveries", "/admin/routes"] },
+  { href: "/admin/debts", label: "Công nợ", icon: WalletCards, permissionsAny: ["finance.ar.read", "finance.ap.read"], activePrefixes: ["/admin/debts", "/admin/receivables", "/admin/payables"] },
+];
+
 /** Below this width the blue menu becomes a drawer opened from the top bar (D29). */
 const COMPACT_QUERY = "(max-width: 1179px)";
 function subscribeCompact(onChange: () => void) {
@@ -119,6 +127,8 @@ export function AppShell({ surface, children, permissions, actorName, branchName
     .sort((left, right) => right.href.length - left.href.length)[0]?.href;
   const initials = actorName?.trim().split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]?.toLocaleUpperCase("vi-VN")).join("") ?? "";
   const canCreateOrder = surface === "admin" && Boolean(permissions?.includes("orders.create"));
+  const tabs = surface === "admin" ? bottomTabs.filter((tab) => tab.permissionsAny.some((permission) => permissions?.includes(permission))) : [];
+  const tabActive = (tab: (typeof bottomTabs)[number]) => tab.exact ? pathname === tab.href : tab.activePrefixes.some(under);
 
   useEffect(() => {
     if (open) closeButton.current?.focus();
@@ -157,7 +167,7 @@ export function AppShell({ surface, children, permissions, actorName, branchName
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${tabs.length ? " has-bottom-tabs" : ""}`}>
       <a className="skip-link" href="#main-content">Bỏ qua menu</a>
       {open && <button className="sidebar-backdrop" type="button" tabIndex={-1} aria-label="Đóng điều hướng" onClick={closeMenu} />}
       <header className="utility-bar" inert={open}>
@@ -248,6 +258,12 @@ export function AppShell({ surface, children, permissions, actorName, branchName
         <ChatDock surface={surface} />
         {surface === "admin" && permissions?.includes("ai.use") && <AiBubble />}
       </div>
+      {tabs.length > 0 && <nav className="bottom-tabs" aria-label="Thanh việc chính" inert={open}>
+        {tabs.map((tab) => { const Icon = tab.icon; const active = tabActive(tab);
+          return <Link key={tab.href} href={tab.href} className={active ? "active" : undefined} aria-current={active ? "page" : undefined} onClick={navigated}>
+            <Icon aria-hidden="true" size={22} strokeWidth={active ? 2.3 : 1.9} /><span>{tab.label}</span></Link>; })}
+        <button type="button" aria-expanded={open} aria-controls="app-menu" onClick={() => setOpen(true)}><Menu aria-hidden="true" size={22} strokeWidth={1.9} /><span>Thêm</span></button>
+      </nav>}
     </div>
   );
 }

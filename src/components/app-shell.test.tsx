@@ -31,7 +31,7 @@ describe("blue menu bar (D29)", () => {
     expect(screen.getByRole("link", { name: "Đơn bán" })).toHaveAttribute("aria-current", "page");
     fireEvent.click(within(menu).getByRole("button", { name: "Tài chính" }));
     expect(sales).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByRole("link", { name: "Công nợ" })).toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Menu chính" })).getByRole("link", { name: "Công nợ" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Đơn bán" })).not.toBeInTheDocument();
   });
 
@@ -72,13 +72,14 @@ describe("blue menu bar (D29)", () => {
     expect(screen.getByRole("button", { name: "Bán hàng" })).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("button", { name: "Tài chính" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("link", { name: "Đơn bán" })).toHaveAttribute("aria-current", "page");
-    expect(screen.queryByRole("link", { name: "Công nợ" })).not.toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Menu chính" })).queryByRole("link", { name: "Công nợ" })).not.toBeInTheDocument();
   });
 
   it("keeps all existing destinations and exposes existing stock-count and purchase-document routes", () => {
     const { container } = render(shell());
     const hrefs = [...container.querySelectorAll("nav a")].map((link) => link.getAttribute("href"));
-    expect(new Set(hrefs).size).toBe(24);
+    // Giao diện gọn: the "Giao hàng" tab opens /admin/giao-hang.
+    expect(new Set(hrefs).size).toBe(25);
     // FB12: Bảng lương under Nhân công.
     expect(hrefs).toContain("/admin/payroll");
     expect(hrefs).not.toContain("/admin/quotations");
@@ -143,7 +144,7 @@ describe("blue menu bar (D29)", () => {
     render(shell(["finance.ap.read"]));
     openDrawer();
     expect(screen.getByRole("button", { name: "Tài chính" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Công nợ" })).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByRole("navigation", { name: "Menu chính" })).getByRole("link", { name: "Công nợ" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Hóa đơn điện tử (tạm ngừng)" })).toHaveAttribute("href", "/admin/invoices");
     expect(screen.queryByRole("link", { name: "Sổ quỹ" })).not.toBeInTheDocument();
   });
@@ -189,7 +190,7 @@ describe("blue menu bar (D29)", () => {
     location.pathname = "/admin/receivables/abc";
     render(shell());
     openDrawer();
-    expect(screen.getByRole("link", { name: "Công nợ" })).toHaveAttribute("aria-current", "page");
+    expect(within(screen.getByRole("navigation", { name: "Menu chính" })).getByRole("link", { name: "Công nợ" })).toHaveAttribute("aria-current", "page");
     expect(screen.queryByRole("link", { name: "Báo chuyển khoản" })).not.toBeInTheDocument();
   });
 
@@ -265,4 +266,37 @@ it("starts with a skip link to the page content (WCAG 2.4.1)", () => {
   const skip = screen.getByRole("link", { name: "Bỏ qua menu" });
   expect(skip).toHaveAttribute("href", "#main-content");
   expect(document.getElementById("main-content")).toHaveTextContent("Nội dung");
+});
+
+describe("thanh 5 thẻ dưới đáy (giao diện gọn)", () => {
+  it("shows Hôm nay, Đơn, Giao hàng, Công nợ and Thêm, marking the current one", () => {
+    location.pathname = "/admin/receivables";
+    render(shell());
+    const bar = screen.getByRole("navigation", { name: "Thanh việc chính" });
+    expect(within(bar).getAllByRole("link").map((link) => link.textContent)).toEqual(["Hôm nay", "Đơn", "Giao hàng", "Công nợ"]);
+    expect(within(bar).getByRole("link", { name: "Công nợ" })).toHaveAttribute("aria-current", "page");
+    expect(within(bar).getByRole("link", { name: "Hôm nay" })).not.toHaveAttribute("aria-current");
+    fireEvent.click(within(bar).getByRole("button", { name: "Thêm" }));
+    expect(document.getElementById("app-menu")).toHaveClass("open");
+  });
+
+  it("opens the simple delivery screen and stays marked on the detailed dispatch pages", () => {
+    location.pathname = "/admin/dispatch";
+    render(shell());
+    const tab = within(screen.getByRole("navigation", { name: "Thanh việc chính" })).getByRole("link", { name: "Giao hàng" });
+    expect(tab).toHaveAttribute("href", "/admin/giao-hang");
+    expect(tab).toHaveAttribute("aria-current", "page");
+  });
+
+  it("leaves out tabs the person may not open", () => {
+    render(shell(["orders.read"]));
+    const bar = screen.getByRole("navigation", { name: "Thanh việc chính" });
+    expect(within(bar).getAllByRole("link").map((link) => link.textContent)).toEqual(["Đơn"]);
+    expect(within(bar).getByRole("link", { name: "Đơn" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("is not shown in the worker portal", () => {
+    render(<AppShell surface="work" actorName="Thợ"><p>Nội dung</p></AppShell>);
+    expect(screen.queryByRole("navigation", { name: "Thanh việc chính" })).not.toBeInTheDocument();
+  });
 });
