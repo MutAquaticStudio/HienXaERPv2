@@ -1,0 +1,53 @@
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("@/modules/finance/actions", () => ({ submitPaymentWithOutcomeAction: vi.fn() }));
+vi.mock("@/components/reliable-command-form", () => ({ ReliableCommandForm: ({ children, className }: { children: React.ReactNode; className?: string }) => <form className={className} aria-label="Thu tiền">{children}</form> }));
+
+import { QuickPaymentForm } from "./quick-payment-form";
+
+afterEach(cleanup);
+const hidden = (name: string) => (document.querySelector(`input[type=hidden][name=${name}]`) as HTMLInputElement).value;
+
+function renderForm(accounts = [
+  { id: "cash", code: "TM01", name: "Quỹ tiền mặt", kind: "CASH" as const, shownToCustomers: false },
+  { id: "bank", code: "NH01", name: "Vietcombank", kind: "BANK" as const, shownToCustomers: true },
+]) {
+  render(<QuickPaymentForm customerId="c1" customerName="Anh Hùng" totalVnd="23800000" overdueVnd="12400000"
+    obligations={[
+      { id: "o2", sourceLabel: "Phiếu giao 2", dueDate: "2026-11-20", outstandingAmountVnd: "6200000" },
+      { id: "o1", sourceLabel: "Phiếu giao 1", dueDate: "2026-11-05", outstandingAmountVnd: "12400000" },
+      { id: "o3", sourceLabel: "Phiếu giao 3", dueDate: "2026-11-28", outstandingAmountVnd: "5200000" },
+    ]} accounts={accounts} defaultEffectiveAt="2026-12-14T10:00" operationId="00000000-0000-4000-8000-000000000001" actorScope="u:b" />);
+}
+
+it("Trả hết pays every debt oldest first into the cash fund", () => {
+  renderForm();
+  expect(screen.getByText("23.800.000 ₫")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ghi thu" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Trả hết" }));
+  expect(hidden("amount")).toBe("23800000");
+  expect(JSON.parse(hidden("allocationsJson"))).toEqual([
+    { obligation_id: "o1", amount_vnd: "12400000" }, { obligation_id: "o2", amount_vnd: "6200000" }, { obligation_id: "o3", amount_vnd: "5200000" }]);
+  expect(hidden("method")).toBe("CASH");
+  expect(hidden("accountId")).toBe("cash");
+  expect(screen.getByRole("button", { name: "Ghi thu" })).toBeEnabled();
+});
+
+it("Chuyển khoản goes to the bank account; a part payment pays the oldest debt", () => {
+  renderForm();
+  fireEvent.click(screen.getByRole("button", { name: "5 triệu" }));
+  fireEvent.click(screen.getByRole("button", { name: "Chuyển khoản" }));
+  expect(hidden("method")).toBe("BANK_TRANSFER");
+  expect(hidden("accountId")).toBe("bank");
+  expect(JSON.parse(hidden("allocationsJson"))).toEqual([{ obligation_id: "o1", amount_vnd: "5000000" }]);
+});
+
+it("blocks saving without a fund of that kind", () => {
+  renderForm([{ id: "cash", code: "TM01", name: "Quỹ tiền mặt", kind: "CASH", shownToCustomers: false }]);
+  fireEvent.click(screen.getByRole("button", { name: "Trả hết" }));
+  fireEvent.click(screen.getByRole("button", { name: "Chuyển khoản" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Chưa có tài khoản ngân hàng");
+  expect(screen.getByRole("button", { name: "Ghi thu" })).toBeDisabled();
+});

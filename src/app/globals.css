@@ -2780,3 +2780,43 @@ a.home-figure:hover { background: var(--row-hover); }
 .debt-remind[open] { grid-column: 1 / -1; grid-row: 2; }
 .debt-remind-body { margin-top: 8px; }
 .debts-empty { padding: 24px 8px; text-align: center; }
+
+/* Thu tiền một màn (giao diện gọn 14/12). */
+.pay-pick { display: grid; margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.pay-pick li + li { border-top: 1px solid var(--border); }
+.pay-pick a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 14px; color: var(--text); text-decoration: none; }
+.pay-pick a:hover { background: var(--row-hover); }
+.pay-pick a > span:first-child { display: grid; min-width: 0; }
+.pay-pick small { color: var(--muted); }
+.quick-pay { display: grid; gap: 10px; max-width: 560px; }
+.quick-pay-debt { display: grid; justify-items: center; gap: 2px; padding: 12px 0 6px; text-align: center; }
+.quick-pay-debt small { color: var(--muted); }
+.quick-pay-debt strong { font-size: clamp(30px, 8vw, 40px); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.quick-pay-debt span { color: var(--danger); font-weight: 600; }
+.quick-pay-label { margin: 8px 0 0; color: var(--muted); font-size: var(--font-size-body); font-weight: 600; }
+.quick-pay input#quick-pay-amount { min-height: 54px; font-size: 22px; font-weight: 700; }
+.quick-pay-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick-pay-chips button, .quick-pay-seg button { min-height: 48px; padding: 10px 14px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.quick-pay-chips button.on, .quick-pay-seg button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-text); }
+.quick-pay-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quick-pay-account { display: grid; gap: 4px; }
+.quick-pay-account select { min-height: 48px; }
+.quick-pay-note { margin: 0; }
+.quick-pay-alloc { padding: 10px 14px; border-radius: var(--radius); background: var(--surface-sunken); }
+.quick-pay-alloc summary { cursor: pointer; font-weight: 600; }
+.quick-pay-alloc ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.quick-pay-alloc li { display: flex; justify-content: space-between; gap: 12px; }
+.quick-pay-alloc li span { display: grid; min-width: 0; }
+.quick-pay-alloc small { color: var(--muted); }
+.quick-pay-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 12px 0; border-top: 1px solid var(--border); background: var(--background); }
+@media (max-width: 1179px) { .has-bottom-tabs .quick-pay-foot { bottom: calc(64px + env(safe-area-inset-bottom)); } }
+.quick-pay-foot > span { display: grid; flex: 1; }
+.quick-pay-foot small { color: var(--muted); font-size: var(--font-size-caption); }
+.quick-pay-foot b { font-size: 22px; font-variant-numeric: tabular-nums; }
+.quick-pay-foot .button { min-height: 54px; padding-inline: 24px; font-size: 17px; }
+.pay-done { display: grid; justify-items: center; gap: 4px; padding: 20px 0 6px; text-align: center; }
+.pay-done svg { color: var(--success); }
+.pay-done h1 { margin: 6px 0 0; }
+.pay-done p { margin: 0; }
+.pay-done-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 560px; }
+.pay-done-actions .button { min-height: 48px; }

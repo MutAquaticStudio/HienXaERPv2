@@ -94,7 +94,7 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
               <summary className="button button-secondary"><MessageCircle aria-hidden size={18} />Nhắc</summary>
               <div className="debt-remind-body"><SendToCustomerZalo label="Mở Zalo, gửi tin nhắc nợ" text={text} zaloUrl={zaloChatLink(customer?.phone)} /></div>
             </details>
-            {canPost && <Link className="button button-primary" href={`/admin/receivables?customer=${debt.customerId}`}><BanknoteArrowDown aria-hidden size={18} />Thu tiền</Link>}
+            {canPost && <Link className="button button-primary" href={`/admin/debts/thu-tien?customer=${debt.customerId}`}><BanknoteArrowDown aria-hidden size={18} />Thu tiền</Link>}
           </div>
         </li>;
       })}</ul>}

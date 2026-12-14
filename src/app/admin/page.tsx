@@ -53,7 +53,7 @@ export default async function AdminHome() {
   const can = (permission: string) => access.permissions.has(permission);
   const actions = [
     can("orders.create") && { href: "/admin/orders/new", label: "Tạo đơn", icon: Plus, primary: true },
-    can("finance.ar.read") && { href: "/admin/debts", label: "Thu tiền", icon: BanknoteArrowDown, primary: false },
+    can("finance.payment.post") && { href: "/admin/debts/thu-tien", label: "Thu tiền", icon: BanknoteArrowDown, primary: false },
     can("finance.ar.read") && { href: "/admin/debts?loc=qua-han", label: "Nhắc nợ", icon: MessageCircle, primary: false },
   ].filter((item): item is { href: string; label: string; icon: typeof Plus; primary: boolean } => !!item);
 

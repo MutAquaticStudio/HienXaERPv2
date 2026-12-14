@@ -42,7 +42,7 @@ it("lists one card per customer, overdue first, with Nhắc and Thu tiền", asy
   expect(within(cards[0]).getByRole("link", { name: "Anh Hùng" })).toHaveAttribute("href", "/admin/customers/c1");
   expect(within(cards[0]).getByText(/Quá hạn 12\.400\.000/)).toBeInTheDocument();
   expect(within(cards[0]).getByRole("link", { name: "Mở Zalo, gửi tin nhắc nợ" })).toHaveAttribute("href", "https://zalo.me/0912345678");
-  expect(within(cards[0]).getByRole("link", { name: "Thu tiền" })).toHaveAttribute("href", "/admin/receivables?customer=c1");
+  expect(within(cards[0]).getByRole("link", { name: "Thu tiền" })).toHaveAttribute("href", "/admin/debts/thu-tien?customer=c1");
   expect(within(cards[1]).getByText("Trong hạn")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Quá hạn 1" })).toHaveAttribute("href", "/admin/debts?loc=qua-han");
 });

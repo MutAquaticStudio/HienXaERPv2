@@ -31,11 +31,11 @@ beforeEach(() => {
 afterEach(() => { cleanup(); document.body.innerHTML = ""; });
 
 it("shows the three main actions, the to-do list and today's numbers", async () => {
-  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["dashboard.read", "orders.create", "orders.read", "finance.ar.read"]) });
+  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["dashboard.read", "orders.create", "orders.read", "finance.ar.read", "finance.payment.post"]) });
   await renderAll();
   const actions = screen.getByRole("navigation", { name: "Việc chính" });
   expect(within(actions).getByRole("link", { name: "Tạo đơn" })).toHaveAttribute("href", "/admin/orders/new");
-  expect(within(actions).getByRole("link", { name: "Thu tiền" })).toHaveAttribute("href", "/admin/debts");
+  expect(within(actions).getByRole("link", { name: "Thu tiền" })).toHaveAttribute("href", "/admin/debts/thu-tien");
   expect(within(actions).getByRole("link", { name: "Nhắc nợ" })).toHaveAttribute("href", "/admin/debts?loc=qua-han");
   expect(screen.getByText("Phiếu giao chờ phân xe, tài xế")).toBeInTheDocument();
   expect(screen.getByText("Bán")).toBeInTheDocument();
