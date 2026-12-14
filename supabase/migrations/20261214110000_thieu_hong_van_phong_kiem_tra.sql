@@ -118,9 +118,9 @@ begin
     array['source_work_item_result_id', 'actual_base_quantity', 'evidence'],
     case kind when 'FULL' then 'Thợ báo đã giao' when 'PARTIAL' then 'Thợ báo giao thiếu' else 'Thợ báo không giao được' end
       || case when cardinality(photos) > 0 then ' · ' || cardinality(photos) || ' ảnh' else '' end);
-  -- FB7 (Owner 22/10): the worker's report is the verification, also for short or failed deliveries: receivable, revenue and cost
-  -- as reported, goods not delivered back to the warehouse they left, the job verified. An accounting problem (e.g. credit) leaves
-  -- the delivery waiting for the office and never refuses the worker's report.
+  -- FB7 (Owner 22/10): "Đã giao" is the verification: receivable, revenue and cost as reported, the job verified. An accounting
+  -- problem (e.g. credit) leaves the delivery waiting for the office and never refuses the worker's report.
+  -- Giao diện gọn (14/12): "Thiếu / hỏng" is not verified here; the office checks it, then verifies (remainder back to the warehouse).
   if not shortfall then begin
     select jsonb_agg(jsonb_build_object('delivery_line_id', rl.delivery_line_id,
         'accepted_base_quantity', trim_scale(rl.actual_base_quantity)::text,
