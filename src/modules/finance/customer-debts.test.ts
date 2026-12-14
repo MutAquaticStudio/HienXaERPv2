@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { debtTotals, groupDebtsByCustomer, matchesCustomer, type OpenReceivable } from "./customer-debts";
+
+const row = (id: string, customer: string, amount: string, due: string, state = "OPEN"): OpenReceivable => ({
+  id, customer_id: customer, customer_name: customer === "c1" ? "Anh Hùng" : customer === "c2" ? "Chị Lan" : "Đức", site_name: null,
+  source_label: "Phiếu giao", due_date: due, outstanding_amount_vnd: amount, state });
+
+describe("công nợ theo khách", () => {
+  it("gộp mỗi khách một dòng, khách quá hạn lâu nhất lên đầu", () => {
+    const debts = groupDebtsByCustomer([
+      row("1", "c1", "1000000", "2026-11-04", "OVERDUE"),
+      row("2", "c1", "500000", "2026-12-20"),
+      row("3", "c2", "9000000", "2026-12-30"),
+      row("4", "c3", "200000", "2026-12-04", "OVERDUE"),
+      row("5", "c3", "0", "2026-10-01", "OVERDUE"),
+    ], "2026-12-14");
+    expect(debts.map((debt) => [debt.customerName, debt.totalVnd, debt.overdueVnd, debt.oldestOverdueDays])).toEqual([
+      ["Anh Hùng", 1_500_000n, 1_000_000n, 40],
+      ["Đức", 200_000n, 200_000n, 10],
+      ["Chị Lan", 9_000_000n, 0n, 0],
+    ]);
+    expect(debtTotals(debts)).toEqual({ totalVnd: 10_700_000n, overdueVnd: 1_200_000n, overdueCustomers: 2 });
+  });
+
+  it("tìm tên không cần gõ dấu", () => {
+    expect(matchesCustomer("Anh Đức", "duc")).toBe(true);
+    expect(matchesCustomer("Chị Lan", "HUNG")).toBe(false);
+    expect(matchesCustomer("Chị Lan", " ")).toBe(true);
+  });
+});

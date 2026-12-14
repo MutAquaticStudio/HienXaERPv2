@@ -3,6 +3,7 @@ import { DetailTabs } from "@/components/ui/detail-tabs";
 type Permissions = { has: (permission: string) => boolean };
 
 const DEBT_TABS = [
+  { id: "/admin/debts", label: "Theo khách", permission: "finance.ar.read" },
   { id: "/admin/receivables", label: "Phải thu khách hàng", permission: "finance.ar.read" },
   { id: "/admin/payables", label: "Phải trả nhà cung cấp", permission: "finance.ap.read" },
 ] as const;

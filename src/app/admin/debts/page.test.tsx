@@ -1,26 +1,72 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ access: vi.fn(), permission: vi.fn() }));
-vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error(`REDIRECT:${url}`); } }));
-vi.mock("@/lib/access/context", () => ({ requireInternalAccess: m.access, requireInternalPermission: m.permission }));
+const mocks = vi.hoisted(() => ({ access: vi.fn(), redirect: vi.fn((path: string) => { throw new Error(`REDIRECT ${path}`); }), rows: [] as unknown[] }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("@/lib/access/context", () => ({ requireInternalAccess: mocks.access, requireInternalPermission: vi.fn(async () => { throw new Error("FORBIDDEN"); }) }));
+vi.mock("@/lib/company/profile", () => ({ loadCompanyProfile: vi.fn(async () => ({ legal_name: "VLXD Hiền Xa" })) }));
+vi.mock("@/components/zalo/send-to-customer", () => ({ SendToCustomerZalo: ({ label, zaloUrl }: { label: string; zaloUrl: string | null }) => <a href={zaloUrl ?? "#"}>{label}</a> }));
+vi.mock("@/lib/supabase/server", () => ({
+  createServerSupabase: vi.fn(async () => ({
+    from: (table: string) => {
+      const chain: Record<string, unknown> = {};
+      const result = table === "receivable_read" ? { data: mocks.rows, error: null }
+        : table === "customers" ? { data: [{ id: "c1", code: "KH001", phone: "0912345678" }, { id: "c2", code: "KH002", phone: null }], error: null }
+        : { data: null, error: null };
+      for (const name of ["select", "eq", "gt", "order", "in"]) chain[name] = () => chain;
+      chain.limit = async () => result;
+      chain.maybeSingle = async () => result;
+      chain.then = (resolve: (value: unknown) => unknown) => resolve(result);
+      return chain;
+    },
+  })),
+}));
 
 import DebtsPage from "./page";
 
-const visit = (permissions: string[], tab?: string) => {
-  m.access.mockResolvedValue({ permissions: new Set(permissions) });
-  return DebtsPage({ searchParams: Promise.resolve(tab ? { tab } : {}) });
-};
-beforeEach(() => vi.clearAllMocks());
+afterEach(cleanup);
 
-it("opens the debts tab the actor may read", async () => {
-  await expect(visit(["finance.ar.read", "finance.ap.read"])).rejects.toThrow("REDIRECT:/admin/receivables");
-  await expect(visit(["finance.ar.read", "finance.ap.read"], "phai-tra")).rejects.toThrow("REDIRECT:/admin/payables");
-  await expect(visit(["finance.ap.read"])).rejects.toThrow("REDIRECT:/admin/payables");
-  await expect(visit(["finance.ar.read"], "phai-tra")).rejects.toThrow("REDIRECT:/admin/receivables");
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["finance.ar.read", "finance.payment.post"]) });
+  mocks.rows = [
+    { id: "r1", customer_id: "c1", customer_name: "Anh Hùng", site_name: "Tây Mỗ", source_label: "DELIVERY", due_date: "2020-01-01", outstanding_amount_vnd: "12400000", state: "OVERDUE" },
+    { id: "r2", customer_id: "c2", customer_name: "Chị Lan", site_name: null, source_label: "DELIVERY", due_date: "2099-01-01", outstanding_amount_vnd: "8600000", state: "OPEN" },
+  ];
 });
 
-it("refuses an actor without either right through the usual permission check", async () => {
-  m.permission.mockRejectedValue(new Error("FORBIDDEN"));
-  await expect(visit(["orders.read"])).rejects.toThrow("FORBIDDEN");
-  expect(m.permission).toHaveBeenCalledWith("finance.ar.read");
+it("lists one card per customer, overdue first, with Nhắc and Thu tiền", async () => {
+  render(await DebtsPage({ searchParams: Promise.resolve({}) }));
+  const cards = screen.getAllByRole("listitem");
+  expect(cards).toHaveLength(2);
+  expect(within(cards[0]).getByRole("link", { name: "Anh Hùng" })).toHaveAttribute("href", "/admin/customers/c1");
+  expect(within(cards[0]).getByText(/Quá hạn 12\.400\.000/)).toBeInTheDocument();
+  expect(within(cards[0]).getByRole("link", { name: "Mở Zalo, gửi tin nhắc nợ" })).toHaveAttribute("href", "https://zalo.me/0912345678");
+  expect(within(cards[0]).getByRole("link", { name: "Thu tiền" })).toHaveAttribute("href", "/admin/receivables?customer=c1");
+  expect(within(cards[1]).getByText("Trong hạn")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Quá hạn 1" })).toHaveAttribute("href", "/admin/debts?loc=qua-han");
+});
+
+it("filters to overdue customers and by name", async () => {
+  render(await DebtsPage({ searchParams: Promise.resolve({ loc: "qua-han" }) }));
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  cleanup();
+  render(await DebtsPage({ searchParams: Promise.resolve({ q: "lan" }) }));
+  expect(screen.getAllByRole("link", { name: "Chị Lan" })).toHaveLength(1);
+});
+
+it("hides Thu tiền without the right to record payments, and sends payable-only staff to payables", async () => {
+  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["finance.ar.read"]) });
+  render(await DebtsPage({ searchParams: Promise.resolve({}) }));
+  expect(screen.queryByRole("link", { name: "Thu tiền" })).not.toBeInTheDocument();
+  cleanup();
+  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["finance.ap.read"]) });
+  await expect(DebtsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT /admin/payables");
+});
+
+it("keeps the payable tab and refuses staff with neither right", async () => {
+  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["finance.ar.read", "finance.ap.read"]) });
+  await expect(DebtsPage({ searchParams: Promise.resolve({ tab: "phai-tra" }) })).rejects.toThrow("REDIRECT /admin/payables");
+  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["orders.read"]) });
+  await expect(DebtsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("FORBIDDEN");
 });

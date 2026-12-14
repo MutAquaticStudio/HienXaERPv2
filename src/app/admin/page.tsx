@@ -42,7 +42,7 @@ async function TodayFigures({ access }: { access: Access }) {
     <div className="home-figures">
       <Figure label="Bán" value={numbers.soldVnd} href="/admin/orders" />
       <Figure label="Đã thu" value={numbers.receivedVnd} href="/admin/cashbook" />
-      <Figure label="Khách đang nợ" value={numbers.owedVnd} href="/admin/receivables" note={overdue} />
+      <Figure label="Khách đang nợ" value={numbers.owedVnd} href="/admin/debts" note={overdue} />
     </div>
   </section>;
 }
@@ -53,8 +53,8 @@ export default async function AdminHome() {
   const can = (permission: string) => access.permissions.has(permission);
   const actions = [
     can("orders.create") && { href: "/admin/orders/new", label: "Tạo đơn", icon: Plus, primary: true },
-    can("finance.ar.read") && { href: "/admin/receivables", label: "Thu tiền", icon: BanknoteArrowDown, primary: false },
-    can("finance.ar.read") && { href: "/admin/receivables?state=OVERDUE", label: "Nhắc nợ", icon: MessageCircle, primary: false },
+    can("finance.ar.read") && { href: "/admin/debts", label: "Thu tiền", icon: BanknoteArrowDown, primary: false },
+    can("finance.ar.read") && { href: "/admin/debts?loc=qua-han", label: "Nhắc nợ", icon: MessageCircle, primary: false },
   ].filter((item): item is { href: string; label: string; icon: typeof Plus; primary: boolean } => !!item);
 
   return <div className="home">

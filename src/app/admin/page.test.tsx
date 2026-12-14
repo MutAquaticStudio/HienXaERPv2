@@ -35,8 +35,8 @@ it("shows the three main actions, the to-do list and today's numbers", async () 
   await renderAll();
   const actions = screen.getByRole("navigation", { name: "Việc chính" });
   expect(within(actions).getByRole("link", { name: "Tạo đơn" })).toHaveAttribute("href", "/admin/orders/new");
-  expect(within(actions).getByRole("link", { name: "Thu tiền" })).toHaveAttribute("href", "/admin/receivables");
-  expect(within(actions).getByRole("link", { name: "Nhắc nợ" })).toHaveAttribute("href", "/admin/receivables?state=OVERDUE");
+  expect(within(actions).getByRole("link", { name: "Thu tiền" })).toHaveAttribute("href", "/admin/debts");
+  expect(within(actions).getByRole("link", { name: "Nhắc nợ" })).toHaveAttribute("href", "/admin/debts?loc=qua-han");
   expect(screen.getByText("Phiếu giao chờ phân xe, tài xế")).toBeInTheDocument();
   expect(screen.getByText("Bán")).toBeInTheDocument();
   expect(screen.getByText("Quá hạn 30 triệu")).toBeInTheDocument();
