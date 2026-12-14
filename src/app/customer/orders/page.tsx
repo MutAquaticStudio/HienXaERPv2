@@ -1,5 +1,5 @@
 import { formatBusinessDateTime } from "@/lib/core/business-time";
-import { portalOrderStateLabel } from "@/modules/portal/presentation";
+import { orderStatusWord } from "@/modules/portal/tracking";
 import Link from "next/link";
 
 import { OrderProgress } from "@/components/portal/order-progress";
@@ -44,7 +44,7 @@ export default async function CustomerOrdersPage({ searchParams }: { searchParam
       {!services && <div className={styles.grid}>
         {snapshot.orders.length ? snapshot.orders.map((order) => (
           <article className={styles.card} key={order.id}>
-            <span className={`${styles.badge} ${order.channel === "CUSTOMER_PORTAL" && order.state === "DRAFT" ? styles.badgeWarm : ""}`}>{portalOrderStateLabel(order)}</span>
+            <span className={`${styles.badge} ${order.channel === "CUSTOMER_PORTAL" && order.state === "DRAFT" ? styles.badgeWarm : ""}`}>{orderStatusWord(order)}</span>
             <h2>{order.number ?? "Đơn hàng"}</h2>
             <div className={styles.meta}>
               {order.site_name && <span>{order.site_name}</span>}

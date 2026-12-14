@@ -1,9 +1,11 @@
 import { formatPortalMoney as money } from "@/modules/portal/money";
-import { portalOrderProgress, portalOrderStateLabel, salesStateLabel } from "@/modules/portal/presentation";
+import { salesStateLabel } from "@/modules/portal/presentation";
+import { orderStatusWord, orderTrack } from "@/modules/portal/tracking";
+import { TrackCard } from "@/components/portal/track-card";
 import { randomUUID } from "node:crypto";
 
 import Link from "next/link";
-import { ChartColumn, ChevronRight, CreditCard, Plus, RotateCcw, Truck, Wrench } from "lucide-react";
+import { ChartColumn, ChevronRight, CreditCard, Plus, RotateCcw, Wrench } from "lucide-react";
 import { businessDay, formatBusinessDate, shiftBusinessDay } from "@/lib/core/business-time";
 import { formatQuantity } from "@/lib/core/quantity";
 import { QUOTATIONS_ENABLED } from "@/lib/features";
@@ -41,15 +43,18 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
   const canOrder = snapshot.membership_role === "OWNER";
   const waiting = snapshot.orders.filter((order) => order.channel === "CUSTOMER_PORTAL" && order.state === "DRAFT").length;
   const canRespondToQuote = snapshot.quotation?.can_respond === true;
-  // D29: the first order still on its way is followed step by step on the home page.
-  const tracked = snapshot.orders.find((order) => portalOrderProgress(order)?.some((step) => step.state !== "done"));
-  const progress = tracked ? portalOrderProgress(tracked) ?? [] : [];
-  const progressPercent = progress.length ? Math.round((progress.filter((step) => step.state === "done").length / progress.length) * 100) : 0;
+  // Cổng khách gọn — "hàng tới chưa": every order still on its way, and the ones delivered today, each in one sentence.
+  const today = businessDay();
+  const running = snapshot.orders.flatMap((order) => {
+    const track = orderTrack(order);
+    if (!track) return [];
+    if (track.tone === "done" && !order.deliveries.some((delivery) => delivery.delivered_at && businessDay(delivery.delivered_at) === today)) return [];
+    return [{ order, track }];
+  });
+  const shownRunning = running.slice(0, 3);
   // FB18: "Đặt lại nhanh" — the latest orders that went through, one tap to the order form with their goods.
   const reorderable = snapshot.orders.filter((order) => order.state !== "CANCELLED" && order.state !== "DRAFT").slice(0, 2);
-  // Concept "Khách · Trang chủ": the truck's expected time when a delivery is on its way, the goods of each reorder card.
-  const onTheWay = tracked?.deliveries.find((delivery) => delivery.state === "DISPATCHED" || delivery.state === "ARRIVED");
-  const clock = (value?: string) => value ? new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(value)) : "";
+  // Concept "Khách · Trang chủ": the goods of each reorder card.
   const goods = (order: (typeof snapshot.orders)[number]) => (order.lines ?? []).slice(0, 2).map((line) => `${formatQuantity(line.quantity)} ${line.uom_symbol} ${line.material_name}`).join(" · ");
   const cards = quickReorders(
     reorderable.map((order): QuickReorder => ({ key: order.id, kind: "goods", at: order.ordered_at ?? "", title: goods(order) || order.number || "Đơn hàng", site: order.site_name, href: `/customer/orders/new?from=${order.id}` })),
@@ -66,13 +71,10 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
         <div><p>Hiền Xa · Vật liệu xây dựng</p><h1>{snapshot.customer.display_name}</h1></div>
       </header>
 
-      {tracked ? <Link className={styles.trackCard} href={"/customer/orders/" + tracked.id} aria-label={`Đơn ${tracked.number ?? ""} ${portalOrderStateLabel(tracked)}`}>
-        <span className={styles.currentTop}><span>{portalOrderStateLabel(tracked).toLocaleUpperCase("vi-VN")} · {tracked.number ?? "Đơn hàng"}</span><ChevronRight aria-hidden size={18} /></span>
-        <span className={styles.trackMain}><span className={styles.trackIcon}><Truck aria-hidden size={24} /></span>
-          <span><strong>{onTheWay?.scheduled_at ? `Xe tới khoảng ${clock(onTheWay.scheduled_at)}` : progress.find((step) => step.state === "current")?.label ?? "Đang xử lý"}</strong>
-            <small>{[onTheWay?.number, tracked.site_name ?? "Công trình"].filter(Boolean).join(" · ")}</small></span></span>
-        <span className={styles.trackBar}><span style={{ width: `${progressPercent}%` }} /></span>
-      </Link> : null}
+      {shownRunning.length > 0 && <section className={styles.trackList} aria-label="Đơn đang giao">
+        {shownRunning.map(({ order, track }) => <TrackCard key={order.id} href={"/customer/orders/" + order.id} number={order.number} site={order.site_name} track={track} />)}
+        {running.length > shownRunning.length && <Link className={styles.link} href="/customer/orders">Xem cả {running.length} đơn đang chạy</Link>}
+      </section>}
       {canOrder && <section className={styles.orderHero} aria-label="Đặt hàng">
         {lastOrder ? <>
           <p className={styles.orderHeroLabel}>Lần trước anh/chị đặt{lastOrder.ordered_at ? ` (${formatBusinessDate(lastOrder.ordered_at).slice(0, 5)})` : ""}</p>
@@ -139,10 +141,11 @@ export default async function CustomerHomePage({ searchParams }: { searchParams:
         <div className={styles.cardHead}><h2 id="recent-orders">Đơn gần đây</h2><span className={styles.hint}>{snapshot.orders.length} đơn</span></div>
         {snapshot.orders.length ? <ul className={styles.orderList}>{snapshot.orders.slice(0, 4).map((order) => <li key={order.id}>
           <Link href={"/customer/orders/" + order.id}><span><strong>{order.number ?? "Đơn mới gửi"}</strong><small className={styles.hint}>{[order.site_name, order.ordered_at ? formatBusinessDate(order.ordered_at).slice(0, 5) : null].filter(Boolean).join(" · ")}</small></span>
-            <span className={`${styles.badge} ${order.channel === "CUSTOMER_PORTAL" && order.state === "DRAFT" ? styles.badgeWarm : ""}`}>{portalOrderStateLabel(order)}</span></Link>
+            <span className={`${styles.badge} ${order.channel === "CUSTOMER_PORTAL" && order.state === "DRAFT" ? styles.badgeWarm : ""}`}>{orderStatusWord(order)}</span></Link>
         </li>)}</ul> : <p className={styles.empty}>Chưa có đơn hàng.</p>}
         <Link className={styles.link} href="/customer/orders">Xem tiến trình giao nhận</Link>
       </section>
     </div>
   );
 }
+

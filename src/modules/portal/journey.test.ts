@@ -13,3 +13,9 @@ it("lists the order journey with the delivery on its way as the current step (co
   expect(orderJourney({ state: "CANCELLED", deliveries: [] })).toBeNull();
   expect(orderJourney({ state: "DRAFT", channel: "CUSTOMER_PORTAL", deliveries: [] })!.map((step) => step.state)).toEqual(["done", "current", "todo"]);
 });
+
+it("shows the real loading time once the goods are on the truck (cổng khách gọn)", () => {
+  const steps = orderJourney({ state: "CONFIRMED", channel: "CUSTOMER_PORTAL", fulfillment_state: "UNFULFILLED", ordered_at: "2026-12-14T00:00:00Z",
+    deliveries: [{ id: "d1", state: "DISPATCHED", loaded_at: "2026-12-14T01:10:00Z", scheduled_at: "2026-12-14T02:00:00Z" }] }) ?? [];
+  expect(steps.find((step) => step.key === "d1")).toMatchObject({ label: "Đã lên hàng, đang tới", at: "2026-12-14T01:10:00Z", approx: false });
+});

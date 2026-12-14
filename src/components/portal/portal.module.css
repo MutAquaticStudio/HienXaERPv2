@@ -1300,8 +1300,13 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .trackMain strong { font-size: 1.2rem; }
 .trackMain small { color: var(--portal-on-hero-muted); }
 .trackIcon { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: rgb(255 255 255 / 16%); flex-shrink: 0; }
-.trackBar { height: 6px; border-radius: 99px; background: rgb(255 255 255 / 25%); overflow: hidden; }
-.trackBar > span { display: block; height: 100%; border-radius: inherit; background: var(--portal-on-hero); transition: width 600ms var(--ease-out); }
+/* Cổng khách gọn — "hàng tới chưa": every running order, five short steps (duyệt · chuẩn bị · trên đường · tới nơi · đã giao). */
+.trackList { display: grid; gap: 10px; }
+.trackList > a:last-child:not(.trackCard) { justify-self: center; }
+.trackCard[data-tone="done"] { background: var(--portal-success-fill); box-shadow: 0 10px 24px rgb(var(--portal-glow-success) / 24%); }
+.trackSteps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.trackSteps > span { height: 6px; border-radius: 99px; background: rgb(255 255 255 / 25%); }
+.trackSteps > span[data-on] { background: var(--portal-on-hero); }
 .reorderGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
 /* Audit D75: cards of unequal height keep their button at the bottom, and every tap target is at least 44px. */
 .reorderCard { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--portal-border); border-radius: 16px; background: var(--portal-surface); }
@@ -1464,8 +1469,9 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 /* Concept "Khách · Theo dõi đơn": delivery card, vertical journey with times, outline "Đặt lại đơn này". */
 .etaCard { display: flex; align-items: center; gap: 12px; }
 .etaCard > div { display: grid; gap: 2px; }
-.etaCard strong { font-size: 0.9375rem; }
-.etaCard small { font-size: 0.75rem; color: var(--portal-muted); }
+.etaCard strong { font-size: 1.15rem; }
+.etaCard small { font-size: 0.875rem; color: var(--portal-muted); }
+.etaCard[data-tone="done"] .etaIcon { color: var(--portal-success); background: var(--portal-success-soft); }
 .etaIcon { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px; color: var(--portal-primary-text); background: var(--portal-primary-soft); }
 .journey { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
 .journey > li { position: relative; display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: start; padding-bottom: 16px; font-size: 0.875rem; font-weight: 600; }

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, ChevronLeft, Truck } from "lucide-react";
 import { orderJourney } from "@/modules/portal/journey";
+import { orderTrack } from "@/modules/portal/tracking";
 import { formatPortalMoney as money } from "@/modules/portal/money";
 import { customerDocumentKindLabel, customerDocumentStateLabel } from "@/modules/portal/presentation";
 import { financeSourceLabel, financeStateLabel } from "@/modules/finance/presentation";
@@ -33,8 +34,7 @@ export default async function CustomerOrderPage({ params, searchParams }: { para
   const documents = (order.documents ?? []).filter((document) => QUOTATIONS_ENABLED || document.kind !== "QUOTATION");
   const journey = orderJourney(order);
   const time = (value?: string) => value ? new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", hourCycle: "h23" }).format(new Date(value)) : "";
-  const onTheWay = order.deliveries.find((delivery) => delivery.state === "DISPATCHED" || delivery.state === "ARRIVED")
-    ?? order.deliveries.find((delivery) => delivery.state === "PLANNED" || delivery.state === "ASSIGNED");
+  const track = orderTrack(order);
   // Concept "Khách · Theo dõi đơn": back + order, the delivery on its way, the journey with times, the goods, "Đặt lại".
   return (
     <div className={styles.page}>
@@ -45,10 +45,12 @@ export default async function CustomerOrderPage({ params, searchParams }: { para
         <span className={styles.stateChip}>{portalOrderStateLabel(order)}</span>
       </header>
       {order.cancel_reason && <p className={styles.status}>Lý do hủy: {order.cancel_reason}</p>}
-      {onTheWay && <section className={`${styles.card} ${styles.etaCard}`} aria-label="Lượt giao">
+      {track && <section className={`${styles.card} ${styles.etaCard}`} data-tone={track.tone} aria-label="Hàng tới đâu rồi">
         <span className={styles.etaIcon}><Truck aria-hidden size={22} /></span>
-        <div><strong>{customerDeliveryStateLabel(onTheWay.state ?? "PLANNED")}</strong>
-          <small>{[onTheWay.number, onTheWay.scheduled_at ? `dự kiến ${time(onTheWay.scheduled_at)}` : null].filter(Boolean).join(" · ")}</small></div>
+        <div><strong>{track.title}</strong>
+          {track.detail.length > 0 && <small>{track.detail.join(" · ")}</small>}
+          {track.driver && <small>Xe giao: {track.driver}</small>}
+          {track.delivery?.number && <small>Phiếu {track.delivery.number}</small>}</div>
       </section>}
       {journey && <section className={styles.card} aria-labelledby="journey-title">
         <h2 id="journey-title">Hành trình đơn</h2>
@@ -77,6 +79,8 @@ export default async function CustomerOrderPage({ params, searchParams }: { para
               {delivery.result ? <span className={styles.badge}>{deliveryStateLabel(delivery.result)}</span> : null}
               <span className={styles.hint}>{delivery.address ?? delivery.site_name ?? "Địa điểm đang cập nhật"}</span>
               {delivery.scheduled_at ? <span className={styles.hint}>Dự kiến: {formatBusinessDateTime(delivery.scheduled_at)}</span> : null}
+              {delivery.driver_name || delivery.vehicle_plate ? <span className={styles.hint}>Xe giao: {[delivery.driver_name, delivery.vehicle_plate].filter(Boolean).join(" · ")}</span> : null}
+              {delivery.loaded_at ? <span className={styles.hint}>Lên hàng lúc {formatBusinessDateTime(delivery.loaded_at)}</span> : null}
               {delivery.delivered_at ? <span className={styles.hint}>Đã giao lúc {formatBusinessDateTime(delivery.delivered_at)}</span> : null}
             </article>
           )) : <p className={styles.empty}>Chưa phát sinh lượt giao.</p>}

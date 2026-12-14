@@ -91,6 +91,10 @@ export type CustomerDelivery = {
   receiver_name?: string;
   receiver_phone?: string;
   receiving_window?: string;
+  /** Cổng khách gọn: when the goods were loaded, who drives and which truck (name and plate only). */
+  loaded_at?: string;
+  driver_name?: string;
+  vehicle_plate?: string;
 };
 
 export type CustomerPayment = {
