@@ -46,6 +46,10 @@ it("shows this month's estimate split like the concept, the week strip and paid 
   expect(within(card).getByText(/6\.750\.000/)).toBeTruthy();
   expect(within(card).getByText("Tiền chuyến · 1")).toBeTruthy();
   expect(within(card).getByText(/150\.000/)).toBeTruthy();
+  // App thợ gọn: today and this month, big, first.
+  expect(within(card).getByText("Hôm nay").nextElementSibling?.textContent).toMatch(/^0/);
+  expect(within(card).getByText("Chưa có chuyến")).toBeTruthy();
+  expect(within(card).getByText("Tháng này").nextElementSibling?.textContent).toMatch(/6\.750\.000/);
 
   expect(screen.getByText("2 / 4 ngày")).toBeTruthy();
   expect(screen.getByText("vào ca trễ 12 phút")).toBeTruthy();
@@ -68,6 +72,15 @@ it("names the vehicle and the number of trips on a payslip line (D70)", async ()
   render(await WorkEarningsPage());
   expect(screen.getByText("Thưởng: Tiền chuyến Xe cn nhỏ (2 chuyến)")).toBeTruthy();
   expect(screen.getByText("Thưởng: Tiền chuyến Ô tô (1 chuyến)")).toBeTruthy();
+});
+
+it("counts today's trips in the big Hôm nay number and names today in the day list", async () => {
+  vi.setSystemTime(new Date("2026-10-21T09:00:00Z"));
+  render(await WorkEarningsPage());
+  const card = screen.getByRole("region", { name: "Dự kiến nhận tháng này" });
+  expect(within(card).getByText("Hôm nay").nextElementSibling?.textContent).toMatch(/100\.000/);
+  expect(within(card).getByText("1 chuyến")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Thu nhập theo ngày" })).getByText("Hôm nay")).toBeTruthy();
 });
 
 it("lists earnings day by day and shows a picked day (Owner 03/12)", async () => {
@@ -96,6 +109,8 @@ it("steps to an earlier month with the previous-month button (Owner 03/12)", asy
   expect(screen.getByText("Tháng 9/2026 · tạm tính")).toBeTruthy();
   const card = screen.getByRole("region", { name: "Thu nhập tháng 9/2026" });
   expect(within(card).getAllByText(/100\.000/).length).toBeGreaterThan(0);
+  expect(within(card).queryByText("Hôm nay")).toBeNull();
+  expect(within(card).getByText("Tháng 9/2026").nextElementSibling?.textContent).toMatch(/100\.000/);
   expect(screen.getByRole("link", { name: "Tháng sau" }).getAttribute("href")).toBe("?");
   expect(within(screen.getByRole("region", { name: "Thu nhập theo ngày" })).getAllByRole("group")).toHaveLength(1);
   cleanup();

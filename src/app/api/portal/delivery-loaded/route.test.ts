@@ -25,8 +25,12 @@ it("confirms the loading through the database command with the photos", async ()
   });
 });
 
-it("needs a photo and a signed-in worker before the database", async () => {
-  expect((await post({ ...valid, evidenceIds: [] })).status).toBe(400);
+it("loads without a photo; refuses too many photos and a signed-out worker before the database", async () => {
+  expect((await post({ ...valid, evidenceIds: [] })).status).toBe(200);
+  expect(m.rpc).toHaveBeenLastCalledWith({}, "portal_delivery_loaded", expect.objectContaining({ evidence_ids: [] }));
+  m.rpc.mockClear();
+  const six = Array.from({ length: 6 }, (_, i) => `3333333${i}-3333-4333-8333-333333333333`);
+  expect((await post({ ...valid, evidenceIds: six })).status).toBe(400);
   m.client.mockResolvedValueOnce(null);
   expect((await post(valid)).status).toBe(401);
   expect(m.rpc).not.toHaveBeenCalled();

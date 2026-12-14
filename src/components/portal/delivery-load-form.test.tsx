@@ -18,17 +18,25 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const photo = () => new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0])], "xe.jpg", { type: "image/jpeg" });
 
-it("photographs the loaded truck and confirms everything planned was loaded", async () => {
+it("confirms the loading in one tap without a photo", async () => {
+  fetcher.mockResolvedValueOnce({ ok: true, json: async () => ({ handoffId: "h1" }) });
+  render(<DeliveryLoadForm workItemId={workItemId} version={2} delivery={delivery} />);
+  const click = vi.spyOn(screen.getByLabelText("Chụp ảnh hàng trên xe") as HTMLInputElement, "click");
+  fireEvent.click(screen.getByRole("button", { name: "Đã lấy hàng lên xe" }));
+  await waitFor(() => expect(navigation.refresh).toHaveBeenCalled());
+  expect(click).not.toHaveBeenCalled();
+  expect(fetcher.mock.calls[0][0]).toBe("/api/portal/delivery-loaded");
+  expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({ workItemId, lines: null, evidenceIds: [] });
+});
+
+it("may add a photo of the loaded truck and confirms everything planned was loaded", async () => {
   fetcher.mockResolvedValueOnce({ ok: true, json: async () => ({ evidenceId: "55555555-5555-4555-8555-555555555555" }) })
     .mockResolvedValueOnce({ ok: true, json: async () => ({ handoffId: "h1" }) });
   render(<DeliveryLoadForm workItemId={workItemId} version={2} delivery={delivery} />);
   const camera = screen.getByLabelText("Chụp ảnh hàng trên xe") as HTMLInputElement;
   expect(camera).toHaveAttribute("capture", "environment");
-  const click = vi.spyOn(camera, "click");
-  fireEvent.click(screen.getByRole("button", { name: "Đã lấy hàng lên xe · chụp ảnh" }));
-  expect(click).toHaveBeenCalled();
   fireEvent.change(camera, { target: { files: [photo()] } });
-  fireEvent.click(await screen.findByRole("button", { name: "Xác nhận đã lấy hàng lên xe (1 ảnh)" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Đã lấy hàng lên xe (1 ảnh)" }));
   await waitFor(() => expect(navigation.refresh).toHaveBeenCalled());
   expect(fetcher.mock.calls[1][0]).toBe("/api/portal/delivery-loaded");
   expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ workItemId, lines: null, evidenceIds: ["55555555-5555-4555-8555-555555555555"],
@@ -44,11 +52,11 @@ it("records a short loading in the sold unit and refuses more than planned", asy
   const quantity = screen.getByLabelText(/Xi măng · cần giao 60 bao \(3\.000 kg\)/);
   expect(quantity).toHaveValue("60");
   fireEvent.change(quantity, { target: { value: "61" } });
-  fireEvent.click(screen.getByRole("button", { name: "Đã lấy hàng lên xe · chụp ảnh" }));
+  fireEvent.click(screen.getByRole("button", { name: "Đã lấy hàng lên xe" }));
   expect(screen.getByRole("alert")).toHaveTextContent("không vượt số cần giao");
   fireEvent.change(quantity, { target: { value: "40" } });
   fireEvent.change(screen.getByLabelText("Chụp ảnh hàng trên xe"), { target: { files: [photo()] } });
-  fireEvent.click(await screen.findByRole("button", { name: "Xác nhận đã lấy hàng lên xe (1 ảnh)" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Đã lấy hàng lên xe (1 ảnh)" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Kho không còn đủ hàng");
   expect(JSON.parse(fetcher.mock.calls[1][1].body)).toMatchObject({ lines: [{ deliveryLineId: cement.id, loadedBaseQuantity: "2000" }] });
   expect(navigation.refresh).not.toHaveBeenCalled();

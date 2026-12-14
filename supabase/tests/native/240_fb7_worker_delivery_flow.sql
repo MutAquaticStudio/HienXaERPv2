@@ -1,4 +1,4 @@
--- FB7: the worker loads the truck ("Đã lấy hàng lên xe" + photos) and reports "Đã giao" (+ photos); the report is the
+-- FB7: the worker loads the truck ("Đã lấy hàng lên xe", photos optional) and reports "Đã giao" (+ photos); the report is the
 -- verification (receivable, revenue, cost), goods not delivered return to their warehouse, the job is verified.
 -- A delivery handled on the office page no longer leaves the worker's job open.
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
@@ -95,11 +95,15 @@ begin
   job := public.worker_portal_job(work);
   assert (job->>'is_assignee')::boolean and (job->'delivery'->>'can_load')::boolean and not (job->'delivery'->>'can_submit_result')::boolean,
     format('assignee can load before handoff %s', job);
+  -- App thợ gọn: loading needs no photo (probed inside a rolled-back block so the flow below still loads with a photo).
   failed_message := null;
-  begin perform public.portal_delivery_loaded(work, null, '{}', (job->>'version')::integer, (job->'delivery'->>'version')::integer,
+  begin
+    perform public.portal_delivery_loaded(work, null, '{}', (job->>'version')::integer, (job->'delivery'->>'version')::integer,
       (job->'delivery'->>'assignment_version')::integer, '7f249000-0000-4000-8000-0000000000a1');
+    assert (public.worker_portal_job(work)->'delivery'->>'can_submit_result')::boolean, 'loaded without a photo: on the way';
+    raise exception 'no_photo_load_ok';
   exception when others then failed_message := sqlerrm; end;
-  assert failed_message = 'handoff_photo_required', format('loading needs a photo, got %s', failed_message);
+  assert failed_message = 'no_photo_load_ok', format('loading without a photo, got %s', failed_message);
 
   perform pg_temp.act_as_admin();
   perform pg_temp.photo240('7f249000-0000-4000-8000-0000000000e1', work);

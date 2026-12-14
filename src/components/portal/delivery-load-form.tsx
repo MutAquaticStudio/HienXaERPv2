@@ -13,7 +13,7 @@ import { JobPhotoGrid, useJobPhotos } from "./job-photos";
 type Delivery = NonNullable<WorkerJob["delivery"]>;
 
 /**
- * FB7 "Đã lấy hàng lên xe": the assigned worker photographs the loaded truck and confirms; the goods leave the warehouse and
+ * FB7 "Đã lấy hàng lên xe": the assigned worker confirms (a photo of the loaded truck is optional); the goods leave the warehouse and
  * the job is on its way. Quantities default to the plan; "Lấy thiếu" lets the worker enter what was actually loaded.
  */
 export function DeliveryLoadForm({ workItemId, version, delivery }: { workItemId: string; version: number; delivery: Delivery }) {
@@ -47,7 +47,6 @@ export function DeliveryLoadForm({ workItemId, version, delivery }: { workItemId
         return;
       }
     }
-    if (!ready.length) { photos.openCamera(); return; }
     setSending(true);
     setMessage({ error: false, text: "Đang gửi..." });
     try {
@@ -81,7 +80,7 @@ export function DeliveryLoadForm({ workItemId, version, delivery }: { workItemId
     <JobPhotoGrid photos={photos} label="Ảnh hàng trên xe" disabled={sending} />
     {message && <p className={message.error ? styles.error : styles.status} role={message.error ? "alert" : "status"}>{message.text}</p>}
     <button type="button" className={`${styles.button} ${styles.stickyAction}`} disabled={sending || uploading} onClick={() => { void send(); }}>
-      {sending ? "Đang gửi..." : ready.length ? `Xác nhận đã lấy hàng lên xe (${ready.length} ảnh)` : "Đã lấy hàng lên xe · chụp ảnh"}</button>
+      {sending ? "Đang gửi..." : ready.length ? `Đã lấy hàng lên xe (${ready.length} ảnh)` : "Đã lấy hàng lên xe"}</button>
     <button type="button" className={styles.link} disabled={sending} onClick={() => { setShort(!short); setMessage(null); setOperationId(crypto.randomUUID()); }}>
       {short ? "Lấy đủ như phiếu giao" : "Lấy thiếu hàng"}</button>
   </div>;

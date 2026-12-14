@@ -30,8 +30,9 @@ import { QUOTATIONS_ENABLED } from "@/lib/features";
 const workerLinks = [
   { href: "/work", label: "Hôm nay", icon: House, bottom: true },
   { href: "/work/pool", label: "Nhận việc", icon: Compass, bottom: true },
+  // App thợ gọn: "Chấm công" is on the phone menu, next to the jobs, so a worker finds Vào ca / Ra ca in one tap.
+  { href: "/work/attendance", label: "Chấm công", icon: Clock3, bottom: true },
   { href: "/work/earnings", label: "Thu nhập", icon: CircleDollarSign, bottom: true },
-  { href: "/work/attendance", label: "Chấm công", icon: Clock3, bottom: false },
   { href: "/work/tracking", label: "Vị trí", icon: MapPin, bottom: false },
   { href: "/work/messages", label: "Tin nhắn", icon: MessageSquare, bottom: false },
   { href: "/work/profile", label: "Tôi", icon: UserRound, bottom: true },
@@ -93,7 +94,7 @@ export function PortalShell({
     const active = matches(href) && !links.some((other) => other.href.length > href.length && matches(other.href));
     const raised = compact && "raised" in link && link.raised;
     const className = `${styles.navLink} ${active ? styles.navLinkActive : ""} ${raised ? styles.navRaised : ""}`;
-    const icon = raised ? <span className={styles.navRaisedIcon}><Icon aria-hidden size={24} strokeWidth={2.6} /></span> : <Icon aria-hidden size={compact ? 22 : 19} strokeWidth={2.2} />;
+    const icon = raised ? <span className={styles.navRaisedIcon}><Icon aria-hidden size={24} strokeWidth={2.6} /></span> : <Icon aria-hidden size={compact ? (audience === "worker" ? 26 : 22) : 19} strokeWidth={2.2} />;
     // D75: the order item is a button that opens the sheet; the other items are links.
     if ("raised" in link && link.raised) {
       return <button type="button" className={className} key={href} aria-haspopup="dialog" aria-expanded={sheet !== null} onClick={(event) => setSheet({ from: event.currentTarget })}>{icon}<span>{label}</span></button>;
@@ -111,7 +112,7 @@ export function PortalShell({
 
   return (
     // "portal-shell" lets globals.css give the portals the system's dark palette (D84); the portal tokens use styles.shell.
-    <div className={`${styles.shell} portal-shell`}>
+    <div className={`${styles.shell} ${audience === "worker" ? styles.workerShell : ""} portal-shell`}>
       <a className="skip-link" href="#main-content">Bỏ qua menu</a>
       <aside className={styles.side}>
         <div className={styles.sideBrand}>

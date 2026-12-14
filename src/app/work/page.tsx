@@ -4,6 +4,7 @@ import { ChevronRight, Clock3, Navigation, Phone, PlusCircle, UsersRound } from 
 
 import { PushToggle } from "@/components/notifications/push-toggle";
 import fd from "@/components/portal/field-dispatch.module.css";
+import { HomeJobAction } from "@/components/portal/home-job-action";
 import { JobSteps } from "@/components/portal/job-steps";
 import styles from "@/components/portal/portal.module.css";
 import { requireInternalAccess } from "@/lib/access/context";
@@ -55,7 +56,8 @@ function NextJob({ job }: { job: WorkerJob }) {
   </Link></li>;
 }
 
-/** FB18: "Hôm nay" — the shift card, the job in hand with its steps and one-tap call / directions, then what comes next. */
+/** FB18: "Hôm nay" — the shift card, the job in hand with its steps, its next step as one big button and one-tap call /
+ * directions, then what comes next. */
 export default async function WorkHomePage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const [snapshot, deliveryCount, dispatch] = await Promise.all([getWorkerPortalSnapshot(), getWorkerDeliveryPoolCount(), loadFieldDispatchSummary()]);
   const query = await searchParams;
@@ -96,6 +98,7 @@ export default async function WorkHomePage({ searchParams }: { searchParams: Pro
         <div className={styles.currentTop}><span>{jobStateLabel(current).toLocaleUpperCase("vi-VN")} · {current.number}</span>{current.scheduled_start && <span>Hẹn {timeOf(current.scheduled_start)}</span>}</div>
         <div><h2>{current.customer_name ?? current.title ?? current.number}</h2><p>{current.address ?? current.site_name ?? "Địa điểm đang cập nhật"}</p></div>
         <JobSteps job={current} tone="onBlue" />
+        <HomeJobAction job={current} />
         <div className={styles.quickActions}>
           {current.receiver_phone ? <a className={styles.quickAction} href={telHref(current.receiver_phone)}><Phone aria-hidden size={17} />Gọi</a>
             : <span className={styles.quickAction} aria-disabled="true"><Phone aria-hidden size={17} />Gọi</span>}

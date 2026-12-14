@@ -12,7 +12,8 @@ const schema = z.object({
   operationId: z.guid(),
   /** null: everything on the delivery was loaded. */
   lines: z.array(z.object({ deliveryLineId: z.guid(), loadedBaseQuantity: baseQuantity })).min(1).max(50).nullable(),
-  evidenceIds: z.array(z.guid()).min(1).max(5),
+  /** Photos are optional when loading (app thợ gọn); required only for "Đã giao". */
+  evidenceIds: z.array(z.guid()).max(5),
   expectedVersion: z.number().int().positive(),
   expectedDeliveryVersion: z.number().int().positive(),
   expectedAssignmentVersion: z.number().int().positive(),
@@ -30,7 +31,7 @@ export function deliveryLoadedMessage(raw: string) {
   return deliveryCommandMessage(raw);
 }
 
-/** "Đã lấy hàng lên xe" from the worker portal (FB7), with the photos already uploaded. */
+/** "Đã lấy hàng lên xe" from the worker portal (FB7), with any photos already uploaded. */
 export async function POST(request: Request) {
   const refused = crossOriginRefusal(request);
   if (refused) return refused;

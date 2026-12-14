@@ -13,12 +13,12 @@ export default async function WorkPoolPage() {
     <div className={styles.page}>
       <header className={styles.sectionHead}>
         <div>
-          <h1>Kho việc có thể nhận</h1>
-          <p>Chỉ hiện việc ở chi nhánh bạn đang làm. Ai bấm nhận trước thì được việc.</p>
+          <h1>Nhận việc</h1>
+          <p>Ai bấm nhận trước thì được việc.</p>
         </div>
       </header>
       {deliveries.length > 0 && <section aria-labelledby="pool-deliveries" className={styles.grid}>
-        <h2 id="pool-deliveries" className={styles.claimLabel}>Phiếu giao chờ người nhận ({deliveries.length})</h2>
+        <h2 id="pool-deliveries" className={styles.claimLabel}>Giao hàng ({deliveries.length})</h2>
         {deliveries.map((delivery) => <ClaimDeliveryCard delivery={delivery} key={delivery.id} />)}
       </section>}
       {snapshot.pool.length > 0 && <section aria-labelledby="pool-jobs" className={styles.grid}>
@@ -27,19 +27,14 @@ export default async function WorkPoolPage() {
           <article className={styles.card + " " + styles.cardAccent} key={job.id}>
             <span className={styles.badge + " " + styles.badgeWarm}>{workKindLabel(job.kind)}</span>
             <h2>{job.customer_name ?? job.title ?? job.number}</h2>
-            <div className={styles.meta}>
-              <span>{job.number}</span>
-              {job.customer_name && job.title && <span>{job.title}</span>}
-              <span>{job.address ?? job.site_name ?? "Địa điểm sẽ cập nhật"}</span>
-            </div>
-            <div className={styles.actions}>
-              <Link className={styles.buttonSecondary} href={"/work/jobs/" + job.id}>Xem chi tiết</Link>
-              <ClaimJobButton version={job.version} workItemId={job.id} />
-            </div>
+            {job.customer_name && job.title && <p className={styles.claimPlace}>{job.title}</p>}
+            <p className={styles.claimPlace}>{job.address ?? job.site_name ?? "Địa điểm sẽ cập nhật"}</p>
+            <ClaimJobButton version={job.version} workItemId={job.id} />
+            <Link className={styles.claimDetail} href={"/work/jobs/" + job.id}>Xem chi tiết</Link>
           </article>
         ))}
       </section>}
-      {empty && <p className={styles.empty}>Hiện chưa có công việc phù hợp để nhận.</p>}
+      {empty && <p className={styles.empty}>Chưa có việc mới để nhận. Quay lại sau nhé.</p>}
     </div>
   );
 }
