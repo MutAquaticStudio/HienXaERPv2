@@ -2,8 +2,9 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CommercialDocumentForm } from "./commercial-document-form";
 
-const mocks = vi.hoisted(() => ({ save: vi.fn(), preview: vi.fn(), sites: vi.fn(), customers: vi.fn(), debt: vi.fn() }));
+const mocks = vi.hoisted(() => ({ save: vi.fn(), preview: vi.fn(), sites: vi.fn(), customers: vi.fn(), debt: vi.fn(), last: vi.fn() }));
 vi.mock("@/modules/sales/customer-debt-actions", () => ({ loadCustomerDebtAction: mocks.debt }));
+vi.mock("@/modules/sales/repeat-order-actions", () => ({ loadLastOrderAction: mocks.last }));
 vi.mock("@/modules/sales/actions", () => ({
   createQuotationAction: mocks.save, createSalesOrderAction: mocks.save,
   updateQuotationDraftAction: mocks.save, updateSalesOrderDraftAction: mocks.save,
@@ -366,4 +367,29 @@ it("shows the seller choice only to the owner, defaulting to the customer's sale
   unmount();
   render(<CommercialDocumentForm {...ready} />);
   expect(screen.queryByRole("combobox", { name: "NV bán hàng" })).not.toBeInTheDocument();
+});
+
+it("repeats the customer's last order: copies sellable lines and its site, prices again", async () => {
+  mocks.last.mockResolvedValue({ orderNumber: "DH-0009", siteId: "site-b", lines: [
+    { materialId: "stone", uomId: "uom-m3", quantity: "3.5" },
+    { materialId: "gone", uomId: "uom-x", quantity: "1" },
+  ] });
+  render(<CommercialDocumentForm {...props} />);
+  expect(screen.queryByRole("button", { name: "Lặp đơn trước" })).not.toBeInTheDocument();
+  pickCustomer("Khách B");
+  await waitFor(() => expect(mocks.sites).toHaveBeenCalled());
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lặp đơn trước" })); });
+  expect(mocks.last).toHaveBeenCalledWith("customer-b");
+  expect(quantity()).toHaveValue("3,5");
+  expect(screen.getByRole("combobox", { name: "Công trình / điểm giao" })).toHaveValue("Công trình B");
+  expect(screen.getByText(/Đã chép 1 dòng từ đơn DH-0009, bỏ 1 vật tư không còn bán/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Lặp đơn trước" })).not.toBeInTheDocument();
+});
+
+it("says so when the customer has no confirmed order to repeat", async () => {
+  mocks.last.mockResolvedValue(null);
+  render(<CommercialDocumentForm {...props} />);
+  pickCustomer("Khách A");
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Lặp đơn trước" })); });
+  expect(screen.getByText("Khách chưa có đơn đã xác nhận để lặp lại.")).toBeInTheDocument();
 });

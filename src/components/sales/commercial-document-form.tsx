@@ -21,6 +21,7 @@ import { userFacingError } from "@/lib/core/errors";
 import { createCustomerQuickAction, createSiteQuickAction } from "@/modules/customers/actions";
 import { createQuotationAction, createSalesOrderAction, previewCommercialDocumentAction, updateQuotationDraftAction, updateSalesOrderDraftAction, type PricePreviewResult, type SalesActionState } from "@/modules/sales/actions";
 import { loadCustomerDebtAction, type CustomerDebt } from "@/modules/sales/customer-debt-actions";
+import { loadLastOrderAction } from "@/modules/sales/repeat-order-actions";
 import { searchSalesCustomersAction, searchSalesSitesAction } from "@/modules/sales/form-lookup-actions";
 import type { SalesFormOptions } from "@/modules/sales/form-options";
 import { defaultPrepaymentAccount, PREPAYMENT_METHODS, prepaymentMethodLabels, type PrepaymentMethod, type PrepaymentOptions } from "@/modules/sales/prepayment";
@@ -247,6 +248,30 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
     void loadSites(option.id, "").then(() => siteRef.current?.focus(), () => setLookupMessage("Không thể tải công trình. Thử lại sau."));
   }
 
+  const [repeating, setRepeating] = useState(false);
+  /** "Lặp đơn trước": copy what the customer bought last time; prices are worked out again for today. */
+  async function repeatLastOrder() {
+    if (!customer || repeating) return;
+    const forCustomer = customer.id;
+    setRepeating(true);
+    setLookupMessage("");
+    try {
+      const last = await loadLastOrderAction(forCustomer);
+      if (customer.id !== forCustomer) return;
+      if (!last) { setLookupMessage("Khách chưa có đơn đã xác nhận để lặp lại."); return; }
+      const copied = last.lines.filter((line) => materialOf(line.materialId)?.uoms.some((uom) => uom.id === line.uomId));
+      if (!copied.length) { setLookupMessage(`Vật tư trong đơn ${last.orderNumber} không còn bán.`); return; }
+      const start = nextLineKey.current;
+      nextLineKey.current += copied.length;
+      changeLines(() => copied.map((line, index) => ({ key: start + index, sourceLineId: "", materialId: line.materialId, uomId: line.uomId, quantity: line.quantity, manualPriceVnd: "", manualReason: "" })));
+      const lastSite = !site ? sites.find((item) => item.id === last.siteId) : undefined;
+      if (lastSite) setSite(siteOption(lastSite));
+      const skipped = last.lines.length - copied.length;
+      setLookupMessage(`Đã chép ${copied.length} dòng từ đơn ${last.orderNumber}${skipped ? `, bỏ ${skipped} vật tư không còn bán` : ""}. Giá tính lại theo hôm nay — sửa số lượng nếu cần.`);
+    } catch { setLookupMessage("Không thể tải đơn trước. Thử lại sau."); }
+    finally { setRepeating(false); }
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submissionPending.current || pending || empty || !preview?.success || state?.outcomeUnknown) return;
@@ -309,6 +334,8 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
         onSearch={customerId ? async (term) => (await loadSites(customerId, term)).map(siteOption) : undefined}
         onSelect={(option) => { setSite(option); invalidate(); if (option) searchRef.current?.focus(); }}
         action={!existing && canManageCustomers ? <button type="button" className="quick-create-trigger" onClick={() => setQuickMode("site")} disabled={!customerId}>+ Thêm công trình</button> : undefined} />
+      {kind === "order" && !existing && customer && !lines.length && <button type="button" className="button button-secondary repeat-order" onClick={repeatLastOrder} disabled={repeating || pending}>
+        {repeating ? "Đang tải đơn trước..." : "Lặp đơn trước"}</button>}
       {sellers && !existing && kind === "order" && <div className="field"><label htmlFor={`${formId}-seller`}>NV bán hàng</label>
         <select id={`${formId}-seller`} name="sellerEmployeeId" defaultValue="">
           <option value="">Theo NV phụ trách khách / công trình</option>

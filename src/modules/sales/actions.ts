@@ -16,6 +16,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { QUOTATIONS_DISABLED_MESSAGE, QUOTATIONS_ENABLED } from "@/lib/features";
 import { createCommercialLines, type OriginalCommercialLine } from "./commercial-lines";
 import { autoSourceConfirmedOrder, confirmedNotice, derivedOperationId } from "./auto-sourcing";
+import { autoCreateDeliveries } from "./auto-delivery";
 import { PREPAYMENT_METHODS, prepaymentReference } from "./prepayment";
 
 const CommercialDecimal = Decimal.clone({ precision: 50 });
@@ -275,6 +276,8 @@ async function saveDocument(kind: "order" | "quote", mode: "create" | "edit", fo
     if (confirmed.error) redirect(`/admin/orders/${result.data}?error=${encodeURIComponent(`Đã lưu bản nháp nhưng chưa xác nhận được: ${commandError(confirmed.error.message, true)}${prepaymentProblem ? ` ${prepaymentProblem}` : ""}`)}`);
     // D19: confirmed orders are sourced by the system; a failure leaves the order confirmed with "Tự phân nguồn" to retry.
     const sourced = await autoSourceConfirmedOrder(supabase, access.branchId, result.data, derivedOperationId(confirmOperationId, "auto-source"), { onlyIfEnabled: true });
+    // Giao diện gọn (14/12): xác nhận đơn là có phiếu giao cho phần lấy từ kho.
+    if (access.permissions.has("delivery.create")) await autoCreateDeliveries(supabase, result.data, confirmOperationId);
     redirect(`/admin/orders/${result.data}?notice=${confirmedNotice(sourced)}${prepaymentQuery}`);
   }
   const destinationId = edit?.success && kind === "quote" ? quoteId : result.data;
@@ -309,6 +312,7 @@ export async function confirmSalesOrderAction(formData: FormData) {
   if (block) redirect(`${destination}?credit=${block}`);
   if (error) redirect(`${destination}?error=${encodeURIComponent(commandError(error.message, true))}`);
   const sourced = await autoSourceConfirmedOrder(supabase, access.branchId, parsed.data.entityId, derivedOperationId(parsed.data.operationId, "auto-source"), { onlyIfEnabled: true });
+  if (access.permissions.has("delivery.create")) await autoCreateDeliveries(supabase, parsed.data.entityId, parsed.data.operationId);
   revalidatePath(destination);
   redirect(`${destination}?notice=${confirmedNotice(sourced)}`);
 }
