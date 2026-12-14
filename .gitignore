@@ -32,3 +32,6 @@ mobile/android/app/google-services.json
 google-services.json
 *.keystore
 *.jks
+
+# Sao lưu dữ liệu Supabase (dữ liệu khách thật) — chỉ để trên máy, không đẩy lên GitHub
+/sao-luu/
