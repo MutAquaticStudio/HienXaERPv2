@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: async () => ({ r
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: (url: string) => { throw new Error("REDIRECT:" + url); } }));
 
-import { cancelScheduledServiceJobAction, createServiceJobAction } from "./actions";
+import { assignWorkItemAction, cancelScheduledServiceJobAction, createServiceJobAction, publishWorkItemAction } from "./actions";
 
 const ids = {
   customerId: "2bdfbe30-d09c-4f0e-b66a-3e820ddf4c55", siteId: "61c446b6-cb9f-49b2-994c-70c73e3e5802",
@@ -74,5 +74,26 @@ describe("cancelScheduledServiceJobAction (FB7)", () => {
     Object.entries({ serviceJobId: job, version: "3", reason: "", operationId: ids.operationId }).forEach(([key, value]) => data.set(key, value));
     await expect(cancelScheduledServiceJobAction(data)).rejects.toThrow(`REDIRECT:/admin/service-jobs/${job}?notice=service-cancelled`);
     expect(mocks.rpc).toHaveBeenCalledExactlyOnceWith("cancel_scheduled_service_job", { target_service_job_id: job, expected_version: 3, cancellation_reason: "Hủy lịch dịch vụ", operation_id: ids.operationId });
+  });
+});
+
+describe("Giao việc gọn: lệnh gửi từ màn gọn quay lại màn gọn", () => {
+  const job = "7a1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+  const work = "8b2f3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e";
+  const employee = "9c3a4e5f-6a7b-4c8d-8e9f-1a2b3c4d5e6f";
+  const data = (values: Record<string, string>) => { const formData = new FormData(); for (const [key, value] of Object.entries(values)) formData.set(key, value); return formData; };
+  beforeEach(() => { vi.clearAllMocks(); mocks.permission.mockResolvedValue({ branchId: "branch-a" }); mocks.rpc.mockResolvedValue({ data: null, error: null }); });
+
+  it("giao việc chưa đăng và giao việc đang chờ nhận", async () => {
+    await expect(publishWorkItemAction(data({ serviceJobId: job, assignmentMode: "DIRECT", employeeId: employee, operationId: ids.operationId, back: "giao-viec" })))
+      .rejects.toThrow("REDIRECT:/admin/nhan-cong/giao-viec?notice=work-published");
+    await expect(assignWorkItemAction(data({ workItemId: work, serviceJobId: job, version: "2", employeeId: employee, operationId: ids.operationId, back: "giao-viec" })))
+      .rejects.toThrow("REDIRECT:/admin/nhan-cong/giao-viec?notice=work-assigned");
+    expect(mocks.rpc).toHaveBeenLastCalledWith("assign_work_item", { target_work_item_id: work, target_employee_id: employee, expected_version: 2, operation_id: ids.operationId });
+  });
+
+  it("không có back thì vẫn về trang dịch vụ như cũ", async () => {
+    await expect(assignWorkItemAction(data({ workItemId: work, serviceJobId: job, version: "2", employeeId: employee, operationId: ids.operationId })))
+      .rejects.toThrow(`REDIRECT:/admin/service-jobs/${job}?notice=work-assigned`);
   });
 });

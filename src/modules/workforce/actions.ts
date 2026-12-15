@@ -86,12 +86,16 @@ export async function cancelScheduledServiceJobAction(formData: FormData) {
   redirect(target + "?notice=service-cancelled");
 }
 
+const GIAO_VIEC = "/admin/nhan-cong/giao-viec";
+/** Giao việc gọn (Nhân công gọn phần 3): a command sent from that screen returns to it instead of the service job page. */
+const backTo = (formData: FormData) => formData.get("back") === "giao-viec" ? GIAO_VIEC : null;
+
 export async function publishWorkItemAction(formData: FormData) {
   const parsed = z.object({
     serviceJobId: z.guid(), assignmentMode: z.enum(["DIRECT", "POOL_CLAIM"]),
     employeeId: optionalUuid, operationId: z.guid(),
   }).safeParse(Object.fromEntries(formData));
-  const target = parsed.success ? "/admin/service-jobs/" + parsed.data.serviceJobId : "/admin/service-jobs";
+  const target = backTo(formData) ?? (parsed.success ? "/admin/service-jobs/" + parsed.data.serviceJobId : "/admin/service-jobs");
   if (!parsed.success) return fail(target, "invalid-work-item");
   const access = await requireInternalPermission("work.manage");
   const supabase = await createServerSupabase();
@@ -103,6 +107,7 @@ export async function publishWorkItemAction(formData: FormData) {
   if (error) fail(target, error.message);
   revalidatePath(target);
   revalidatePath("/admin/workforce");
+  revalidatePath(GIAO_VIEC);
   redirect(target + "?notice=work-published");
 }
 
@@ -111,7 +116,7 @@ async function workStateAction(formData: FormData, command: "assign" | "claim" |
     workItemId: z.guid(), serviceJobId: z.guid(), version: z.coerce.number().int().positive(),
     employeeId: optionalUuid.optional(), operationId: z.guid(),
   }).safeParse(Object.fromEntries(formData));
-  const target = parsed.success ? "/admin/service-jobs/" + parsed.data.serviceJobId : "/admin/service-jobs";
+  const target = backTo(formData) ?? (parsed.success ? "/admin/service-jobs/" + parsed.data.serviceJobId : "/admin/service-jobs");
   if (!parsed.success) return fail(target, "invalid-work-command");
   await requireInternalPermission(command === "assign" ? "work.manage" : "work.claim");
   const supabase = await createServerSupabase();
@@ -123,6 +128,7 @@ async function workStateAction(formData: FormData, command: "assign" | "claim" |
   if (error) fail(target, error.message);
   revalidatePath(target);
   revalidatePath("/admin/workforce");
+  revalidatePath(GIAO_VIEC);
   const notice = command === "assign" ? "work-assigned" : command === "claim" ? "work-claimed" : "work-started";
   redirect(target + "?notice=" + notice);
 }

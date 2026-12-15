@@ -20,6 +20,7 @@ const coordinate = (limit: number) => z.union([z.literal(""), z.coerce.number().
 function done(message: string): AttendanceFormState {
   revalidatePath("/admin/attendance");
   revalidatePath("/work/attendance");
+  revalidatePath("/admin/nhan-cong");
   return { success: true, message };
 }
 
