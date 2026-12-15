@@ -52,7 +52,7 @@ export default async function CashDayPage({ searchParams }: { searchParams: Prom
 
     {(can.post || can.expense) && <div className="simple-stock-actions cash-day-actions">
       {can.post && <Link className="button button-primary" href="/admin/debts/thu-tien"><BanknoteArrowDown aria-hidden size={20} />Thu tiền</Link>}
-      {can.expense && <Link className="button button-secondary" href="/admin/expenses"><BanknoteArrowUp aria-hidden size={20} />Ghi chi</Link>}
+      {can.expense && <Link className="button button-secondary" href="/admin/so-quy/ghi-chi"><BanknoteArrowUp aria-hidden size={20} />Ghi chi</Link>}
     </div>}
 
     {waiting > 0 && <Link className="cash-day-waiting" href="/admin/cashbook#bank">
