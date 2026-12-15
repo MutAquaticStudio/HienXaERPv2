@@ -2858,6 +2858,28 @@ a.home-figure:hover { background: var(--row-hover); }
 .simple-stock-row.het .simple-stock-qty strong, .simple-stock-row.het .simple-stock-qty small { color: var(--danger); }
 .simple-stock-row.sap-het .simple-stock-qty strong, .simple-stock-row.sap-het .simple-stock-qty small { color: var(--warning); }
 .simple-stock-note { margin: 4px 0 0; font-size: var(--font-size-caption); }
+/* Mua hàng gọn (15/12/2026) */
+.buying-section { display: grid; gap: 10px; }
+.buying-section > h2 { margin: 6px 0 0; font-size: var(--font-size-section); }
+.buying-section > h2 .muted { font-weight: 400; }
+.buying-lines { display: grid; gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--font-size-table); }
+.buying-lines li { overflow-wrap: anywhere; }
+.buying-low-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.buying-low-row .button { flex: none; min-height: 44px; }
+.buying-low-row.het .simple-stock-name small { color: var(--danger); }
+.buying-low-row.sap-het .simple-stock-name small { color: var(--warning); }
+.buying-waiting-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.buying-waiting-row > a:first-child { flex: 1 1 240px; min-width: 0; }
+.buying-waiting-row > .button { flex: none; min-height: 44px; }
+@media (max-width: 560px) { .buying-waiting-row > .button { flex: 1 1 100%; } }
+.receive-all h2 { margin: 0 0 8px; }
+.receive-all-lines { list-style: none; margin: 0 0 12px; padding: 0; }
+.receive-all-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.receive-all-lines li:first-child { border-top: 0; }
+.receive-all-lines strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.receive-all-button { min-height: 52px; font-size: 1.05rem; }
+.receive-all .muted { margin: 8px 0 0; }
+.buying .simple-stock-qty .buying-when { font-size: var(--font-size-table); }
 .goods-in { display: grid; gap: 14px; }
 .goods-in-lines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .goods-in-line { display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
@@ -2865,3 +2887,16 @@ a.home-figure:hover { background: var(--row-hover); }
 .goods-in-remove { justify-self: start; }
 .goods-in-save { min-height: 52px; }
 @media (max-width: 420px) { .goods-in-numbers { grid-template-columns: 1fr; } }
+/* Mua hàng gọn — tạo đơn mua nhanh (15/12/2026) */
+.quick-reorder { display: grid; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-soft); }
+p.quick-reorder { margin: 0 0 12px; }
+.quick-reorder p { margin: 0; overflow-wrap: anywhere; }
+.quick-reorder-last { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.quick-reorder-last p { flex: 1 1 240px; min-width: 0; }
+.quick-reorder-last .button { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; }
+.quick-reorder-items { display: grid; gap: 6px; }
+.quick-reorder-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.quick-reorder-chips .chip-button { min-height: 44px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.quick-reorder-chips .chip-button small { color: var(--muted); font-weight: 400; }
+.quick-reorder-chips .chip-button:hover { border-color: var(--primary); }
+.quick-reorder-chips .chip-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

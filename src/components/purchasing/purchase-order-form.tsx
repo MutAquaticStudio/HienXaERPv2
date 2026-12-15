@@ -19,6 +19,9 @@ import { createPurchaseOrderAction, createSupplierQuickAction, previewWarehouseP
 import { normalizeWarehouseAddress, warehouseAddressRequired } from "@/modules/purchasing/warehouse-address";
 import type { PurchaseFormOptions, SalesLineContext, SalesOrderPurchaseLine } from "@/modules/purchasing/form-options";
 import { MoneyInput } from "@/components/ui/money-input";
+import { QuickReorder } from "@/components/purchasing/quick-reorder";
+import type { ReorderLine } from "@/modules/purchasing/reorder";
+import Decimal from "decimal.js";
 
 export type ExistingPurchaseDraft = {
   id: string; version: number; supplierId: string; warehouseId: string | null;
@@ -150,6 +153,26 @@ export function PurchaseOrderForm({ options, operationId, confirmOperationId, ca
     setFocusKey(result.focusKey);
     setFocusSeq((seq) => seq + 1);
   }
+  /** Mua hàng gọn: lines from the supplier's last order or its price book; the same material and unit adds up. */
+  function addReorderLines(next: ReorderLine[]) {
+    let key = nextLineKey.current;
+    const merged = [...lines];
+    let overflow = false;
+    for (const line of next) {
+      const same = merged.findIndex((item) => item.materialId === line.materialId && item.uomId === line.uomId && !item.salesLineId && !item.manualPriceVnd);
+      if (same >= 0) merged[same] = { ...merged[same], quantity: isPositiveSalesQuantity(merged[same].quantity) ? new Decimal(merged[same].quantity).plus(line.quantity).toFixed() : line.quantity };
+      else if (merged.length >= MAX_DOCUMENT_LINES) overflow = true;
+      else merged.push({ ...blank, key: key++, materialId: line.materialId, uomId: line.uomId, quantity: line.quantity });
+    }
+    nextLineKey.current = key;
+    if (overflow) setWarehouseMessage(`Đơn mua tối đa ${MAX_DOCUMENT_LINES} dòng.`);
+    changeLines(() => merged);
+  }
+  const expectedRef = useRef<HTMLInputElement>(null);
+  function expectOn(daysAhead: number) {
+    const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(Date.now() + daysAhead * 86_400_000));
+    if (expectedRef.current) expectedRef.current.value = `${day}T08:00`;
+  }
   const unusedSourceLines = availableSourceLines.filter((item) => Number(item.remainingOrderedQuantity) > 0 && !lines.some((line) => line.salesLineId === item.id));
   function addSourceLine(option: EntityOption | null) {
     const source = availableSourceLines.find((item) => item.id === option?.id);
@@ -212,6 +235,7 @@ export function PurchaseOrderForm({ options, operationId, confirmOperationId, ca
 
     <section className="card doc-editor-main" aria-label="Dòng mua">
       {salesLine && <section className="context-strip"><strong>{salesLine.orderNumber} · {salesLine.materialName}</strong><span>{salesLine.customerName} · {salesLine.siteName}</span><span>Còn thiếu nguồn: {formatQuantity(salesLine.remainingOrderedQuantity)} {salesLine.orderedUomSymbol}</span></section>}
+      {!existing && !sourceMode && supplier && <QuickReorder supplierId={supplier.id} supplierName={supplier.label} materials={options.materials} onAdd={addReorderLines} />}
       <div className="doc-editor-toolbar">{sourceMode
         ? <EntityCombobox label="Thêm dòng từ đơn bán" name="" value={null} disabled={!unusedSourceLines.length}
           placeholder={unusedSourceLines.length ? "Chọn dòng đơn bán còn thiếu nguồn" : "Đã gắn hết các dòng còn thiếu nguồn"}
@@ -275,7 +299,8 @@ export function PurchaseOrderForm({ options, operationId, confirmOperationId, ca
     </div>
 
     <div className="card card-pad doc-editor-extra" role="group" aria-label="Ngày dự kiến và điều khoản">
-      <div className="field"><label htmlFor="expectedAt">Ngày dự kiến</label><input id="expectedAt" name="expectedAt" type="datetime-local" defaultValue={localDateTime(existing?.expectedAt ?? null)} /></div>
+      <div className="field"><label htmlFor="expectedAt">Ngày dự kiến</label><input ref={expectedRef} id="expectedAt" name="expectedAt" type="datetime-local" defaultValue={localDateTime(existing?.expectedAt ?? null)} />
+        <span className="quick-reorder-chips" role="group" aria-label="Chọn nhanh ngày về"><button type="button" className="chip-button" onClick={() => expectOn(0)}>Về hôm nay</button><button type="button" className="chip-button" onClick={() => expectOn(1)}>Về ngày mai</button></span></div>
       <div className="field"><label htmlFor="terms">Điều khoản mua</label><textarea id="terms" name="terms" rows={2} maxLength={1000} defaultValue={existing?.terms ?? ""} /></div>
     </div></div>
   </form>{quickSupplier && <QuickSupplierPanel onClose={() => setQuickSupplier(false)}

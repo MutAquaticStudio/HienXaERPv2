@@ -87,7 +87,7 @@ export default async function QuickPaymentPage({ searchParams }: { searchParams:
   return <div className="page-stack debts">
     <header className="page-heading"><div><h1>Thu tiền</h1><p className="lede"><Link href="/admin/debts/thu-tien">Đổi khách</Link> · <Link href={`/admin/receivables?customer=${customer.id}`}>Ghi thu chi tiết từng khoản</Link></p></div></header>
     {!debt ? <p className="empty-inline debts-empty">{customer.display_name} không còn nợ.</p>
-      : <QuickPaymentForm customerId={customer.id} customerName={customer.display_name} totalVnd={debt.totalVnd.toString()} overdueVnd={debt.overdueVnd.toString()}
+      : <QuickPaymentForm partyId={customer.id} partyName={customer.display_name} totalVnd={debt.totalVnd.toString()} overdueVnd={debt.overdueVnd.toString()}
         obligations={debt.lines.map((line) => ({ id: line.id, sourceLabel: `${financeSourceLabel(line.source_label)}${line.site_name ? ` · ${line.site_name}` : ""}`, dueDate: line.due_date, outstandingAmountVnd: line.outstanding_amount_vnd }))}
         accounts={accounts} defaultEffectiveAt={localNow()} operationId={randomUUID()} actorScope={`${access.authUserId}:${access.branchId}`} />}
   </div>;
