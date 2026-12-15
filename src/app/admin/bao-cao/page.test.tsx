@@ -10,7 +10,8 @@ const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" })
 function answer(name: string, args: Record<string, unknown>) {
   const current = args.from_date === today || String(args.from_inclusive ?? "").length > 0 && new Date(String(args.from_inclusive)).getTime() >= new Date(`${today}T00:00:00+07:00`).getTime();
   if (name === "report_center") return { data: { rows: current ? [{ label: today, documents: 3, amount_vnd: "56000000" }] : [{ label: "x", documents: 2, amount_vnd: "50000000" }] }, error: null };
-  return { data: current ? { operating_profit: { value_vnd: "9000000", quality: "READY" }, gross_profit: { value_vnd: "12000000", quality: "READY" }, operating_expense: { value_vnd: "3000000", quality: "READY" } }
+  if (name === "finance_dashboard_detail") return { data: { expense_breakdown: { quality: "READY", items: [] } }, error: null };
+  return { data: current ? { revenue: { value_vnd: "56000000" }, operating_profit: { value_vnd: "9000000", quality: "READY" }, gross_profit: { value_vnd: "12000000", quality: "READY" }, operating_expense: { value_vnd: "3000000", quality: "READY" } }
     : { operating_profit: { value_vnd: "10000000" }, gross_profit: { value_vnd: "13000000" } }, error: null };
 }
 
@@ -25,7 +26,8 @@ it("hôm nay: bán được, số đơn, so với hôm qua, lãi sau chi phí", 
   expect(figures.getByText("+12%")).toBeInTheDocument();
   expect(figures.getByText("9 triệu")).toBeInTheDocument();
   expect(figures.getByText("−10%")).toBeInTheDocument();
-  expect(screen.getByText("Đã trừ chi phí vận hành 3 triệu.")).toBeInTheDocument();
+  const split = screen.getByRole("img", { name: /Tiền bán hàng đi đâu/ });
+  expect(split).toHaveAccessibleName("Tiền bán hàng đi đâu: Giá vốn hàng 44 triệu (79%), Chi phí 3 triệu (5%), Lãi 9 triệu (16%)");
   expect(screen.queryByRole("heading", { name: "Bán từng ngày" })).toBeNull();
   expect(screen.getByRole("link", { name: "Hôm nay" })).toHaveAttribute("aria-current", "true");
   expect(screen.getByText(/Báo cáo chi tiết, xuất Excel/)).toBeInTheDocument();
@@ -39,7 +41,10 @@ it("thiếu giá vốn thì không đưa ra số lãi; tháng có cột từng n
   render(await Page({ searchParams: Promise.resolve({}) }));
   expect(screen.getByText("Chưa tính được: có hàng đã giao chưa có giá vốn")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Bán từng ngày" })).toBeInTheDocument();
-  expect(screen.getAllByRole("listitem").filter((item) => item.classList.contains("report-day"))).toHaveLength(Number(today.slice(8, 10)));
+  const columns = within(screen.getByRole("region", { name: "Bán từng ngày" })).getAllByRole("listitem");
+  expect(columns).toHaveLength(Number(today.slice(8, 10)));
+  expect(columns.at(-1)).toHaveAccessibleName(expect.stringContaining("1 triệu"));
+  expect(screen.getByText("Chưa vẽ được: có hàng đã giao chưa có giá vốn.")).toBeInTheDocument();
 });
 
 it("hàng bán chạy gộp đơn vị, khách mua nhiều, khách nợ nhiều có quá hạn", async () => {
@@ -63,11 +68,12 @@ it("hàng bán chạy gộp đơn vị, khách mua nhiều, khách nợ nhiều 
   const buyers = within(screen.getByRole("region", { name: "Khách mua nhiều" })).getAllByRole("listitem");
   expect(buyers).toHaveLength(1);
   expect(buyers[0]).toHaveTextContent("Anh Hòa4 đơn9 triệu");
-  const debts = within(screen.getByRole("region", { name: "Khách nợ nhiều" }));
-  expect(debts.getByText("Tính tới hôm nay: 2 khách còn nợ, tổng 23 triệu.")).toBeInTheDocument();
+  const debts = within(screen.getByRole("region", { name: "Khách còn nợ" }));
+  expect(debts.getByRole("img")).toHaveAccessibleName("Khách còn nợ tới hôm nay: Chưa tới hạn 16 triệu (70%), Quá hạn tới 60 ngày 2 triệu (9%), Quá hạn trên 60 ngày 5 triệu (22%)");
+  expect(debts.getByText("2 khách")).toBeInTheDocument();
   expect(debts.getByRole("link", { name: "Chị Lan" })).toHaveAttribute("href", "/admin/debts?q=Ch%E1%BB%8B%20Lan");
-  expect(debts.getByText("Quá hạn 7 triệu, trên 60 ngày 5 triệu")).toHaveClass("late");
-  expect(debts.getByText("Chưa tới hạn")).toBeInTheDocument();
+  expect(debts.getByText("20 triệu")).toHaveClass("late");
+  expect(debts.getByText("3 triệu")).not.toHaveClass("late");
 });
 
 it("không có quyền công nợ thì không hiện khách nợ", async () => {
@@ -75,7 +81,7 @@ it("không có quyền công nợ thì không hiện khách nợ", async () => {
   mocks.rpc.mockResolvedValue({ data: { rows: [] }, error: null });
   const { default: Page } = await import("./page");
   render(await Page({ searchParams: Promise.resolve({}) }));
-  expect(screen.queryByRole("heading", { name: "Khách nợ nhiều" })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Khách còn nợ" })).toBeNull();
   expect(screen.getByText("Chưa giao hàng nào tháng này.")).toBeInTheDocument();
   expect(mocks.rpc.mock.calls.some(([, args]) => (args as { report_key?: string }).report_key === "CUSTOMER_DEBT")).toBe(false);
 });
@@ -88,13 +94,11 @@ it("tiền chi vào đâu: gộp nhãn, đổi nhãn có dấu, quá 7 loại g�
   const { default: Page } = await import("./page");
   render(await Page({ searchParams: Promise.resolve({}) }));
   const section = within(screen.getByRole("region", { name: "Tiền chi vào đâu" }));
-  const rows = section.getAllByRole("listitem");
-  expect(rows).toHaveLength(7);
-  expect(rows[0]).toHaveTextContent("Xăng dầu44%6 triệu");
-  expect(rows[1]).toHaveTextContent("Hoa hồng bán hàng");
-  expect(rows[6]).toHaveTextContent("Các khoản khác8%1,1 triệu");
-  expect(section.getByText(/Đã chi 13,5 triệu tháng này/)).toBeInTheDocument();
-  expect(section.getByRole("link", { name: "Xem từng khoản" })).toHaveAttribute("href", "/admin/expenses");
+  expect(section.getByRole("img")).toHaveAccessibleName("Tiền chi vào đâu: Xăng dầu 6 triệu (44%), Hoa hồng bán hàng 3 triệu (22%), Chi phí khác 1 triệu (7%), "
+    + "Tiền điện 900.000 ₫ (7%), Ăn uống 800.000 ₫ (6%), Các khoản khác 1,8 triệu (13%)");
+  expect(section.getAllByRole("listitem")).toHaveLength(6);
+  expect(section.getByText("13,5 triệu")).toBeInTheDocument();
+  expect(section.getByRole("link", { name: "Từng khoản" })).toHaveAttribute("href", "/admin/expenses");
 });
 
 it("không có quyền chi phí thì không hỏi chi phí", async () => {

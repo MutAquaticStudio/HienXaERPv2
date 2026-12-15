@@ -18,7 +18,7 @@ export async function loadSales(db: Rpc, branchId: string, from: string, to: str
   };
 }
 
-export type ProfitNumbers = { profitVnd: bigint | null; grossVnd: bigint | null; expenseVnd: bigint | null; missingCost: boolean };
+export type ProfitNumbers = { revenueVnd: bigint | null; profitVnd: bigint | null; grossVnd: bigint | null; expenseVnd: bigint | null; missingCost: boolean };
 /** Lãi trong kỳ từ sổ lãi lỗ (doanh thu − giá vốn − chi phí vận hành). Thiếu giá vốn thì không đưa ra con số. */
 export async function loadProfit(db: Rpc, branchId: string, from: string, to: string): Promise<ProfitNumbers> {
   const { data, error } = await db.rpc("finance_dashboard_snapshot", { target_branch_id: branchId, from_inclusive: dayStart(from).toISOString(),
@@ -26,7 +26,7 @@ export async function loadProfit(db: Rpc, branchId: string, from: string, to: st
   if (error) throw new Error("Không tải được lãi lỗ.");
   const snapshot = data as Record<string, { value_vnd?: string | number | null; quality?: string }>;
   return {
-    profitVnd: big(snapshot.operating_profit?.value_vnd), grossVnd: big(snapshot.gross_profit?.value_vnd), expenseVnd: big(snapshot.operating_expense?.value_vnd),
+    revenueVnd: big(snapshot.revenue?.value_vnd), profitVnd: big(snapshot.operating_profit?.value_vnd), grossVnd: big(snapshot.gross_profit?.value_vnd), expenseVnd: big(snapshot.operating_expense?.value_vnd),
     missingCost: snapshot.gross_profit?.quality === "INCOMPLETE",
   };
 }
@@ -68,12 +68,17 @@ export async function loadTopCustomers(db: Rpc, branchId: string, from: string, 
 
 export type TopDebt = { name: string; code: string; totalVnd: bigint; over60Vnd: bigint; lateVnd: bigint };
 /** Khách nợ nhiều tính tới hôm nay (không theo kỳ): tổng nợ, phần quá hạn, phần quá hạn trên 60 ngày. */
-export async function loadTopDebts(db: Rpc, branchId: string, today: string, limit = 10): Promise<{ rows: TopDebt[]; totalVnd: bigint; customers: number }> {
+export type DebtBuckets = { notDueVnd: bigint; lateVnd: bigint; over60Vnd: bigint };
+export async function loadTopDebts(db: Rpc, branchId: string, today: string, limit = 10): Promise<{ rows: TopDebt[]; totalVnd: bigint; customers: number; buckets: DebtBuckets }> {
   const rows = (await centerRows(db, branchId, "CUSTOMER_DEBT", today, today, "công nợ khách")).map((row) => {
     const d30 = big(row.d30_vnd) ?? 0n, d60 = big(row.d60_vnd) ?? 0n, d90 = big(row.d90_vnd) ?? 0n;
     return { name: String(row.label ?? ""), code: String(row.code ?? ""), totalVnd: big(row.total_vnd) ?? 0n, over60Vnd: d90, lateVnd: d30 + d60 + d90 };
   }).filter((row) => row.totalVnd > 0n);
-  return { rows: rows.slice(0, limit), totalVnd: rows.reduce((sum, row) => sum + row.totalVnd, 0n), customers: rows.length };
+  const totalVnd = rows.reduce((sum, row) => sum + row.totalVnd, 0n);
+  const late = rows.reduce((sum, row) => sum + row.lateVnd, 0n);
+  const over60 = rows.reduce((sum, row) => sum + row.over60Vnd, 0n);
+  return { rows: rows.slice(0, limit), totalVnd, customers: rows.length,
+    buckets: { notDueVnd: totalVnd - late, lateVnd: late - over60, over60Vnd: over60 } };
 }
 
 const FIXED_SPEND_LABELS: Record<string, string> = { "Chi phi khac": "Chi phí khác", "Hoa hong ban hang": "Hoa hồng bán hàng", "Chi phi nhan su van hanh": "Chi phí nhân sự vận hành" };
