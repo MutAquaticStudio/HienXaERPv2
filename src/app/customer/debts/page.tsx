@@ -9,7 +9,24 @@ import { authenticatedPortalClient } from "@/modules/portal/server";
 import { CopyButton } from "@/components/portal/copy-button";
 import { DebtPayButton, DebtSelectList } from "@/components/portal/debt-payment";
 import { ALL_DEBTS, debtPaymentOptionsSchema } from "@/modules/finance/sepay";
-import { debtBuckets, dueStatus } from "@/modules/portal/debt";
+import { debtBuckets, debtGoods, debtHeadline, debtOrderLine, dueStatus } from "@/modules/portal/debt";
+import { formatQuantity } from "@/lib/core/quantity";
+import { CheckCircle2 } from "lucide-react";
+
+const METHOD: Record<string, string> = { CASH: "Tiền mặt", BANK_TRANSFER: "Chuyển khoản", CARD: "Thẻ", OTHER: "Khác" };
+
+/** Cổng khách gọn: the money the shop received lately, or [] when unreadable (the page never waits on it). */
+async function recentPayments(customerId: string) {
+  try {
+    const context = await authenticatedPortalClient();
+    if (!context) return [];
+    const { data, error } = await context.supabase.rpc("customer_portal_recent_payments", { target_customer_id: customerId });
+    if (error || !Array.isArray(data)) return [];
+    return data as Array<{ id: string; amount_vnd: string; effective_at: string; method: string }>;
+  } catch {
+    return [];
+  }
+}
 
 /** FB18: the bank account the owner marked "Hiện cho khách" in the cash book, or null. */
 async function paymentAccount(customerId: string) {
@@ -51,10 +68,12 @@ export default async function CustomerDebtsPage() {
       </div>
     );
   }
-  const [bank, pay] = await Promise.all([paymentAccount(snapshot.customer.id), paymentOptions(snapshot.customer.id)]);
+  const [bank, pay, received] = await Promise.all([paymentAccount(snapshot.customer.id), paymentOptions(snapshot.customer.id), recentPayments(snapshot.customer.id)]);
   const transferNote = `${snapshot.customer.code} thanh toan`;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
   const buckets = debtBuckets(snapshot.debt.items, today);
+  const headline = debtHeadline(snapshot.debt.items, String(snapshot.debt.outstanding_amount_vnd), today, money);
+  const goods = (label: string) => debtGoods(label, snapshot.orders, formatQuantity);
   const rows = pay ? pay.orders.map((order) => ({ key: order.key, label: order.label, due: order.due_date, amount: order.outstanding_amount_vnd, payKey: order.key }))
     : snapshot.debt.items.map((item) => ({ key: item.id, label: item.source_number ?? financeSourceLabel(item.source_type), due: item.due_date, amount: item.outstanding_amount_vnd ?? "0", payKey: null }));
   // Concept "Khách · Công nợ": the total with an in-time / soon / overdue bar, the bank box, then each debt with its due status.
@@ -62,17 +81,18 @@ export default async function CustomerDebtsPage() {
     <div className={styles.page}>
       <header className={styles.earningHead}><p>{snapshot.customer.display_name}</p><h1>Công nợ</h1></header>
       <section className={styles.debtSummary} aria-label="Còn phải trả">
-        <div><p>Còn phải trả</p><strong>{money(snapshot.debt.outstanding_amount_vnd)}</strong></div>
+        <div><p>{headline.tone === "clear" ? headline.title : "Anh/chị đang nợ"}</p><strong>{money(snapshot.debt.outstanding_amount_vnd)}</strong></div>
+        <p className={styles.debtHeadline} data-tone={headline.tone}>{headline.detail}</p>
         {buckets.total !== "0" && <div className={styles.debtBar} aria-hidden="true">
           {buckets.later.percent > 0 && <span data-tone="later" style={{ flex: buckets.later.percent }} />}
           {buckets.soon.percent > 0 && <span data-tone="soon" style={{ flex: buckets.soon.percent }} />}
           {buckets.overdue.percent > 0 && <span data-tone="overdue" style={{ flex: buckets.overdue.percent }} />}
         </div>}
-        <dl className={styles.debtLegend}>
-          <div><dt data-tone="later">Trong hạn</dt><dd>{money(buckets.later.amount)}</dd></div>
-          <div><dt data-tone="soon">Sắp tới hạn</dt><dd>{money(buckets.soon.amount)}</dd></div>
-          <div><dt data-tone="overdue">Quá hạn</dt><dd data-tone="overdue">{money(snapshot.debt.overdue_amount_vnd)}</dd></div>
-        </dl>
+        {buckets.total !== "0" && <dl className={styles.debtLegend}>
+          {buckets.later.amount !== "0" && <div><dt data-tone="later">Chưa tới hạn</dt><dd>{money(buckets.later.amount)}</dd></div>}
+          {buckets.soon.amount !== "0" && <div><dt data-tone="soon">Sắp tới hạn</dt><dd>{money(buckets.soon.amount)}</dd></div>}
+          {buckets.overdue.amount !== "0" && <div><dt data-tone="overdue">Quá hạn</dt><dd data-tone="overdue">{money(buckets.overdue.amount)}</dd></div>}
+        </dl>}
         {pay?.qr_enabled && pay.outstanding_amount_vnd !== "0" && <DebtPayButton customerId={snapshot.customer.id} targetKey={ALL_DEBTS} label="Thanh toán tất cả" primary />}
       </section>
       {bank && !pay?.qr_enabled && <section className={styles.bankCard} aria-labelledby="bank-title">
@@ -84,15 +104,21 @@ export default async function CustomerDebtsPage() {
         <section className={styles.card}>
           <h2>Các khoản cần trả</h2>
           {pay && rows.length > 0 && <DebtSelectList customerId={snapshot.customer.id} qrEnabled={pay.qr_enabled} rows={rows.map((row) => { const due = dueStatus(row.due, today);
-            return { key: row.key, label: row.label, dueLabel: due.label, dueTone: due.tone, amountVnd: row.amount }; })} />}
+            return { key: row.key, label: debtOrderLine(row.label, snapshot.orders), detail: goods(row.label), dueLabel: due.label, dueTone: due.tone, amountVnd: row.amount }; })} />}
           {!pay && (rows.length ? rows.map((row) => { const due = dueStatus(row.due, today); return (
             <article className={styles.billRow} key={row.key}>
-              <span>{row.label}<small data-tone={due.tone}>{due.label}</small></span>
+              <span>{goods(row.label) ? <>{goods(row.label)}<small>{debtOrderLine(row.label, snapshot.orders)}</small></> : row.label}<small data-tone={due.tone}>{due.label}</small></span>
               <span className={styles.billActions}><strong>{money(row.amount)}</strong>
                 {row.payKey && <DebtPayButton customerId={snapshot.customer.id} targetKey={row.payKey} label="Thanh toán" />}</span>
             </article>
           ); }) : <p className={styles.empty}>Không có dư nợ.</p>)}
           {pay && rows.length === 0 && <p className={styles.empty}>Không có dư nợ.</p>}
+          <h2 id="received-title">Cửa hàng đã nhận</h2>
+          {received.length ? <ul className={styles.receivedList} aria-labelledby="received-title">{received.map((payment) => <li key={payment.id}>
+            <CheckCircle2 aria-hidden size={18} />
+            <span>{formatBusinessDate(payment.effective_at).slice(0, 5)}<small>{METHOD[payment.method] ?? "Khác"}</small></span>
+            <strong>+{money(payment.amount_vnd)}</strong>
+          </li>)}</ul> : <p className={styles.empty}>Chưa có khoản tiền nào gần đây.</p>}
           {PAYMENT_NOTICES_ENABLED && <h2>Thông báo đã gửi</h2>}
           {PAYMENT_NOTICES_ENABLED && snapshot.payment_notices.map((notice) => (
             <article className={styles.card} key={notice.id}>

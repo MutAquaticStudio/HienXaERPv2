@@ -102,7 +102,8 @@ function PaymentDialog({ customerId, targetKey, onClose }: { customerId: string;
   </Dialog>;
 }
 
-export type SelectableDebt = { key: string; label: string; dueLabel: string; dueTone: string; amountVnd: string };
+/** Cổng khách gọn: `detail` says what the debt is for ("2 khối Cát vàng · 20 bao Xi măng") above its order number. */
+export type SelectableDebt = { key: string; label: string; detail?: string; dueLabel: string; dueTone: string; amountVnd: string };
 
 /**
  * D44: the debts as a list the customer can tick; "Thanh toán N khoản đã chọn" makes one payment request (one QR, one
@@ -124,7 +125,7 @@ export function DebtSelectList({ customerId, rows, qrEnabled = true }: { custome
     {rows.map((row) => <article className={styles.billRow} key={row.key}>
       <label className={styles.billPick}>
         <input type="checkbox" checked={chosen.includes(row.key)} onChange={() => toggle(row.key)} aria-label={`Chọn ${row.label}`} />
-        <span>{row.label}<small data-tone={row.dueTone}>{row.dueLabel}</small></span>
+        <span>{row.detail ? <>{row.detail}<small>{row.label}</small></> : row.label}<small data-tone={row.dueTone}>{row.dueLabel}</small></span>
       </label>
       <span className={styles.billActions}><strong>{money(row.amountVnd)}</strong>
         {qrEnabled && <DebtPayButton customerId={customerId} targetKey={row.key} label="Thanh toán" />}</span>

@@ -1351,7 +1351,7 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .payButton { min-height: 36px; padding: 0 12px; border: 1px solid var(--portal-primary); border-radius: 10px; color: var(--portal-primary); background: transparent; font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .payAllButton { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; color: var(--portal-on-hero-button); background: var(--portal-hero-button); font: inherit; font-weight: 800; cursor: pointer; }
 .payButton:active, .payAllButton:active { transform: scale(0.97); }
-.billRow > .billActions { display: flex; align-items: center; gap: 12px; }
+.billRow > .billActions { flex: none; display: flex; align-items: center; gap: 12px; }
 .payDialog { display: grid; gap: 12px; justify-items: center; text-align: center; }
 .payQr { width: min(300px, 100%); height: auto; aspect-ratio: 1; border-radius: 16px; background: var(--portal-media-backing); border: 1px solid var(--portal-border); }
 .payFacts { width: 100%; display: grid; gap: 8px; margin: 0; text-align: left; }
@@ -1365,7 +1365,7 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 /* D44: tick several debts, pay them with one QR. */
 .selectTools { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 2px; }
 .linkButton { min-height: 32px; padding: 0; border: 0; color: var(--portal-primary); background: none; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
-.billPick { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.billPick { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
 .billPick input { flex: none; width: 20px; height: 20px; accent-color: var(--portal-primary); }
 .billPick > span { display: grid; gap: 2px; min-width: 0; font-weight: 600; }
 .selectBar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; color: var(--portal-on-hero); background: var(--portal-hero-from); box-shadow: 0 10px 28px rgb(var(--portal-glow-primary) / 28%); }
@@ -1464,6 +1464,17 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .debtLegend dd { margin: 3px 0 0; font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .debtLegend dd[data-tone="overdue"] { color: var(--portal-danger); }
 .billRow small[data-tone="overdue"] { color: var(--portal-danger); font-weight: 600; }
+/* Cổng khách gọn — công nợ dễ hiểu: the answer in one sentence, then the money the shop already received. */
+.debtSummary .debtHeadline { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 1rem; font-weight: 700; color: var(--portal-text); background: var(--portal-surface-soft); }
+.debtSummary > div:first-child p { font-size: 0.95rem; }
+.debtSummary .debtHeadline[data-tone="clear"] { color: var(--portal-success); background: var(--portal-success-soft); }
+.debtSummary .debtHeadline[data-tone="overdue"] { background: var(--portal-danger-soft); color: var(--portal-danger); }
+.receivedList { list-style: none; margin: 0; padding: 0; display: grid; }
+.receivedList li { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--portal-border); }
+.receivedList li > svg { flex: none; color: var(--portal-success); }
+.receivedList li > span { flex: 1; display: grid; gap: 2px; font-weight: 600; }
+.receivedList small { color: var(--portal-muted); font-size: 0.8125rem; font-weight: 500; }
+.receivedList strong { white-space: nowrap; color: var(--portal-success); }
 .billRow small[data-tone="soon"] { color: var(--portal-warning); font-weight: 600; }
 
 /* Concept "Khách · Theo dõi đơn": delivery card, vertical journey with times, outline "Đặt lại đơn này". */
