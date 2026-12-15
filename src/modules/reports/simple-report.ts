@@ -37,3 +37,41 @@ export function everyDay(from: string, to: string) {
   for (let at = Date.parse(`${from}T00:00:00Z`); at <= Date.parse(`${to}T00:00:00Z`); at += 86_400_000) days.push(new Date(at).toISOString().slice(0, 10));
   return days;
 }
+
+async function centerRows(db: Rpc, branchId: string, key: string, from: string, to: string, what: string) {
+  const { data, error } = await db.rpc("report_center", { target_branch_id: branchId, report_key: key, from_date: from, to_date: to, target_warehouse_id: null });
+  if (error) throw new Error(`Không tải được ${what}.`);
+  return ((data as { rows?: Record<string, unknown>[] } | null)?.rows ?? []);
+}
+
+export type TopGood = { code: string; name: string; amountVnd: bigint; quantities: { quantity: string; unit: string }[] };
+/** Hàng bán chạy theo tiền hàng đã giao trong kỳ; một vật tư bán nhiều đơn vị thì gộp lại một dòng. */
+export async function loadTopGoods(db: Rpc, branchId: string, from: string, to: string, limit = 10): Promise<TopGood[]> {
+  const byCode = new Map<string, TopGood>();
+  for (const row of await centerRows(db, branchId, "GOODS_SALES", from, to, "hàng bán chạy")) {
+    const code = String(row.code ?? row.label);
+    const item = byCode.get(code) ?? { code, name: String(row.label ?? code), amountVnd: 0n, quantities: [] };
+    item.amountVnd += big(row.amount_vnd) ?? 0n;
+    if (row.quantity !== undefined && row.quantity !== null) item.quantities.push({ quantity: String(row.quantity), unit: String(row.unit ?? "") });
+    byCode.set(code, item);
+  }
+  return [...byCode.values()].sort((a, b) => a.amountVnd === b.amountVnd ? 0 : a.amountVnd > b.amountVnd ? -1 : 1).slice(0, limit);
+}
+
+export type TopCustomer = { name: string; orders: number; amountVnd: bigint };
+/** Khách mua nhiều trong kỳ (cùng nguồn "Bán hàng theo khách"). */
+export async function loadTopCustomers(db: Rpc, branchId: string, from: string, to: string, limit = 10): Promise<TopCustomer[]> {
+  const rows = await centerRows(db, branchId, "SALES_BY_CUSTOMER", from, to, "khách mua nhiều");
+  return rows.map((row) => ({ name: String(row.label ?? ""), orders: Number(row.documents ?? 0), amountVnd: big(row.amount_vnd) ?? 0n }))
+    .filter((row) => row.amountVnd > 0n).slice(0, limit);
+}
+
+export type TopDebt = { name: string; code: string; totalVnd: bigint; over60Vnd: bigint; lateVnd: bigint };
+/** Khách nợ nhiều tính tới hôm nay (không theo kỳ): tổng nợ, phần quá hạn, phần quá hạn trên 60 ngày. */
+export async function loadTopDebts(db: Rpc, branchId: string, today: string, limit = 10): Promise<{ rows: TopDebt[]; totalVnd: bigint; customers: number }> {
+  const rows = (await centerRows(db, branchId, "CUSTOMER_DEBT", today, today, "công nợ khách")).map((row) => {
+    const d30 = big(row.d30_vnd) ?? 0n, d60 = big(row.d60_vnd) ?? 0n, d90 = big(row.d90_vnd) ?? 0n;
+    return { name: String(row.label ?? ""), code: String(row.code ?? ""), totalVnd: big(row.total_vnd) ?? 0n, over60Vnd: d90, lateVnd: d30 + d60 + d90 };
+  }).filter((row) => row.totalVnd > 0n);
+  return { rows: rows.slice(0, limit), totalVnd: rows.reduce((sum, row) => sum + row.totalVnd, 0n), customers: rows.length };
+}

@@ -8,7 +8,8 @@ import { availableCenterReports } from "@/modules/reports/center";
 import { FINANCE_REPORTS } from "@/modules/reports/finance-table";
 import { availableReportKinds } from "@/modules/reports/server";
 import { changeText, SIMPLE_KINDS, simpleKind, simplePeriod } from "@/modules/reports/simple-period";
-import { everyDay, loadProfit, loadSales } from "@/modules/reports/simple-report";
+import { formatQuantity } from "@/lib/core/quantity";
+import { everyDay, loadProfit, loadSales, loadTopCustomers, loadTopDebts, loadTopGoods } from "@/modules/reports/simple-report";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 const money = (value: bigint) => formatVnd(vnd(value.toString()));
@@ -29,12 +30,16 @@ export default async function SimpleReportPage({ searchParams }: { searchParams:
   const period = simplePeriod(simpleKind(query.ky), today());
   const canSales = access.permissions.has("orders.read");
   const canProfit = access.permissions.has("finance.profit.read");
+  const canDebt = access.permissions.has("finance.ar.read");
   const supabase = await createServerSupabase();
-  const [sales, salesBefore, profit, profitBefore] = await Promise.all([
+  const [sales, salesBefore, profit, profitBefore, goods, buyers, debts] = await Promise.all([
     canSales ? loadSales(supabase, access.branchId, period.from, period.to) : null,
     canSales ? loadSales(supabase, access.branchId, period.prevFrom, period.prevTo) : null,
     canProfit ? loadProfit(supabase, access.branchId, period.from, period.to) : null,
     canProfit ? loadProfit(supabase, access.branchId, period.prevFrom, period.prevTo) : null,
+    canSales ? loadTopGoods(supabase, access.branchId, period.from, period.to) : null,
+    canSales ? loadTopCustomers(supabase, access.branchId, period.from, period.to) : null,
+    canDebt ? loadTopDebts(supabase, access.branchId, today()) : null,
   ]);
   const lai = profit ? profit.profitVnd ?? profit.grossVnd : null;
   const laiBefore = profitBefore ? profitBefore.profitVnd ?? profitBefore.grossVnd : null;
@@ -63,7 +68,26 @@ export default async function SimpleReportPage({ searchParams }: { searchParams:
       </div>
       {profit?.expenseVnd !== null && profit?.expenseVnd !== undefined && <p className="muted report-note">Đã trừ chi phí vận hành {shortVnd(profit.expenseVnd)}.</p>}
     </section>}
-    {!sales && !profit && <p className="empty-inline debts-empty">Tài khoản này chưa được xem doanh thu và lãi. Nhờ quản lý cấp quyền.</p>}
+    {!sales && !profit && !debts && <p className="empty-inline debts-empty">Tài khoản này chưa được xem doanh thu và lãi. Nhờ quản lý cấp quyền.</p>}
+
+    {goods && <section className="buying-section" aria-labelledby="report-goods">
+      <h2 id="report-goods">Hàng bán chạy</h2>
+      {goods.length ? <ol className="simple-stock-list report-rank">{goods.map((item, index) =>
+        <li key={item.code} className="simple-stock-row report-rank-row"><span className="report-rank-no">{index + 1}</span>
+          <span className="report-rank-name"><strong>{item.name}</strong>
+            {item.quantities.length > 0 && <small>{item.quantities.map((q) => `${formatQuantity(q.quantity)} ${q.unit}`.trim()).join(" · ")}</small>}</span>
+          <strong className="report-rank-amount" title={money(item.amountVnd)}>{shortVnd(item.amountVnd)}</strong></li>)}</ol>
+        : <p className="empty-inline debts-empty">Chưa giao hàng nào {period.word}.</p>}
+    </section>}
+
+    {buyers && <section className="buying-section" aria-labelledby="report-buyers">
+      <h2 id="report-buyers">Khách mua nhiều</h2>
+      {buyers.length ? <ol className="simple-stock-list report-rank">{buyers.map((item, index) =>
+        <li key={item.name} className="simple-stock-row report-rank-row"><span className="report-rank-no">{index + 1}</span>
+          <span className="report-rank-name"><strong>{item.name}</strong><small>{item.orders} đơn</small></span>
+          <strong className="report-rank-amount" title={money(item.amountVnd)}>{shortVnd(item.amountVnd)}</strong></li>)}</ol>
+        : <p className="empty-inline debts-empty">Chưa có khách mua {period.word}.</p>}
+    </section>}
 
     {sales && days.length > 0 && <section className="buying-section" aria-labelledby="report-days">
       <h2 id="report-days">Bán từng ngày</h2>
@@ -76,6 +100,18 @@ export default async function SimpleReportPage({ searchParams }: { searchParams:
           <strong title={money(amount)}>{amount ? shortVnd(amount) : "—"}</strong>
         </li>;
       })}</ul>
+    </section>}
+
+    {debts && <section className="buying-section" aria-labelledby="report-debts">
+      <h2 id="report-debts">Khách nợ nhiều</h2>
+      <p className="muted report-note">Tính tới hôm nay: {debts.customers} khách còn nợ, tổng {shortVnd(debts.totalVnd)}.</p>
+      {debts.rows.length ? <ol className="simple-stock-list report-rank">{debts.rows.map((item, index) =>
+        <li key={item.code || item.name} className="simple-stock-row report-rank-row"><span className="report-rank-no">{index + 1}</span>
+          <span className="report-rank-name"><Link href={`/admin/debts?q=${encodeURIComponent(item.name)}`}><strong>{item.name}</strong></Link>
+            {item.lateVnd > 0n ? <small className={item.over60Vnd > 0n ? "late" : undefined}>Quá hạn {shortVnd(item.lateVnd)}{item.over60Vnd > 0n ? `, trên 60 ngày ${shortVnd(item.over60Vnd)}` : ""}</small>
+              : <small>Chưa tới hạn</small>}</span>
+          <strong className="report-rank-amount" title={money(item.totalVnd)}>{shortVnd(item.totalVnd)}</strong></li>)}</ol>
+        : <p className="empty-inline debts-empty">Không khách nào còn nợ.</p>}
     </section>}
 
     {detailed.length > 0 && <details className="buying-section report-more">

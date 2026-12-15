@@ -41,3 +41,41 @@ it("thiếu giá vốn thì không đưa ra số lãi; tháng có cột từng n
   expect(screen.getByRole("heading", { name: "Bán từng ngày" })).toBeInTheDocument();
   expect(screen.getAllByRole("listitem").filter((item) => item.classList.contains("report-day"))).toHaveLength(Number(today.slice(8, 10)));
 });
+
+it("hàng bán chạy gộp đơn vị, khách mua nhiều, khách nợ nhiều có quá hạn", async () => {
+  mocks.access.mockResolvedValue({ branchId: "b1", permissions: new Set(["dashboard.read", "orders.read", "finance.ar.read"]) });
+  mocks.rpc.mockImplementation(async (_name: string, args: Record<string, unknown>) => {
+    const rows: Record<string, unknown[]> = {
+      SALES_BY_DAY: [],
+      GOODS_SALES: [{ label: "Cát vàng", code: "CAT", quantity: "12.5", unit: "m³", amount_vnd: "6000000" }, { label: "Xi măng", code: "XM", quantity: "40", unit: "bao", amount_vnd: "4000000" },
+        { label: "Cát vàng", code: "CAT", quantity: "3", unit: "xe", amount_vnd: "1500000" }],
+      SALES_BY_CUSTOMER: [{ label: "Anh Hòa", documents: 4, amount_vnd: "9000000" }, { label: "Khách lẻ", documents: 2, amount_vnd: "0" }],
+      CUSTOMER_DEBT: [{ label: "Chị Lan", code: "KH01", total_vnd: "20000000", d30_vnd: "2000000", d60_vnd: "0", d90_vnd: "5000000" },
+        { label: "Anh Tú", code: "KH02", total_vnd: "3000000", d30_vnd: "0", d60_vnd: "0", d90_vnd: "0" }],
+    };
+    return { data: { rows: rows[String(args.report_key)] ?? [] }, error: null };
+  });
+  const { default: Page } = await import("./page");
+  render(await Page({ searchParams: Promise.resolve({ ky: "tuan" }) }));
+  const goods = within(screen.getByRole("region", { name: "Hàng bán chạy" })).getAllByRole("listitem");
+  expect(goods).toHaveLength(2);
+  expect(goods[0]).toHaveTextContent("Cát vàng12,5 m³ · 3 xe7,5 triệu");
+  const buyers = within(screen.getByRole("region", { name: "Khách mua nhiều" })).getAllByRole("listitem");
+  expect(buyers).toHaveLength(1);
+  expect(buyers[0]).toHaveTextContent("Anh Hòa4 đơn9 triệu");
+  const debts = within(screen.getByRole("region", { name: "Khách nợ nhiều" }));
+  expect(debts.getByText("Tính tới hôm nay: 2 khách còn nợ, tổng 23 triệu.")).toBeInTheDocument();
+  expect(debts.getByRole("link", { name: "Chị Lan" })).toHaveAttribute("href", "/admin/debts?q=Ch%E1%BB%8B%20Lan");
+  expect(debts.getByText("Quá hạn 7 triệu, trên 60 ngày 5 triệu")).toHaveClass("late");
+  expect(debts.getByText("Chưa tới hạn")).toBeInTheDocument();
+});
+
+it("không có quyền công nợ thì không hiện khách nợ", async () => {
+  mocks.access.mockResolvedValue({ branchId: "b1", permissions: new Set(["dashboard.read", "orders.read"]) });
+  mocks.rpc.mockResolvedValue({ data: { rows: [] }, error: null });
+  const { default: Page } = await import("./page");
+  render(await Page({ searchParams: Promise.resolve({}) }));
+  expect(screen.queryByRole("heading", { name: "Khách nợ nhiều" })).toBeNull();
+  expect(screen.getByText("Chưa giao hàng nào tháng này.")).toBeInTheDocument();
+  expect(mocks.rpc.mock.calls.some(([, args]) => (args as { report_key?: string }).report_key === "CUSTOMER_DEBT")).toBe(false);
+});
