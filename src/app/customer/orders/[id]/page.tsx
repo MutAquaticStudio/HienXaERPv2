@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, ChevronLeft, Truck } from "lucide-react";
 import { orderJourney } from "@/modules/portal/journey";
+import { orderTrack } from "@/modules/portal/tracking";
 import { formatPortalMoney as money } from "@/modules/portal/money";
 import { customerDocumentKindLabel, customerDocumentStateLabel } from "@/modules/portal/presentation";
 import { financeSourceLabel, financeStateLabel } from "@/modules/finance/presentation";
@@ -12,14 +13,16 @@ import { QUOTATIONS_ENABLED } from "@/lib/features";
 import { randomUUID } from "node:crypto";
 import { formatQuantity } from "@/lib/core/quantity";
 import { customerDeliveryStateLabel, portalOrderStateLabel } from "@/modules/portal/presentation";
-import { cancelPortalOrderAction } from "@/modules/portal/order-actions";
+import { CancelOrderPanel } from "@/components/portal/cancel-order-panel";
 
 
 const notices: Record<string, string> = {
   submitted: "Đã gửi đơn. Cửa hàng sẽ duyệt và báo ngày giao.",
-  cancelled: "Đã hủy đơn.",
-  "cancel-failed": "Không hủy được đơn — có thể cửa hàng vừa duyệt. Tải lại trang để xem trạng thái mới.",
-  "cancel-reason": "Không hủy được đơn. Tải lại trang rồi thử lại (ghi chú tối đa 300 ký tự).",
+  cancelled: "Đã hủy đơn. Cửa hàng đã nhận báo.",
+  "cancel-loaded": "Xe đã lên hàng nên không hủy được nữa. Gọi cửa hàng nếu cần đổi.",
+  "cancel-purchase": "Cửa hàng đã đặt hàng nhà cung cấp cho đơn này. Gọi cửa hàng để hủy.",
+  "cancel-failed": "Chưa hủy được đơn. Tải lại trang để xem trạng thái mới rồi thử lại.",
+  "cancel-reason": "Chưa hủy được đơn. Tải lại trang rồi thử lại.",
 };
 
 export default async function CustomerOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ notice?: string }> }) {
@@ -31,8 +34,7 @@ export default async function CustomerOrderPage({ params, searchParams }: { para
   const documents = (order.documents ?? []).filter((document) => QUOTATIONS_ENABLED || document.kind !== "QUOTATION");
   const journey = orderJourney(order);
   const time = (value?: string) => value ? new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", hourCycle: "h23" }).format(new Date(value)) : "";
-  const onTheWay = order.deliveries.find((delivery) => delivery.state === "DISPATCHED" || delivery.state === "ARRIVED")
-    ?? order.deliveries.find((delivery) => delivery.state === "PLANNED" || delivery.state === "ASSIGNED");
+  const track = orderTrack(order);
   // Concept "Khách · Theo dõi đơn": back + order, the delivery on its way, the journey with times, the goods, "Đặt lại".
   return (
     <div className={styles.page}>
@@ -43,10 +45,12 @@ export default async function CustomerOrderPage({ params, searchParams }: { para
         <span className={styles.stateChip}>{portalOrderStateLabel(order)}</span>
       </header>
       {order.cancel_reason && <p className={styles.status}>Lý do hủy: {order.cancel_reason}</p>}
-      {onTheWay && <section className={`${styles.card} ${styles.etaCard}`} aria-label="Lượt giao">
+      {track && <section className={`${styles.card} ${styles.etaCard}`} data-tone={track.tone} aria-label="Hàng tới đâu rồi">
         <span className={styles.etaIcon}><Truck aria-hidden size={22} /></span>
-        <div><strong>{customerDeliveryStateLabel(onTheWay.state ?? "PLANNED")}</strong>
-          <small>{[onTheWay.number, onTheWay.scheduled_at ? `dự kiến ${time(onTheWay.scheduled_at)}` : null].filter(Boolean).join(" · ")}</small></div>
+        <div><strong>{track.title}</strong>
+          {track.detail.length > 0 && <small>{track.detail.join(" · ")}</small>}
+          {track.driver && <small>Xe giao: {track.driver}</small>}
+          {track.delivery?.number && <small>Phiếu {track.delivery.number}</small>}</div>
       </section>}
       {journey && <section className={styles.card} aria-labelledby="journey-title">
         <h2 id="journey-title">Hành trình đơn</h2>
@@ -63,17 +67,9 @@ export default async function CustomerOrderPage({ params, searchParams }: { para
         <div className={styles.kv}><span>Giao tới</span><strong>{order.site_name}{order.delivery_address ? ` — ${order.delivery_address}` : ""}</strong></div>
         {order.requested_delivery_date && <div className={styles.kv}><span>Muốn nhận</span><strong>{formatBusinessDateTime(order.requested_delivery_date)}</strong></div>}
         {order.portal_note && <div className={styles.kv}><span>Ghi chú</span><strong>{order.portal_note}</strong></div>}
-        {order.can_cancel && <details>
-          <summary className={styles.link}>Hủy đơn</summary>
-          <form action={cancelPortalOrderAction} className={styles.form}>
-            <input type="hidden" name="orderId" value={order.id} />
-            <input type="hidden" name="operationId" value={randomUUID()} />
-            <div className={styles.field}><label htmlFor="cancel-reason">Ghi chú (không bắt buộc)</label><textarea id="cancel-reason" name="reason" maxLength={300} /></div>
-            <button className={styles.buttonDanger} type="submit">Hủy đơn này</button>
-          </form>
-        </details>}
       </section>}
       {order.state !== "CANCELLED" && order.state !== "DRAFT" && <Link className={styles.reorderOutline} href={`/customer/orders/new?from=${order.id}`}>Đặt lại đơn này</Link>}
+      {order.can_cancel && <CancelOrderPanel orderId={order.id} orderNumber={order.number} operationId={randomUUID()} approved={order.state === "CONFIRMED"} />}
       <section className={styles.card}>
         <h2>Các lượt giao</h2>
         <div className={styles.timeline}>
@@ -83,6 +79,8 @@ export default async function CustomerOrderPage({ params, searchParams }: { para
               {delivery.result ? <span className={styles.badge}>{deliveryStateLabel(delivery.result)}</span> : null}
               <span className={styles.hint}>{delivery.address ?? delivery.site_name ?? "Địa điểm đang cập nhật"}</span>
               {delivery.scheduled_at ? <span className={styles.hint}>Dự kiến: {formatBusinessDateTime(delivery.scheduled_at)}</span> : null}
+              {delivery.driver_name || delivery.vehicle_plate ? <span className={styles.hint}>Xe giao: {[delivery.driver_name, delivery.vehicle_plate].filter(Boolean).join(" · ")}</span> : null}
+              {delivery.loaded_at ? <span className={styles.hint}>Lên hàng lúc {formatBusinessDateTime(delivery.loaded_at)}</span> : null}
               {delivery.delivered_at ? <span className={styles.hint}>Đã giao lúc {formatBusinessDateTime(delivery.delivered_at)}</span> : null}
             </article>
           )) : <p className={styles.empty}>Chưa phát sinh lượt giao.</p>}

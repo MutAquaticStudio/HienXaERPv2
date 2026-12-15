@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({ snapshot: vi.fn(), requests: vi.fn(), report: vi.fn() }));
@@ -52,4 +52,54 @@ it.each([
   await open();
   expect(screen.queryByText(/Hôm qua anh\/chị đặt/)).not.toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Anh Minh" })).toBeInTheDocument();
+});
+
+const order = (id: string, at: string, lines: { material_name: string; quantity: string; uom_symbol: string }[], state = "CONFIRMED") => ({
+  id, number: `DH-${id}`, state, channel: "CUSTOMER_PORTAL", site_name: "Nhà phố Phước Thắng", ordered_at: at, deliveries: [],
+  lines: lines.map((line, index) => ({ id: `${id}-${index}`, ...line })),
+});
+
+it("puts the last order first with one big Đặt lại như lần trước, and the other ways to order below (cổng khách gọn)", async () => {
+  m.snapshot.mockResolvedValue({ customer: { id: customerId, code: "KH1", display_name: "Anh Minh" }, membership_role: "OWNER", can_view_debt: false, debt: null,
+    quotation: null, payment_notices: [], orders: [
+      order("a1", "2026-12-12T03:00:00Z", [{ material_name: "Cát vàng", quantity: "2", uom_symbol: "khối" }, { material_name: "Xi măng", quantity: "20", uom_symbol: "bao" },
+        { material_name: "Gạch ống", quantity: "1000", uom_symbol: "viên" }]),
+      order("a0", "2026-12-01T03:00:00Z", [{ material_name: "Đá 1x2", quantity: "3", uom_symbol: "khối" }]),
+    ] });
+  await open();
+  const hero = screen.getByRole("region", { name: "Đặt hàng" });
+  expect(hero).toHaveTextContent("Lần trước anh/chị đặt (12/12)");
+  expect(hero).toHaveTextContent("2 khối Cát vàng · 20 bao Xi măng · và 1 món khác");
+  expect(screen.getByRole("link", { name: "Đặt lại như lần trước" })).toHaveAttribute("href", "/customer/orders/new?from=a1");
+  expect(screen.getByRole("link", { name: "Đặt hàng khác" })).toHaveAttribute("href", "/customer/orders/new");
+  expect(screen.getByRole("link", { name: "Đặt dịch vụ" })).toHaveAttribute("href", "/customer/services/new");
+  // The earlier order is still one tap away, below.
+  expect(screen.getByRole("heading", { name: "Đặt lại đơn khác" })).toBeInTheDocument();
+});
+
+it("offers one big Đặt hàng to a customer without orders, and nothing to order to a receiver", async () => {
+  const { unmount } = await open();
+  expect(screen.getByRole("link", { name: "Đặt hàng" })).toHaveAttribute("href", "/customer/orders/new");
+  expect(screen.queryByRole("link", { name: "Đặt lại như lần trước" })).toBeNull();
+  unmount();
+  m.snapshot.mockResolvedValue({ customer: { id: customerId, code: "KH1", display_name: "Anh Minh" }, membership_role: "RECEIVER", can_view_debt: false, debt: null, quotation: null, orders: [], payment_notices: [] });
+  await open();
+  expect(screen.queryByRole("region", { name: "Đặt hàng" })).toBeNull();
+});
+
+it("shows every order still on its way in one plain sentence, with the truck (cổng khách gọn — hàng tới chưa)", async () => {
+  m.snapshot.mockResolvedValue({ customer: { id: customerId, code: "KH1", display_name: "Anh Minh" }, membership_role: "OWNER", can_view_debt: false, debt: null,
+    quotation: null, payment_notices: [], orders: [
+      { ...order("r1", "2026-12-12T03:00:00Z", [{ material_name: "Cát vàng", quantity: "2", uom_symbol: "khối" }]),
+        deliveries: [{ id: "d1", number: "PG-1", state: "DISPATCHED", driver_name: "Anh Tâm", vehicle_plate: "29C-123.45" }] },
+      order("w1", "2026-12-12T02:00:00Z", [{ material_name: "Xi măng", quantity: "20", uom_symbol: "bao" }], "DRAFT"),
+      { ...order("old", "2026-11-01T02:00:00Z", [{ material_name: "Đá", quantity: "1", uom_symbol: "khối" }]), fulfillment_state: "FULFILLED",
+        deliveries: [{ id: "d0", state: "VERIFIED", delivered_at: "2026-11-02T02:00:00Z" }] },
+    ] });
+  await open();
+  const list = screen.getByRole("region", { name: "Đơn đang giao" });
+  expect(within(list).getByRole("link", { name: "Đơn DH-r1: Xe đang tới" })).toHaveTextContent("Xe giao: Anh Tâm · 29C-123.45");
+  expect(within(list).getByRole("link", { name: "Đơn DH-w1: Chờ cửa hàng duyệt" })).toHaveAttribute("href", "/customer/orders/w1");
+  // Delivered long ago: not followed any more.
+  expect(within(list).queryByRole("link", { name: /DH-old/ })).toBeNull();
 });

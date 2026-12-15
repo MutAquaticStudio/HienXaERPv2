@@ -175,19 +175,19 @@
   font-size: 112.5%;
 }
 
-/* App thợ gọn: the worker portal reads at arm's length, in the sun, with gloves on — bigger text and bigger buttons than
-   the customer portal by default (and bigger again with Cỡ chữ "Lớn"). Text in rem grows with the root; text sized
+/* App thợ gọn / cổng khách gọn: the portals are read at arm's length, in the sun, by people who are not at a desk — bigger
+   text and bigger buttons than before by default (and bigger again with Cỡ chữ "Lớn"). Text in rem grows with the root; text sized
    with the shared px tokens grows with the tokens below. */
-:root:has(.workerShell) {
+:root:has(.largeShell) {
   font-size: 112.5%;
 }
-:root[data-font-size="lg"]:has(.workerShell) {
+:root[data-font-size="lg"]:has(.largeShell) {
   font-size: 125%;
 }
-:root[data-font-size="sm"]:has(.workerShell) {
+:root[data-font-size="sm"]:has(.largeShell) {
   font-size: 106.25%;
 }
-.workerShell {
+.largeShell {
   --font-size-caption: 15px; --font-size-label: 15px; --font-size-table: 16px; --font-size-body: 17px;
   --font-size-section: 20px; --font-size-title: 24px;
   font-size: var(--font-size-body);
@@ -213,38 +213,38 @@
   --portal-glow-primary: 0 0 0; --portal-ring-rgb: 90 162 242;
 }
 :root[data-color="dark"] .workerShell.workerShell :global(.button-primary) { background: #2b74c6; color: #fff; }
-:root[data-font-size="lg"] .workerShell {
+:root[data-font-size="lg"] .largeShell {
   --font-size-caption: 16px; --font-size-label: 16px; --font-size-table: 18px; --font-size-body: 19px;
   --font-size-section: 22px; --font-size-title: 27px;
 }
-.workerShell :is(.button, .buttonSecondary, .buttonDanger) { min-height: 56px; font-size: 1.05rem; }
-.workerShell .segmented button { min-height: 52px; font-size: 1rem; }
-.workerShell .quickAction { min-height: 56px; gap: 4px; padding: 0 4px; font-size: 0.9rem; white-space: nowrap; }
-.workerShell .quickAction svg { flex-shrink: 0; }
-.workerShell .clockCompact { min-height: 48px; font-size: 1rem; }
+.largeShell :is(.button, .buttonSecondary, .buttonDanger) { min-height: 56px; font-size: 1.05rem; }
+.largeShell .segmented button { min-height: 52px; font-size: 1rem; }
+.largeShell .quickAction { min-height: 56px; gap: 4px; padding: 0 4px; font-size: 0.9rem; white-space: nowrap; }
+.largeShell .quickAction svg { flex-shrink: 0; }
+.largeShell .clockCompact { min-height: 48px; font-size: 1rem; }
 /* Five places (six for a lead worker, with Điều phối) on a 360 px phone: the labels are sized in px so Cỡ chữ "Lớn" cannot
    push them into each other, and a label that still does not fit breaks onto a second line instead of overlapping. */
-.workerShell .bottomNav .navLink { min-height: 68px; padding: 4px 0; font-size: 12.5px; line-height: 1.15; white-space: normal; text-align: center; }
-.workerShell .bottomNav:has(> :nth-child(6)) .navLink { font-size: 11.5px; letter-spacing: -0.01em; }
-.workerShell .steps li { font-size: 0.75rem; white-space: nowrap; }
-.workerShell .currentTop,
-.workerShell .pageHead p,
-.workerShell .placeCard small,
-.workerShell .goodsList small,
-.workerShell .earningHead p,
-.workerShell .earningCard > p,
-.workerShell .weekStrip li,
-.workerShell .weekNote,
-.workerShell .stateChip { font-size: 0.8125rem; }
-.workerShell .currentJob p,
-.workerShell .poolHint,
-.workerShell .timeline strong,
-.workerShell .placeCard strong,
-.workerShell .goodsList > li,
-.workerShell .doneLines > li { font-size: 0.95rem; }
-.workerShell .pageHead h1 { font-size: 1.2rem; }
-.workerShell .sectionHead h1 { font-size: 1.5rem; }
-.workerShell .svcRadio small { font-size: 0.8125rem; }
+.largeShell .bottomNav .navLink { min-height: 68px; padding: 4px 0; font-size: 12.5px; line-height: 1.15; white-space: normal; text-align: center; }
+.largeShell .bottomNav:has(> :nth-child(6)) .navLink { font-size: 11.5px; letter-spacing: -0.01em; }
+.largeShell .steps li { font-size: 0.75rem; white-space: nowrap; }
+.largeShell .currentTop,
+.largeShell .pageHead p,
+.largeShell .placeCard small,
+.largeShell .goodsList small,
+.largeShell .earningHead p,
+.largeShell .earningCard > p,
+.largeShell .weekStrip li,
+.largeShell .weekNote,
+.largeShell .stateChip { font-size: 0.8125rem; }
+.largeShell .currentJob p,
+.largeShell .poolHint,
+.largeShell .timeline strong,
+.largeShell .placeCard strong,
+.largeShell .goodsList > li,
+.largeShell .doneLines > li { font-size: 0.95rem; }
+.largeShell .pageHead h1 { font-size: 1.2rem; }
+.largeShell .sectionHead h1 { font-size: 1.5rem; }
+.largeShell .svcRadio small { font-size: 0.8125rem; }
 
 .shell {
   min-height: 100dvh;
@@ -1300,8 +1300,13 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .trackMain strong { font-size: 1.2rem; }
 .trackMain small { color: var(--portal-on-hero-muted); }
 .trackIcon { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; background: rgb(255 255 255 / 16%); flex-shrink: 0; }
-.trackBar { height: 6px; border-radius: 99px; background: rgb(255 255 255 / 25%); overflow: hidden; }
-.trackBar > span { display: block; height: 100%; border-radius: inherit; background: var(--portal-on-hero); transition: width 600ms var(--ease-out); }
+/* Cổng khách gọn — "hàng tới chưa": every running order, five short steps (duyệt · chuẩn bị · trên đường · tới nơi · đã giao). */
+.trackList { display: grid; gap: 10px; }
+.trackList > a:last-child:not(.trackCard) { justify-self: center; }
+.trackCard[data-tone="done"] { background: var(--portal-success-fill); box-shadow: 0 10px 24px rgb(var(--portal-glow-success) / 24%); }
+.trackSteps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.trackSteps > span { height: 6px; border-radius: 99px; background: rgb(255 255 255 / 25%); }
+.trackSteps > span[data-on] { background: var(--portal-on-hero); }
 .reorderGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 8px; }
 /* Audit D75: cards of unequal height keep their button at the bottom, and every tap target is at least 44px. */
 .reorderCard { display: flex; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--portal-border); border-radius: 16px; background: var(--portal-surface); }
@@ -1346,7 +1351,7 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .payButton { min-height: 36px; padding: 0 12px; border: 1px solid var(--portal-primary); border-radius: 10px; color: var(--portal-primary); background: transparent; font: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
 .payAllButton { justify-self: start; min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; color: var(--portal-on-hero-button); background: var(--portal-hero-button); font: inherit; font-weight: 800; cursor: pointer; }
 .payButton:active, .payAllButton:active { transform: scale(0.97); }
-.billRow > .billActions { display: flex; align-items: center; gap: 12px; }
+.billRow > .billActions { flex: none; display: flex; align-items: center; gap: 12px; }
 .payDialog { display: grid; gap: 12px; justify-items: center; text-align: center; }
 .payQr { width: min(300px, 100%); height: auto; aspect-ratio: 1; border-radius: 16px; background: var(--portal-media-backing); border: 1px solid var(--portal-border); }
 .payFacts { width: 100%; display: grid; gap: 8px; margin: 0; text-align: left; }
@@ -1360,7 +1365,7 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 /* D44: tick several debts, pay them with one QR. */
 .selectTools { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 2px; }
 .linkButton { min-height: 32px; padding: 0; border: 0; color: var(--portal-primary); background: none; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; }
-.billPick { display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
+.billPick { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; cursor: pointer; }
 .billPick input { flex: none; width: 20px; height: 20px; accent-color: var(--portal-primary); }
 .billPick > span { display: grid; gap: 2px; min-width: 0; font-weight: 600; }
 .selectBar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; color: var(--portal-on-hero); background: var(--portal-hero-from); box-shadow: 0 10px 28px rgb(var(--portal-glow-primary) / 28%); }
@@ -1388,10 +1393,10 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .earningTotal strong { margin: 0; font-size: 2.1rem; line-height: 1.15; }
 .earningTotal small { color: var(--portal-on-inverse-muted); font-size: 0.85rem; }
 /* The month's parts as plain rows (label · amount), so long amounts never break inside the number. */
-.workerShell .earningTiles { grid-template-columns: 1fr; gap: 0; }
-.workerShell .earningTiles > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-radius: 0; background: none; border-bottom: 1px solid rgb(255 255 255 / 10%); }
-.workerShell .earningTiles small { font-size: 0.95rem; }
-.workerShell .earningTiles b { font-size: 1.05rem; white-space: nowrap; }
+.largeShell .earningTiles { grid-template-columns: 1fr; gap: 0; }
+.largeShell .earningTiles > span { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-radius: 0; background: none; border-bottom: 1px solid rgb(255 255 255 / 10%); }
+.largeShell .earningTiles small { font-size: 0.95rem; }
+.largeShell .earningTiles b { font-size: 1.05rem; white-space: nowrap; }
 .earningNote { font-size: 0.8125rem; }
 .earningTiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .earningTiles > span { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: rgb(255 255 255 / 8%); min-width: 0; }
@@ -1459,13 +1464,25 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .debtLegend dd { margin: 3px 0 0; font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .debtLegend dd[data-tone="overdue"] { color: var(--portal-danger); }
 .billRow small[data-tone="overdue"] { color: var(--portal-danger); font-weight: 600; }
+/* Cổng khách gọn — công nợ dễ hiểu: the answer in one sentence, then the money the shop already received. */
+.debtSummary .debtHeadline { margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 1rem; font-weight: 700; color: var(--portal-text); background: var(--portal-surface-soft); }
+.debtSummary > div:first-child p { font-size: 0.95rem; }
+.debtSummary .debtHeadline[data-tone="clear"] { color: var(--portal-success); background: var(--portal-success-soft); }
+.debtSummary .debtHeadline[data-tone="overdue"] { background: var(--portal-danger-soft); color: var(--portal-danger); }
+.receivedList { list-style: none; margin: 0; padding: 0; display: grid; }
+.receivedList li { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--portal-border); }
+.receivedList li > svg { flex: none; color: var(--portal-success); }
+.receivedList li > span { flex: 1; display: grid; gap: 2px; font-weight: 600; }
+.receivedList small { color: var(--portal-muted); font-size: 0.8125rem; font-weight: 500; }
+.receivedList strong { white-space: nowrap; color: var(--portal-success); }
 .billRow small[data-tone="soon"] { color: var(--portal-warning); font-weight: 600; }
 
 /* Concept "Khách · Theo dõi đơn": delivery card, vertical journey with times, outline "Đặt lại đơn này". */
 .etaCard { display: flex; align-items: center; gap: 12px; }
 .etaCard > div { display: grid; gap: 2px; }
-.etaCard strong { font-size: 0.9375rem; }
-.etaCard small { font-size: 0.75rem; color: var(--portal-muted); }
+.etaCard strong { font-size: 1.15rem; }
+.etaCard small { font-size: 0.875rem; color: var(--portal-muted); }
+.etaCard[data-tone="done"] .etaIcon { color: var(--portal-success); background: var(--portal-success-soft); }
 .etaIcon { width: 46px; height: 46px; flex-shrink: 0; display: grid; place-items: center; border-radius: 14px; color: var(--portal-primary-text); background: var(--portal-primary-soft); }
 .journey { list-style: none; margin: 12px 0 0; padding: 0; display: grid; }
 .journey > li { position: relative; display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: start; padding-bottom: 16px; font-size: 0.875rem; font-weight: 600; }
@@ -1480,6 +1497,22 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .journey small { font-size: 0.75rem; color: var(--portal-muted); font-weight: 500; white-space: nowrap; }
 .journey > li[data-state="current"] small { color: var(--portal-primary-text); font-weight: 700; }
 .reorderOutline { min-height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 14px; border: 1px solid var(--portal-success); color: var(--portal-success); background: var(--portal-surface); font-weight: 800; text-decoration: none; }
+
+/* Cổng khách gọn: "Hủy đơn" — one clear button, then a short confirm with optional quick reasons. */
+.cancelEntry { display: grid; gap: 6px; justify-items: center; }
+.cancelOpen { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; border: 1px solid var(--portal-danger); color: var(--portal-danger); background: var(--portal-surface); font: inherit; font-weight: 800; cursor: pointer; }
+.cancelOpen:active { transform: scale(0.98); }
+.cancelPanel { display: grid; gap: 12px; padding: 16px; border-radius: 16px; border: 1px solid var(--portal-danger); background: var(--portal-surface); }
+.cancelPanel h2 { margin: 0; font-size: var(--font-size-section, 1.125rem); }
+.cancelPanel p { margin: 0; color: var(--portal-muted); }
+.cancelReasons { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.cancelReasons legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.cancelReasons div { display: flex; flex-wrap: wrap; gap: 8px; }
+.cancelReasons button { min-height: 48px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--portal-border-strong); background: var(--portal-surface); color: var(--portal-text); font: inherit; font-weight: 600; cursor: pointer; }
+.cancelReasons button[aria-pressed="true"] { border: 2px solid var(--portal-danger); padding: 0 15px; color: var(--portal-danger); background: var(--portal-danger-soft); font-weight: 800; }
+.cancelActions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cancelConfirm { color: #fff; background: var(--portal-danger-fill); }
+.cancelConfirm:disabled { opacity: 0.7; cursor: progress; }
 
 /* Concept "Khách · Đặt hàng": where to deliver, search, group chips, product cards with − / +, total pinned at the bottom. */
 .shop { display: grid; gap: 12px; padding-bottom: 96px; }
@@ -1688,10 +1721,6 @@ a.card:active { transform: scale(0.985); }
 .svcHomeMain strong { font-size: 0.9375rem; overflow-wrap: anywhere; }
 .svcHomeMain small { color: var(--portal-muted); font-size: 0.8125rem; overflow-wrap: anywhere; }
 .svcHomeIcon { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; color: var(--portal-primary-text); background: var(--portal-primary-soft); }
-.shortcutGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.shortcutGrid a { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; border-radius: 14px; font-weight: 700; text-align: center; text-decoration: none; }
-.shortcutGoods { color: var(--portal-on-primary); background: var(--portal-success-fill); }
-.shortcutService { color: var(--portal-primary-text); background: var(--portal-surface); border: 1.5px solid var(--portal-primary); }
 
 /* D79: a delivery waiting for dispatch in "Nhận việc" — what to carry, then the truck to take it with. */
 .claimPlace { margin: 0; color: var(--portal-muted); overflow-wrap: anywhere; }
@@ -1736,3 +1765,25 @@ a.card:active { transform: scale(0.985); }
 .monthNav a { display: grid; place-items: center; min-height: 44px; font-size: 1.5rem; color: inherit; text-decoration: none; border-radius: 10px; }
 .monthNav a:focus-visible { outline: 2px solid var(--portal-primary-fill); outline-offset: 2px; }
 .monthNav p { margin: 0; }
+
+/* Cổng khách gọn: "Đặt lại như lần trước" — what was ordered last time and one big button, with the other ways to order below. */
+.orderHero { display: grid; gap: 6px; padding: 16px; border-radius: 20px; background: var(--portal-surface); box-shadow: var(--portal-shadow); border: 1px solid var(--portal-border); }
+.orderHeroLabel { margin: 0; color: var(--portal-muted); font-size: var(--font-size-caption); }
+.orderHeroGoods { font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+.orderHeroSite { color: var(--portal-muted); font-size: var(--font-size-caption); }
+.orderHeroMain { margin-top: 8px; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 16px; color: #fff; background: var(--portal-success-fill); box-shadow: 0 8px 20px rgb(var(--portal-glow-success) / 28%); font-size: 1.15rem; font-weight: 800; text-decoration: none; transition: transform var(--dur-fast) var(--ease-out); }
+.orderHeroMain:active { transform: scale(0.98); }
+.orderHeroMain:focus-visible { outline: 3px solid var(--portal-primary); outline-offset: 2px; }
+.orderHeroMore { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 4px; }
+.orderHeroMore a { min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0 6px; font-size: 0.95rem; border-radius: 14px; color: var(--portal-primary-text); background: var(--portal-primary-soft); font-weight: 700; text-decoration: none; white-space: nowrap; }
+.orderHeroMore svg { flex-shrink: 0; }
+
+/* Cổng khách gọn: the reorder hint above the chosen goods, and the folded "Hẹn giờ nhận / ghi chú". */
+.reorderNote { margin: 0; padding: 12px 14px; border-radius: 14px; color: var(--portal-success); background: var(--portal-success-soft); font-weight: 500; }
+.reorderNote .linkButton { display: block; min-height: 44px; margin-top: 2px; }
+.shopExtraFold { border: 1px solid var(--portal-border); border-radius: 14px; background: var(--portal-surface); }
+.shopExtraFold > summary { min-height: 52px; display: flex; align-items: center; padding: 0 14px; color: var(--portal-primary-text); font-weight: 600; cursor: pointer; }
+.shopExtraFold > .shopExtra { padding: 0 14px 14px; }
+.largeShell .shopSubmit { gap: 10px; padding: 0 12px; }
+.largeShell .shopSubmit strong { white-space: nowrap; font-size: 1.05rem; }
+.largeShell .shopSubmit > span:last-child { margin-left: auto; text-align: right; }

@@ -94,7 +94,7 @@ export function PortalShell({
     const active = matches(href) && !links.some((other) => other.href.length > href.length && matches(other.href));
     const raised = compact && "raised" in link && link.raised;
     const className = `${styles.navLink} ${active ? styles.navLinkActive : ""} ${raised ? styles.navRaised : ""}`;
-    const icon = raised ? <span className={styles.navRaisedIcon}><Icon aria-hidden size={24} strokeWidth={2.6} /></span> : <Icon aria-hidden size={compact ? (audience === "worker" ? 26 : 22) : 19} strokeWidth={2.2} />;
+    const icon = raised ? <span className={styles.navRaisedIcon}><Icon aria-hidden size={24} strokeWidth={2.6} /></span> : <Icon aria-hidden size={compact ? 26 : 19} strokeWidth={2.2} />;
     // D75: the order item is a button that opens the sheet; the other items are links.
     if ("raised" in link && link.raised) {
       return <button type="button" className={className} key={href} aria-haspopup="dialog" aria-expanded={sheet !== null} onClick={(event) => setSheet({ from: event.currentTarget })}>{icon}<span>{label}</span></button>;
@@ -112,7 +112,7 @@ export function PortalShell({
 
   return (
     // "portal-shell" lets globals.css give the portals the system's dark palette (D84); the portal tokens use styles.shell.
-    <div className={`${styles.shell} ${audience === "worker" ? styles.workerShell : ""} portal-shell`}>
+    <div className={`${styles.shell} ${styles.largeShell} ${audience === "worker" ? styles.workerShell : ""} portal-shell`}>
       <a className="skip-link" href="#main-content">Bỏ qua menu</a>
       <aside className={styles.side}>
         <div className={styles.sideBrand}>

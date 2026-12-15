@@ -20,8 +20,9 @@ export function orderJourney(order: Pick<CustomerOrder, "state" | "channel" | "f
   for (const [index, delivery] of deliveries.entries()) {
     const name = deliveries.length > 1 ? `Lượt giao ${index + 1}: ` : "";
     const done = delivered(delivery.state);
-    steps.push({ key: delivery.id, label: name + (done ? "Đã giao" : delivery.state === "DISPATCHED" || delivery.state === "ARRIVED" ? "Đang trên đường tới" : customerDeliveryStateLabel(delivery.state)),
-      state: done ? "done" : "todo", at: done ? delivery.delivered_at : delivery.scheduled_at, approx: !done });
+    steps.push({ key: delivery.id, label: name + (done ? "Đã giao" : delivery.state === "ARRIVED" ? "Xe đã tới công trình" : delivery.state === "DISPATCHED" ? (delivery.loaded_at ? "Đã lên hàng, đang tới" : "Đang trên đường tới") : customerDeliveryStateLabel(delivery.state)),
+      // Cổng khách gọn: once loaded, the real loading time replaces the planned one.
+      state: done ? "done" : "todo", at: done ? delivery.delivered_at : delivery.loaded_at ?? delivery.scheduled_at, approx: !done && !delivery.loaded_at });
   }
   const finished = progress[3].state === "done";
   steps.push({ key: "finished", label: "Giao xong · có ảnh tại công trình", state: finished ? "done" : "todo" });
