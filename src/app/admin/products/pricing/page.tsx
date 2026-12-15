@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { NewPriceBook } from "@/components/pricing/new-price-book";
 import { PriceBookEditor, type PriceBookRow } from "@/components/pricing/price-book-editor";
 import { AutoFilterForm } from "@/components/ui/auto-filter-form";
 import { requireInternalPermission } from "@/lib/access/context";
@@ -74,7 +75,8 @@ export default async function PriceBookPage({ searchParams }: { searchParams: Pr
 
   return <div className="page-stack">
     <header className="page-heading"><div><h1>Giá bán</h1><p className="lede">{book ? `Giá cho nhóm khách “${book.name}”: khách trong nhóm được giá này thay cho giá chung.` : "Giá bán chung (giá lẻ) theo đơn vị gốc."} Sửa trực tiếp hoặc tăng/giảm hàng loạt, rồi lưu một lần.</p></div>
-      <div className="action-cluster"><Link className="button button-secondary" href="/admin/settings/pricing">Giá theo khách & lịch sử</Link></div>
+      <div className="action-cluster"><Link className="button button-secondary" href="/admin/settings/pricing">Giá theo khách & lịch sử</Link>
+        {canManage && <NewPriceBook takenCodes={priceGroups.map((item) => item.code)} takenNames={priceGroups.filter((item) => item.active).map((item) => item.name)} />}</div>
     </header>
     <AutoFilterForm className="card card-pad price-book-filters" aria-label="Bộ lọc bảng giá">
       <label>Bảng giá<select name="book" defaultValue={book?.code ?? ""}><option value="">Giá chung (giá lẻ)</option>{priceGroups.filter((item) => item.active).map((item) => <option key={item.code} value={item.code}>Nhóm {item.name}</option>)}</select></label>
