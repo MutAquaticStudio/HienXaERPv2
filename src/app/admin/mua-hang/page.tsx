@@ -26,7 +26,7 @@ export default async function BuyingHomePage({ searchParams }: { searchParams: P
   const access = await requireInternalPermission("purchasing.read");
   const query = await searchParams;
   const can = { payables: access.permissions.has("finance.ap.read"), pay: access.permissions.has("finance.payment.post"),
-    create: access.permissions.has("purchasing.create"), orders: access.permissions.has("orders.read"), stock: access.permissions.has("inventory.read") };
+    create: access.permissions.has("purchasing.create"), orders: access.permissions.has("orders.read"), stock: access.permissions.has("inventory.read"), receive: access.permissions.has("inventory.receive") };
   const day = today();
   const supabase = await createServerSupabase();
   const empty = Promise.resolve({ data: [], error: null });
@@ -134,13 +134,14 @@ export default async function BuyingHomePage({ searchParams }: { searchParams: P
     <section className="buying-section" aria-labelledby="buying-waiting">
       <h2 id="buying-waiting">Hàng chờ về <span className="muted">{waiting.length}</span></h2>
       {!waiting.length ? <p className="empty-inline debts-empty">Không có đơn mua nào đang chờ về.</p>
-        : <ul className="simple-stock-list">{waiting.map((order) => <li key={order.id} className="simple-stock-row">
+        : <ul className="simple-stock-list">{waiting.map((order) => <li key={order.id} className="simple-stock-row buying-waiting-row">
           <Link href={`/admin/purchase-orders/${order.id}`}>
             <span className="simple-stock-name">{order.supplier_name_snapshot}
               <small className="muted">{order.destination_type === "WAREHOUSE" ? "Về kho" : "Giao thẳng"} · {order.destination_name_snapshot} · <span className="mono">{order.purchase_order_number}</span></small></span>
             <span className="simple-stock-qty"><strong className="buying-when">{arrivalWord(order.expected_at, day)}</strong>
               <small>{order.state === "DRAFT" ? "Chưa chốt với NCC" : "Đã chốt"}</small></span>
           </Link>
+          {can.receive && <Link className="button button-primary" href={`/admin/purchase-orders/${order.id}#hang-ve-du`}>{order.destination_type === "WAREHOUSE" ? "Hàng về" : "NCC đã giao"}</Link>}
         </li>)}</ul>}
     </section>
   </div>;

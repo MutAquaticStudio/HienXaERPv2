@@ -36,7 +36,7 @@ import BuyingHomePage from "./page";
 afterEach(cleanup);
 beforeEach(() => {
   mocks.tables = [];
-  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["purchasing.read", "purchasing.create", "finance.ap.read", "finance.payment.post", "orders.read", "inventory.read"]) });
+  mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["purchasing.read", "purchasing.create", "finance.ap.read", "finance.payment.post", "orders.read", "inventory.read", "inventory.receive"]) });
 });
 
 it("puts the supplier debt first, then orders short of goods, low stock and purchases still to arrive", async () => {
@@ -59,7 +59,8 @@ it("puts the supplier debt first, then orders short of goods, low stock and purc
 
   const waiting = screen.getByRole("region", { name: /Hàng chờ về/ });
   expect(within(waiting).getByText("Chưa hẹn ngày")).toBeInTheDocument();
-  expect(within(waiting).getByRole("link")).toHaveAttribute("href", "/admin/purchase-orders/po1");
+  expect(within(waiting).getAllByRole("link")[0]).toHaveAttribute("href", "/admin/purchase-orders/po1");
+  expect(within(waiting).getByRole("link", { name: "NCC đã giao" })).toHaveAttribute("href", "/admin/purchase-orders/po1#hang-ve-du");
 });
 
 it("leaves out the debt and pay buttons for someone who only reads purchases", async () => {
@@ -70,4 +71,5 @@ it("leaves out the debt and pay buttons for someone who only reads purchases", a
   expect(mocks.tables).not.toContain("payable_read");
   expect(mocks.tables).not.toContain("sales_order_read");
   expect(screen.getByRole("heading", { name: "Hàng chờ về 1" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "NCC đã giao" })).not.toBeInTheDocument();
 });

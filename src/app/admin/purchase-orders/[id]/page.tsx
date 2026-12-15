@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { ActionNotice } from "@/components/sales/action-notice";
 import { PurchaseNextSteps } from "@/components/purchasing/purchase-next-steps";
 import { FillRemainingButton } from "@/components/purchasing/fill-remaining-button";
+import { ReceiveAllForm } from "@/components/purchasing/receive-all-form";
 import { PurchaseEvidenceUpload } from "@/components/purchasing/purchase-evidence-upload";
 import { PhotoGrid, type EvidencePhoto } from "@/components/delivery/photo-grid";
 import { evidenceContentType } from "@/modules/delivery/evidence-type";
@@ -105,6 +106,11 @@ export default async function PurchaseOrderDetailPage({ params, searchParams }: 
     {open && <PurchaseNextSteps number={order.purchase_order_number} supplierId={order.supplier_id} justConfirmed={query.notice === "confirmed"}
       toWarehouse={order.destination_type === "WAREHOUSE"} sent={!!sentResult.data} deliveryCreated={query.notice === "supplier-delivery-created"}
       can={{ send: canSend, receive: access.permissions.has("inventory.receive") && openLines.length > 0, create: access.permissions.has("purchasing.create") }} />}
+    {open && access.permissions.has("inventory.receive") && openLines.length > 0 && <ReceiveAllForm toWarehouse={order.destination_type === "WAREHOUSE"} purchaseOrderId={order.id}
+      lines={openLines.map(({ line, remaining }) => ({ id: line.id, name: line.material_name_snapshot, unit: symbols.get(line.ordered_uom_id) ?? "", remaining: new Decimal(remaining).toFixed() }))}
+      scope={access.authUserId + ":" + access.branchId + ":" + order.id + ":du"} operationId={randomUUID()} receivedAt={new Date().toISOString()}
+      action={order.destination_type === "WAREHOUSE" ? receivePurchaseOrderWithOutcomeAction : verifySupplierFulfillmentWithOutcomeAction} />}
+    <CommandRecoveryNotice scope={access.authUserId + ":" + access.branchId + ":" + order.id + ":du"} command={order.destination_type === "WAREHOUSE" ? "receive_purchase_order" : "verify_supplier_fulfillment"} />
     <CommandRecoveryNotice scope={access.authUserId + ":" + access.branchId + ":" + order.id} command="receive_purchase_order" />
     <CommandRecoveryNotice scope={access.authUserId + ":" + access.branchId + ":" + order.id} command="verify_supplier_fulfillment" />
     <section className="axis-grid"><article className="card axis-card"><span>Trạng thái đơn mua</span><StatusBadge tone={purchaseStateTone(order.state)}>{purchaseStateLabel(order.state)}</StatusBadge></article><article className="card axis-card"><span>Đã nhận / NCC giao</span><strong>{receipts.length + fulfillments.length} lần xác minh</strong></article><article className="card axis-card"><span>Phải trả đã phát sinh</span><strong>{access.permissions.has("finance.ap.read") ? formatVnd(vnd(payable)) : "Theo quyền"}</strong></article></section>

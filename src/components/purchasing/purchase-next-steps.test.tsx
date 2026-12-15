@@ -9,7 +9,7 @@ it("after confirming a warehouse order, leads to sending it to the supplier, rec
   render(<PurchaseNextSteps number="PO-1" supplierId="s1" toWarehouse sent={false} deliveryCreated={false} justConfirmed can={{ send: true, receive: true, create: true }} />);
   const card = screen.getByRole("region", { name: "Đã xác nhận PO-1 — bước tiếp theo" });
   expect(within(card).getByRole("link", { name: "Gửi NCC" })).toHaveAttribute("href", "#gui-ncc");
-  expect(within(card).getByRole("link", { name: "Nhận hàng" })).toHaveAttribute("href", "#nhan-hang");
+  expect(within(card).getByRole("link", { name: "Nhận hàng" })).toHaveAttribute("href", "#hang-ve-du");
   expect(within(card).getByRole("link", { name: "Tạo đơn mua mới cùng NCC" })).toHaveAttribute("href", "/admin/purchase-orders/new?supplier=s1");
 });
 

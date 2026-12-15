@@ -15,7 +15,7 @@ export function PurchaseNextSteps({ number, supplierId, toWarehouse, sent, deliv
     <ul>
       {can.send && <li><span>{sent ? "Đã gửi đơn cho NCC." : "Gửi đơn cho NCC qua Zalo (kèm PDF) để NCC chuẩn bị hàng."}</span>{!sent && <Link className="code-link" href="#gui-ncc">Gửi NCC</Link>}</li>}
       {toWarehouse
-        ? can.receive && <li><span>Khi hàng về kho: bấm “Nhận đủ” rồi “Xác nhận nhận hàng”; nhận thiếu thì sửa số từng dòng.</span><Link className="code-link" href="#nhan-hang">Nhận hàng</Link></li>
+        ? can.receive && <li><span>Khi hàng về kho: bấm “Hàng về đủ”; về thiếu thì nhập số từng dòng.</span><Link className="code-link" href="#hang-ve-du">Nhận hàng</Link></li>
         : <li><span>{deliveryCreated ? "Đã lập phiếu NCC giao thẳng; khi NCC giao tới công trình, nhân viên bấm “NCC đã giao” kèm ảnh trên phiếu giao." : "NCC giao thẳng tới công trình; xác minh khi hàng tới."}</span></li>}
     </ul>
     {can.create && <div className="inline-actions"><ButtonLink href={`/admin/purchase-orders/new?supplier=${supplierId}`} variant="secondary">Tạo đơn mua mới cùng NCC</ButtonLink></div>}

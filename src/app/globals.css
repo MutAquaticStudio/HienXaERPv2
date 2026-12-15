@@ -2868,6 +2868,17 @@ a.home-figure:hover { background: var(--row-hover); }
 .buying-low-row .button { flex: none; min-height: 44px; }
 .buying-low-row.het .simple-stock-name small { color: var(--danger); }
 .buying-low-row.sap-het .simple-stock-name small { color: var(--warning); }
+.buying-waiting-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.buying-waiting-row > a:first-child { flex: 1 1 240px; min-width: 0; }
+.buying-waiting-row > .button { flex: none; min-height: 44px; }
+@media (max-width: 560px) { .buying-waiting-row > .button { flex: 1 1 100%; } }
+.receive-all h2 { margin: 0 0 8px; }
+.receive-all-lines { list-style: none; margin: 0 0 12px; padding: 0; }
+.receive-all-lines li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.receive-all-lines li:first-child { border-top: 0; }
+.receive-all-lines strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.receive-all-button { min-height: 52px; font-size: 1.05rem; }
+.receive-all .muted { margin: 8px 0 0; }
 .buying .simple-stock-qty .buying-when { font-size: var(--font-size-table); }
 .goods-in { display: grid; gap: 14px; }
 .goods-in-lines { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
