@@ -46,7 +46,7 @@ it("puts the supplier debt first, then orders short of goods, low stock and purc
 
   const debt = screen.getByRole("region", { name: "Nợ nhà cung cấp" });
   expect(within(debt).getByText("68.989.400 ₫")).toBeInTheDocument();
-  expect(within(debt).getByRole("link", { name: "Trả tiền" })).toHaveAttribute("href", "/admin/payables?supplier=s1");
+  expect(within(debt).getByRole("link", { name: "Trả tiền" })).toHaveAttribute("href", "/admin/mua-hang/tra-tien?supplier=s1");
   expect(within(debt).getByRole("link", { name: "Đặt hàng" })).toHaveAttribute("href", "/admin/purchase-orders/new?supplier=s1");
 
   const needs = screen.getByRole("region", { name: /Đơn khách còn thiếu hàng/ });

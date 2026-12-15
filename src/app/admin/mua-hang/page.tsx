@@ -101,7 +101,7 @@ export default async function BuyingHomePage({ searchParams }: { searchParams: P
           <div className="debt-card-actions">
             {can.create ? <Link className="button button-secondary" href={`/admin/purchase-orders/new?supplier=${debt.supplierId}`}><RotateCcw aria-hidden size={18} />Đặt hàng</Link>
               : <Link className="button button-secondary" href={`/admin/payables?supplier=${debt.supplierId}`}>Xem khoản nợ</Link>}
-            {can.pay && <Link className="button button-primary" href={`/admin/payables?supplier=${debt.supplierId}`}><BanknoteArrowUp aria-hidden size={18} />Trả tiền</Link>}
+            {can.pay && <Link className="button button-primary" href={`/admin/mua-hang/tra-tien?supplier=${debt.supplierId}`}><BanknoteArrowUp aria-hidden size={18} />Trả tiền</Link>}
           </div>
         </li>)}</ul>}
     </section>}

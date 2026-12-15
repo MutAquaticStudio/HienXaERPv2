@@ -14,7 +14,7 @@ function renderForm(accounts = [
   { id: "cash", code: "TM01", name: "Quỹ tiền mặt", kind: "CASH" as const, shownToCustomers: false },
   { id: "bank", code: "NH01", name: "Vietcombank", kind: "BANK" as const, shownToCustomers: true },
 ]) {
-  render(<QuickPaymentForm customerId="c1" customerName="Anh Hùng" totalVnd="23800000" overdueVnd="12400000"
+  render(<QuickPaymentForm partyId="c1" partyName="Anh Hùng" totalVnd="23800000" overdueVnd="12400000"
     obligations={[
       { id: "o2", sourceLabel: "Phiếu giao 2", dueDate: "2026-11-20", outstandingAmountVnd: "6200000" },
       { id: "o1", sourceLabel: "Phiếu giao 1", dueDate: "2026-11-05", outstandingAmountVnd: "12400000" },
@@ -50,4 +50,19 @@ it("blocks saving without a fund of that kind", () => {
   fireEvent.click(screen.getByRole("button", { name: "Chuyển khoản" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Chưa có tài khoản ngân hàng");
   expect(screen.getByRole("button", { name: "Ghi thu" })).toBeDisabled();
+});
+
+it("pays a supplier the same way: Ghi chi from the cash fund, oldest debt first", () => {
+  render(<QuickPaymentForm direction="DISBURSEMENT" partyId="s1" partyName="Văn An" totalVnd="68989400" overdueVnd="0"
+    obligations={[{ id: "p2", sourceLabel: "PO-2", dueDate: "2026-12-30", outstandingAmountVnd: "40000000" }, { id: "p1", sourceLabel: "PO-1", dueDate: "2026-12-20", outstandingAmountVnd: "28989400" }]}
+    accounts={[{ id: "cash", code: "TM01", name: "Quỹ tiền mặt", kind: "CASH", shownToCustomers: false }]}
+    defaultEffectiveAt="2026-12-15T10:00" operationId="00000000-0000-4000-8000-000000000001" actorScope="u:b" />);
+  expect(screen.getByText("Mình còn nợ Văn An")).toBeInTheDocument();
+  expect(screen.getByLabelText("Trả nhà cung cấp bao nhiêu?")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Trả hết" }));
+  expect(hidden("direction")).toBe("DISBURSEMENT");
+  expect(hidden("partyId")).toBe("s1");
+  expect(JSON.parse(hidden("allocationsJson"))).toEqual([{ obligation_id: "p1", amount_vnd: "28989400" }, { obligation_id: "p2", amount_vnd: "40000000" }]);
+  expect(screen.getByText(/Tự lấy từ Quỹ tiền mặt/)).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ghi chi" })).toBeEnabled();
 });
