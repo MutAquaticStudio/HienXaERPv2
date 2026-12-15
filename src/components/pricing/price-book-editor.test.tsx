@@ -83,3 +83,38 @@ it("edits a customer group's book next to the general price and saves the group 
   fireEvent.click(saveButton());
   await waitFor(() => expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ items: [{ materialId: "m1", uomId: "bao", priceVnd: "92000", tierCode: "SI" }] })));
 });
+
+const withUnits: PriceBookRow[] = [
+  { ...rows[0], units: [{ uomId: "tan", uom: "Tấn", numerator: "20", denominator: "1", currentVnd: "1900000", target: { ruleId: "r9", version: 2 } }] },
+  { ...rows[1], units: [{ uomId: "xe", uom: "Xe cn nhỏ", numerator: "2", denominator: "1", currentVnd: null, target: null }] },
+];
+
+it("opens per-unit prices (xe, tấn) under a material and saves them with their own unit", async () => {
+  render(<PriceBookEditor {...props} rows={withUnits} />);
+  expect(screen.queryByLabelText("Giá mới Đá 1x2 theo Xe cn nhỏ")).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: /Giá theo xe cn nhỏ/ }));
+  const unitRow = screen.getByLabelText("Giá mới Đá 1x2 theo Xe cn nhỏ").closest("tr")!;
+  expect(unitRow).toHaveTextContent("1 xe cn nhỏ = 2 m³");
+  // Suggestion = base price × units per vehicle.
+  fireEvent.click(within(unitRow).getByRole("button", { name: /Điền 900\.000 ₫ cho Đá 1x2 theo Xe cn nhỏ/ }));
+  expect(screen.getByLabelText("Giá mới Đá 1x2 theo Xe cn nhỏ")).toHaveValue("900.000");
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ items: [{ materialId: "m2", uomId: "xe", priceVnd: "900000" }] })));
+});
+
+it("opens every unit row at once and includes priced units in a bulk adjustment", async () => {
+  render(<PriceBookEditor {...props} rows={withUnits} />);
+  fireEvent.click(screen.getByRole("button", { name: "Mở giá theo xe cho tất cả" }));
+  expect(screen.getByLabelText("Giá mới Xi măng theo Tấn")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Ẩn giá theo xe" })).toBeInTheDocument();
+  fireEvent.click(screen.getByLabelText("Chọn tất cả"));
+  fireEvent.change(screen.getByLabelText("Phần trăm (âm để giảm)"), { target: { value: "10" } });
+  fireEvent.click(screen.getByRole("button", { name: "Áp dụng cho dòng đã chọn" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Đã tính 3 giá mới");
+  expect(screen.getByLabelText("Giá mới Xi măng theo Tấn")).toHaveValue("2.090.000");
+  expect(screen.getByLabelText("Giá mới Đá 1x2 theo Xe cn nhỏ")).toHaveValue("");
+  fireEvent.click(saveButton());
+  await waitFor(() => expect(m.save).toHaveBeenCalledTimes(1));
+  expect(m.save.mock.calls[0][0].items).toContainEqual({ materialId: "m1", uomId: "tan", priceVnd: "2090000", supersedesId: "r9", expectedVersion: 2 });
+  expect(m.save.mock.calls[0][0].items).toHaveLength(3);
+});

@@ -1,10 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { Fragment, useMemo, useState, useTransition } from "react";
+import { formatQuantity } from "@/lib/core/quantity";
 import { formatVnd, vnd } from "@/lib/core/money";
 import { adjustPrice, isValidAdjustment, priceChange, ROUNDING_STEPS, type AdjustMode, type RoundingStep } from "@/modules/pricing/bulk-adjust";
 import { savePriceBookAction, type PriceBookResult } from "@/modules/pricing/price-book-actions";
+import { baseUnitsPerUnit, splitPriceByUnits } from "@/modules/pricing/unit-split";
 import { MoneyInput } from "@/components/ui/money-input";
 
 export type PriceBookRow = {
@@ -15,7 +17,19 @@ export type PriceBookRow = {
   /** Prices of the other selling units in this book, e.g. "bao 300.000 ₫". */
   otherUnits?: string[];
   target: { ruleId: string; version: number } | null;
+  /** Các đơn vị bán khác (xe cn nhỏ, ô tô, tấn…): 1 đơn vị = numerator/denominator đơn vị gốc; giá của từng đơn vị lưu riêng. */
+  units?: UnitPriceRow[];
 };
+export type UnitPriceRow = { uomId: string; uom: string; numerator: string; denominator: string; currentVnd: string | null; generalVnd?: string | null;
+  target: { ruleId: string; version: number } | null };
+
+/** Một ô giá trong bảng: đơn vị gốc (khóa = materialId) hoặc một đơn vị khác (khóa = materialId|uomId). */
+type Entry = { key: string; row: PriceBookRow; uomId: string; currentVnd: string | null; target: { ruleId: string; version: number } | null };
+const unitKey = (materialId: string, uomId: string) => `${materialId}|${uomId}`;
+function entriesOf(row: PriceBookRow): Entry[] {
+  return [{ key: row.materialId, row, uomId: row.uomId, currentVnd: row.currentVnd, target: row.target },
+    ...(row.units ?? []).map((unit) => ({ key: unitKey(row.materialId, unit.uomId), row, uomId: unit.uomId, currentVnd: unit.currentVnd, target: unit.target }))];
+}
 
 const money = (value: bigint) => formatVnd(vnd(value.toString()));
 
@@ -33,12 +47,19 @@ export function PriceBookEditor({ rows, operationId, today, canManage, showCost,
   const [result, setResult] = useState<PriceBookResult | null>(null);
   const [notice, setNotice] = useState("");
   const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState<Set<string>>(new Set());
 
-  const changes = useMemo(() => rows.flatMap((row) => {
-    const digits = next[row.materialId];
-    if (!digits || (row.currentVnd !== null && BigInt(digits) === BigInt(row.currentVnd))) return [];
-    return [{ row, price: BigInt(digits) }];
+  const changes = useMemo(() => rows.flatMap(entriesOf).flatMap((entry) => {
+    const digits = next[entry.key];
+    if (!digits || (entry.currentVnd !== null && BigInt(digits) === BigInt(entry.currentVnd))) return [];
+    return [{ entry, price: BigInt(digits) }];
   }), [rows, next]);
+  const withUnits = rows.filter((row) => row.units?.length);
+  const allOpen = withUnits.length > 0 && withUnits.every((row) => open.has(row.materialId));
+  function setDigits(key: string, value: string) {
+    setResult(null);
+    setNext((current) => { const copy = { ...current }; if (value && value !== "0") copy[key] = value; else delete copy[key]; return copy; });
+  }
   const allSelected = rows.length > 0 && rows.every((row) => selected.has(row.materialId));
 
   function applyAdjustment() {
@@ -47,20 +68,24 @@ export function PriceBookEditor({ rows, operationId, today, canManage, showCost,
     const updates: Record<string, string> = {};
     for (const row of rows) {
       if (!selected.has(row.materialId)) continue;
-      const result = row.currentVnd === null ? null : adjustPrice(BigInt(row.currentVnd), mode, amount, step);
-      if (result === null) { skipped += 1; continue; }
-      updates[row.materialId] = result.toString();
-      applied += 1;
+      for (const entry of entriesOf(row)) {
+        // Đơn vị khác chưa có giá riêng thì bỏ qua, không tính là lỗi.
+        if (entry.key !== row.materialId && entry.currentVnd === null) continue;
+        const result = entry.currentVnd === null ? null : adjustPrice(BigInt(entry.currentVnd), mode, amount, step);
+        if (result === null) { skipped += 1; continue; }
+        updates[entry.key] = result.toString();
+        applied += 1;
+      }
     }
     setNext((current) => ({ ...current, ...updates }));
     setResult(null);
-    setNotice(`Đã tính giá mới cho ${applied} dòng${skipped ? `; bỏ qua ${skipped} dòng chưa có giá hiện tại hoặc ra giá không hợp lệ` : ""}. Kiểm tra cột chênh lệch trước khi lưu.`);
+    setNotice(`Đã tính ${applied} giá mới${skipped ? `; bỏ qua ${skipped} dòng chưa có giá hiện tại hoặc ra giá không hợp lệ` : ""}. Kiểm tra cột chênh lệch trước khi lưu.`);
   }
 
   function save() {
     if (!changes.length || pending) return;
-    const items = changes.map(({ row, price }) => ({ materialId: row.materialId, uomId: row.uomId, priceVnd: price.toString(), ...(tierCode ? { tierCode } : {}),
-      ...(row.target ? { supersedesId: row.target.ruleId, expectedVersion: row.target.version } : {}) }));
+    const items = changes.map(({ entry, price }) => ({ materialId: entry.row.materialId, uomId: entry.uomId, priceVnd: price.toString(), ...(tierCode ? { tierCode } : {}),
+      ...(entry.target ? { supersedesId: entry.target.ruleId, expectedVersion: entry.target.version } : {}) }));
     startTransition(async () => {
       try {
         const saved = await savePriceBookAction({ operationId, effectiveDate, items });
@@ -83,6 +108,11 @@ export function PriceBookEditor({ rows, operationId, today, canManage, showCost,
     </section>}
 
     <section className="card list-main">
+      {withUnits.length > 0 && <div className="price-book-units-bar">
+        <span className="muted">Giá theo xe cn nhỏ, ô tô, tấn… lưu riêng từng đơn vị; khách đặt theo đơn vị nào thì tính giá đơn vị đó.</span>
+        <button type="button" className="button button-secondary button-compact" onClick={() => setOpen(allOpen ? new Set() : new Set(withUnits.map((row) => row.materialId)))}>
+          {allOpen ? "Ẩn giá theo xe" : "Mở giá theo xe cho tất cả"}</button>
+      </div>}
       <div className="table-wrap"><table className={`price-book-table${canManage ? " price-book-selectable" : ""}`}>
         <thead><tr>
           {canManage && <th><input type="checkbox" aria-label="Chọn tất cả" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(rows.map((row) => row.materialId)))} /></th>}
@@ -93,21 +123,53 @@ export function PriceBookEditor({ rows, operationId, today, canManage, showCost,
           const price = digits ? BigInt(digits) : null;
           const change = price !== null ? priceChange(row.currentVnd === null ? null : BigInt(row.currentVnd), price) : null;
           const changed = price !== null && (row.currentVnd === null || price !== BigInt(row.currentVnd));
-          return <tr key={row.materialId} className={changed ? "price-book-changed" : undefined}>
+          const unitCount = row.units?.length ?? 0;
+          const unitChanges = (row.units ?? []).filter((unit) => next[unitKey(row.materialId, unit.uomId)]).length;
+          const isOpen = open.has(row.materialId) || unitChanges > 0;
+          // Giá gợi ý cho đơn vị khác: quy đổi từ giá đơn vị gốc đang nhập (hoặc giá hiện tại), làm tròn 1.000 ₫.
+          const basePrice = price ?? (row.currentVnd ? BigInt(row.currentVnd) : null);
+          return <Fragment key={row.materialId}><tr className={changed ? "price-book-changed" : undefined}>
             {canManage && <td className="price-book-pick"><input type="checkbox" aria-label={`Chọn ${row.name}`} checked={selected.has(row.materialId)} onChange={() => setSelected((current) => { const copy = new Set(current); if (copy.has(row.materialId)) copy.delete(row.materialId); else copy.add(row.materialId); return copy; })} /></td>}
             <td className="mono price-book-code" data-label="Mã">{row.code}</td>
-            <td className="price-book-name" data-label="Tên vật tư"><strong>{row.name}</strong><small className="table-subline">{row.group}</small></td>
+            <td className="price-book-name" data-label="Tên vật tư"><strong>{row.name}</strong><small className="table-subline">{row.group}</small>
+              {unitCount > 0 && <button type="button" className="price-book-units-toggle" aria-expanded={isOpen} onClick={() => setOpen((current) => { const copy = new Set(current); if (copy.has(row.materialId)) copy.delete(row.materialId); else copy.add(row.materialId); return copy; })}>
+                {isOpen ? "▾" : "▸"} Giá theo {row.units!.slice(0, 2).map((unit) => unit.uom.toLowerCase()).join(", ")}{unitCount > 2 ? "…" : ""} ({unitCount})</button>}</td>
             <td data-label="ĐVT">{row.uom}</td>
             {showCost && <td className="numeric mono" data-label="Giá vốn">{row.costVnd ? formatVnd(vnd(row.costVnd)) : "—"}</td>}
             {tierCode && <td className="numeric mono" data-label="Giá chung">{row.generalVnd ? formatVnd(vnd(row.generalVnd)) : "—"}</td>}
             <td className="numeric mono" data-label="Giá hiện tại">{row.currentVnd ? formatVnd(vnd(row.currentVnd)) : <span className="muted">{tierCode ? "Theo giá chung" : "Chưa có"}</span>}
-              {row.otherUnits?.length ? <small className="table-subline">{row.otherUnits.join(" · ")}</small> : null}</td>
+              {!isOpen && row.otherUnits?.length ? <small className="table-subline">{row.otherUnits.join(" · ")}</small> : null}</td>
             {canManage && <>
               <td className="numeric" data-label="Giá mới"><MoneyInput aria-label={`Giá mới ${row.name}`} value={digits} placeholder={row.currentVnd ? new Intl.NumberFormat("vi-VN").format(BigInt(row.currentVnd)) : "Nhập giá"}
-                onValue={(value) => { setResult(null); setNext((current) => { const copy = { ...current }; if (value && value !== "0") copy[row.materialId] = value; else delete copy[row.materialId]; return copy; }); }} /></td>
+                onValue={(value) => setDigits(row.materialId, value)} /></td>
               <td className="numeric mono price-book-diff" data-label="Chênh lệch">{changed && change ? <span className={change.amount < 0n ? "price-down" : "price-up"}>{change.amount > 0n ? "+" : ""}{money(change.amount)}{change.percent !== null && <small className="table-subline">{change.amount > 0n ? "+" : ""}{change.percent}%</small>}</span> : null}</td>
             </>}
-          </tr>;
+          </tr>
+          {isOpen && row.units!.map((unit) => {
+            const key = unitKey(row.materialId, unit.uomId);
+            const unitDigits = next[key] ?? "";
+            const unitPrice = unitDigits ? BigInt(unitDigits) : null;
+            const unitChange = unitPrice !== null ? priceChange(unit.currentVnd === null ? null : BigInt(unit.currentVnd), unitPrice) : null;
+            const unitChanged = unitPrice !== null && (unit.currentVnd === null || unitPrice !== BigInt(unit.currentVnd));
+            const suggestion = basePrice ? splitPriceByUnits({ uomId: row.uomId, numerator: "1", denominator: "1" }, basePrice, [unit], 1000).get(unit.uomId) ?? null : null;
+            const ratio = formatQuantity(baseUnitsPerUnit(unit).toDecimalPlaces(6).toFixed());
+            return <tr key={key} className={`price-book-unit-row${unitChanged ? " price-book-changed" : ""}`}>
+              {canManage && <td className="price-book-pick" />}
+              <td className="price-book-code" />
+              <td className="price-book-name" data-label="Đơn vị"><span className="price-book-unit-name">↳ {unit.uom}</span><small className="table-subline">1 {unit.uom.toLowerCase()} = {ratio} {row.uom.toLowerCase()}</small></td>
+              <td className="price-book-uom" data-label="ĐVT">{unit.uom}</td>
+              {showCost && <td />}
+              {tierCode && <td className="numeric mono" data-label="Giá chung">{unit.generalVnd ? formatVnd(vnd(unit.generalVnd)) : "—"}</td>}
+              <td className="numeric mono" data-label="Giá hiện tại">{unit.currentVnd ? formatVnd(vnd(unit.currentVnd)) : <span className="muted">{tierCode ? "Theo giá chung" : "Chưa có"}</span>}</td>
+              {canManage && <>
+                <td className="numeric" data-label="Giá mới"><MoneyInput aria-label={`Giá mới ${row.name} theo ${unit.uom}`} value={unitDigits}
+                  placeholder={unit.currentVnd ? new Intl.NumberFormat("vi-VN").format(BigInt(unit.currentVnd)) : "Nhập giá"} onValue={(value) => setDigits(key, value)} />
+                  {suggestion !== null && !unitDigits && (unit.currentVnd === null || suggestion !== BigInt(unit.currentVnd)) && <button type="button" className="price-book-suggest" onClick={() => setDigits(key, suggestion.toString())}
+                    aria-label={`Điền ${money(suggestion)} cho ${row.name} theo ${unit.uom}`}>Theo giá {row.uom.toLowerCase()}: {money(suggestion)}</button>}</td>
+                <td className="numeric mono price-book-diff" data-label="Chênh lệch">{unitChanged && unitChange ? <span className={unitChange.amount < 0n ? "price-down" : "price-up"}>{unitChange.amount > 0n ? "+" : ""}{money(unitChange.amount)}{unitChange.percent !== null && <small className="table-subline">{unitChange.amount > 0n ? "+" : ""}{unitChange.percent}%</small>}</span> : null}</td>
+              </>}
+            </tr>;
+          })}</Fragment>;
         })}</tbody>
       </table>{!rows.length && <p className="empty-inline">Không có vật tư đang bán phù hợp.</p>}</div>
     </section>
