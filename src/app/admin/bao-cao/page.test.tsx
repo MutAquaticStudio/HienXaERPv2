@@ -79,3 +79,29 @@ it("không có quyền công nợ thì không hiện khách nợ", async () => {
   expect(screen.getByText("Chưa giao hàng nào tháng này.")).toBeInTheDocument();
   expect(mocks.rpc.mock.calls.some(([, args]) => (args as { report_key?: string }).report_key === "CUSTOMER_DEBT")).toBe(false);
 });
+
+it("tiền chi vào đâu: gộp nhãn, đổi nhãn có dấu, quá 7 loại gộp Các khoản khác", async () => {
+  mocks.access.mockResolvedValue({ branchId: "b1", permissions: new Set(["dashboard.read", "finance.expense.read"]) });
+  const items = [["Xăng dầu", 5_000_000], ["Hoa hong ban hang", 3_000_000], ["Chi phi khac", 1_000_000], ["Tiền điện", 900_000], ["Ăn uống", 800_000],
+    ["Sửa xe", 700_000], ["Thuê bãi", 600_000], ["Văn phòng phẩm", 500_000], ["Xăng dầu", 1_000_000]].map(([label, amount]) => ({ source_kind: "EXPENSE", label, amount_vnd: String(amount) }));
+  mocks.rpc.mockImplementation(async (name: string) => name === "finance_dashboard_detail" ? { data: { expense_breakdown: { quality: "READY", items } }, error: null } : { data: null, error: null });
+  const { default: Page } = await import("./page");
+  render(await Page({ searchParams: Promise.resolve({}) }));
+  const section = within(screen.getByRole("region", { name: "Tiền chi vào đâu" }));
+  const rows = section.getAllByRole("listitem");
+  expect(rows).toHaveLength(7);
+  expect(rows[0]).toHaveTextContent("Xăng dầu44%6 triệu");
+  expect(rows[1]).toHaveTextContent("Hoa hồng bán hàng");
+  expect(rows[6]).toHaveTextContent("Các khoản khác8%1,1 triệu");
+  expect(section.getByText(/Đã chi 13,5 triệu tháng này/)).toBeInTheDocument();
+  expect(section.getByRole("link", { name: "Xem từng khoản" })).toHaveAttribute("href", "/admin/expenses");
+});
+
+it("không có quyền chi phí thì không hỏi chi phí", async () => {
+  mocks.access.mockResolvedValue({ branchId: "b1", permissions: new Set(["dashboard.read", "orders.read"]) });
+  mocks.rpc.mockResolvedValue({ data: { rows: [] }, error: null });
+  const { default: Page } = await import("./page");
+  render(await Page({ searchParams: Promise.resolve({}) }));
+  expect(screen.queryByRole("heading", { name: "Tiền chi vào đâu" })).toBeNull();
+  expect(mocks.rpc.mock.calls.some(([name]) => name === "finance_dashboard_detail")).toBe(false);
+});

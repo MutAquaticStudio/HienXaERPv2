@@ -9,7 +9,7 @@ import { FINANCE_REPORTS } from "@/modules/reports/finance-table";
 import { availableReportKinds } from "@/modules/reports/server";
 import { changeText, SIMPLE_KINDS, simpleKind, simplePeriod } from "@/modules/reports/simple-period";
 import { formatQuantity } from "@/lib/core/quantity";
-import { everyDay, loadProfit, loadSales, loadTopCustomers, loadTopDebts, loadTopGoods } from "@/modules/reports/simple-report";
+import { everyDay, loadProfit, loadSales, loadTopCustomers, loadTopDebts, loadTopGoods, loadSpending } from "@/modules/reports/simple-report";
 
 const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
 const money = (value: bigint) => formatVnd(vnd(value.toString()));
@@ -31,8 +31,9 @@ export default async function SimpleReportPage({ searchParams }: { searchParams:
   const canSales = access.permissions.has("orders.read");
   const canProfit = access.permissions.has("finance.profit.read");
   const canDebt = access.permissions.has("finance.ar.read");
+  const canSpend = access.permissions.has("finance.expense.read");
   const supabase = await createServerSupabase();
-  const [sales, salesBefore, profit, profitBefore, goods, buyers, debts] = await Promise.all([
+  const [sales, salesBefore, profit, profitBefore, goods, buyers, debts, spending] = await Promise.all([
     canSales ? loadSales(supabase, access.branchId, period.from, period.to) : null,
     canSales ? loadSales(supabase, access.branchId, period.prevFrom, period.prevTo) : null,
     canProfit ? loadProfit(supabase, access.branchId, period.from, period.to) : null,
@@ -40,7 +41,9 @@ export default async function SimpleReportPage({ searchParams }: { searchParams:
     canSales ? loadTopGoods(supabase, access.branchId, period.from, period.to) : null,
     canSales ? loadTopCustomers(supabase, access.branchId, period.from, period.to) : null,
     canDebt ? loadTopDebts(supabase, access.branchId, today()) : null,
+    canSpend ? loadSpending(supabase, access.branchId, period.from, period.to) : null,
   ]);
+  const spendTop = spending?.items[0]?.amountVnd ?? 0n;
   const lai = profit ? profit.profitVnd ?? profit.grossVnd : null;
   const laiBefore = profitBefore ? profitBefore.profitVnd ?? profitBefore.grossVnd : null;
   const laiWord = profit && profit.profitVnd === null && profit.grossVnd !== null ? "Lãi gộp (chưa trừ chi phí)" : "Lãi";
@@ -68,7 +71,7 @@ export default async function SimpleReportPage({ searchParams }: { searchParams:
       </div>
       {profit?.expenseVnd !== null && profit?.expenseVnd !== undefined && <p className="muted report-note">Đã trừ chi phí vận hành {shortVnd(profit.expenseVnd)}.</p>}
     </section>}
-    {!sales && !profit && !debts && <p className="empty-inline debts-empty">Tài khoản này chưa được xem doanh thu và lãi. Nhờ quản lý cấp quyền.</p>}
+    {!sales && !profit && !debts && !spending && <p className="empty-inline debts-empty">Tài khoản này chưa được xem doanh thu và lãi. Nhờ quản lý cấp quyền.</p>}
 
     {goods && <section className="buying-section" aria-labelledby="report-goods">
       <h2 id="report-goods">Hàng bán chạy</h2>
@@ -100,6 +103,23 @@ export default async function SimpleReportPage({ searchParams }: { searchParams:
           <strong title={money(amount)}>{amount ? shortVnd(amount) : "—"}</strong>
         </li>;
       })}</ul>
+    </section>}
+
+    {spending && <section className="buying-section" aria-labelledby="report-spend">
+      <div className="section-head flush report-head"><h2 id="report-spend">Tiền chi vào đâu</h2><Link href="/admin/expenses">Xem từng khoản</Link></div>
+      {!spending.ready ? <p className="empty-inline debts-empty">Chưa xem được chi phí {period.word}.</p>
+        : spending.items.length ? <>
+          <p className="muted report-note">Đã chi {shortVnd(spending.totalVnd)} {period.word} (chi phí đã duyệt, thu nhập nhân sự vận hành, hoa hồng).</p>
+          <ul className="simple-stock-list">{spending.items.map((item) => {
+            const width = spendTop > 0n ? Number((item.amountVnd * 1000n) / spendTop) / 10 : 0;
+            const share = spending.totalVnd > 0n ? Number((item.amountVnd * 100n + spending.totalVnd / 2n) / spending.totalVnd) : 0;
+            return <li key={item.label} className="simple-stock-row report-spend-row">
+              <span className="report-rank-name"><strong>{item.label}</strong><small>{share}%</small></span>
+              <span className="report-bar" aria-hidden><i style={{ width: `${width}%` }} /></span>
+              <strong className="report-rank-amount" title={money(item.amountVnd)}>{shortVnd(item.amountVnd)}</strong>
+            </li>;
+          })}</ul></>
+        : <p className="empty-inline debts-empty">Chưa có khoản chi nào {period.word}.</p>}
     </section>}
 
     {debts && <section className="buying-section" aria-labelledby="report-debts">

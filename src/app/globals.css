@@ -3021,3 +3021,14 @@ p.quick-reorder { margin: 0 0 12px; }
 .report-rank-name small { color: var(--muted); font-size: var(--font-size-caption); }
 .report-rank-name small.late { color: var(--danger); }
 .report-rank-amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.report-spend-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name amount" "bar bar"; align-items: baseline; gap: 6px 12px; }
+.report-spend-row > .report-rank-name { grid-area: name; }
+.report-spend-row > .report-rank-amount { grid-area: amount; }
+.report-spend-row > .report-bar { grid-area: bar; height: 8px; }
+.report-spend-row .report-rank-name { display: block; }
+.report-spend-row .report-rank-name small { margin-left: 6px; }
+.report-head.section-head.flush { padding-bottom: 0; }
+.report-head + .report-note { margin-top: 0; }
+.report-head a { color: var(--primary); font-weight: 600; text-decoration: none; }
+.report-head { align-items: baseline; }
+.report-head h2 { margin: 6px 0 0; font-size: var(--font-size-section); }

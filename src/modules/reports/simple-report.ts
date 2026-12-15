@@ -75,3 +75,29 @@ export async function loadTopDebts(db: Rpc, branchId: string, today: string, lim
   }).filter((row) => row.totalVnd > 0n);
   return { rows: rows.slice(0, limit), totalVnd: rows.reduce((sum, row) => sum + row.totalVnd, 0n), customers: rows.length };
 }
+
+const FIXED_SPEND_LABELS: Record<string, string> = { "Chi phi khac": "Chi phí khác", "Hoa hong ban hang": "Hoa hồng bán hàng", "Chi phi nhan su van hanh": "Chi phí nhân sự vận hành" };
+export type SpendItem = { label: string; amountVnd: bigint };
+/**
+ * Tiền chi vào đâu trong kỳ: chi phí đã duyệt theo loại chi + thu nhập nhân sự vận hành / hoa hồng đã duyệt
+ * (cùng nguồn báo cáo "Chi phí vận hành"). Quá 7 loại thì gộp phần còn lại vào "Các khoản khác".
+ */
+export async function loadSpending(db: Rpc, branchId: string, from: string, to: string, limit = 7): Promise<{ ready: boolean; totalVnd: bigint; items: SpendItem[] }> {
+  const { data, error } = await db.rpc("finance_dashboard_detail", { target_branch_id: branchId, from_inclusive: dayStart(from).toISOString(),
+    to_exclusive: nextDay(to).toISOString(), knowledge_cutoff: new Date().toISOString(), target_customer_id: null, target_site_id: null,
+    target_sales_employee_id: null, target_activity_kind: null });
+  if (error) throw new Error("Không tải được chi phí.");
+  const breakdown = (data as { expense_breakdown?: { quality?: string; items?: { label: string; amount_vnd: string | number }[] } } | null)?.expense_breakdown;
+  if (breakdown?.quality !== "READY") return { ready: false, totalVnd: 0n, items: [] };
+  const byLabel = new Map<string, bigint>();
+  for (const item of breakdown.items ?? []) {
+    const label = FIXED_SPEND_LABELS[item.label] ?? item.label;
+    byLabel.set(label, (byLabel.get(label) ?? 0n) + (big(item.amount_vnd) ?? 0n));
+  }
+  const all = [...byLabel].map(([label, amountVnd]) => ({ label, amountVnd })).filter((item) => item.amountVnd > 0n)
+    .sort((a, b) => a.amountVnd === b.amountVnd ? a.label.localeCompare(b.label, "vi") : a.amountVnd > b.amountVnd ? -1 : 1);
+  const totalVnd = all.reduce((sum, item) => sum + item.amountVnd, 0n);
+  if (all.length <= limit) return { ready: true, totalVnd, items: all };
+  const rest = all.slice(limit - 1).reduce((sum, item) => sum + item.amountVnd, 0n);
+  return { ready: true, totalVnd, items: [...all.slice(0, limit - 1), { label: "Các khoản khác", amountVnd: rest }] };
+}
