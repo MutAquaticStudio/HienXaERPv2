@@ -2993,3 +2993,9 @@ p.quick-reorder { margin: 0 0 12px; }
 .month-day { position: relative; }
 .month-day:has(> .att-more) .month-day-head { padding-right: 84px; }
 .month-day > .att-more > summary { position: absolute; top: 2px; right: 8px; min-height: 44px; padding: 0 6px; }
+
+/* Nhân công gọn phần 3: giao việc. */
+.assign-where { margin: 0; overflow-wrap: anywhere; }
+.assign-picks { display: grid; gap: 8px; }
+.assign-picks .button { width: 100%; min-height: 48px; justify-content: center; }
+.assign-person .simple-stock-name small { display: block; color: var(--muted); overflow-wrap: anywhere; }
