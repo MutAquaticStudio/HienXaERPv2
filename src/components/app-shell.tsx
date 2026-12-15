@@ -59,6 +59,7 @@ const navigation: Record<Surface, readonly NavigationItem[]> = {
     { href: "/admin/expenses", label: "Chi phí", icon: FileText, permission: "finance.expense.read", group: "finance" },
     ...(PAYMENT_NOTICES_ENABLED ? [{ href: "/admin/payment-notices", label: "Báo chuyển khoản", icon: WalletCards, permission: "finance.payment_notice.review", group: "finance" }] : []),
     { href: "/admin/invoices", label: E_INVOICES_ENABLED ? "Hóa đơn" : "Hóa đơn điện tử (tạm ngừng)", icon: FileText, permissionsAny: ["finance.ar.read", "finance.ap.read"], group: "finance" },
+    { href: "/admin/nhan-cong", label: "Hôm nay ai làm", icon: Clock3, permission: "attendance.read", group: "workforce" },
     { href: "/admin/workforce", label: "Nhân sự & công việc", icon: UsersRound, permission: "workforce.read", group: "workforce" },
     { href: "/admin/attendance", label: "Chấm công", icon: Clock3, permission: "attendance.read", group: "workforce" },
     { href: "/admin/payroll", label: "Bảng lương", icon: WalletCards, permission: "compensation.read", group: "workforce" },

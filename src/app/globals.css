@@ -2941,3 +2941,31 @@ p.quick-reorder { margin: 0 0 12px; }
 .bank-waiting-skip { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
 .bank-waiting-skip:hover { color: var(--danger); }
 .bank-waiting-skip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Nhân công gọn (15/12): hôm nay ai làm, ai nghỉ. */
+.today-team-totals { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.today-team-totals strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.today-team-totals .working strong { color: var(--success); }
+.today-team-totals .waiting strong { color: var(--warning); }
+.today-team-list { display: grid; gap: 10px; padding: 0; list-style: none; }
+.today-person { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--border); border-left-width: 4px; border-radius: var(--radius); background: var(--surface); }
+.today-person.working, .today-person.open { border-left-color: var(--success); }
+.today-person.waiting { border-left-color: var(--warning); }
+.today-person.leave, .today-person.off { border-left-color: var(--border); }
+.today-person-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.today-person-head strong { font-size: 1.05rem; }
+.today-badge { flex: none; padding: 2px 10px; border-radius: 999px; font-size: var(--font-size-caption); font-weight: 600; background: var(--surface-muted, var(--bg)); color: var(--muted); }
+.today-badge.working, .today-badge.open { background: var(--success-soft); color: var(--success); }
+.today-badge.waiting { background: var(--warning-soft); color: var(--warning); }
+.today-line { display: grid; gap: 6px; }
+.today-line > p { margin: 0; }
+.today-work { margin: 0; color: var(--muted); font-size: var(--font-size-caption); }
+.today-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.today-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; }
+.today-quick input, .today-quick select { min-height: 44px; padding: 6px 10px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.today-quick .button { min-height: 44px; }
+.today-quick .form-message { flex-basis: 100%; margin: 0; }
+.today-more summary { min-height: 44px; display: flex; align-items: center; color: var(--primary); font-weight: 600; cursor: pointer; }
+.today-leave { padding-top: 4px; }
+.today-team-links .button { min-height: 44px; }
+@media (max-width: 420px) { .today-team-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
