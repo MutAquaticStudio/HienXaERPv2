@@ -64,7 +64,7 @@ const navigation: Record<Surface, readonly NavigationItem[]> = {
     { href: "/admin/nhan-cong/cham-cong", label: "Chấm công", icon: Clock3, permission: "attendance.read", activePrefixes: ["/admin/attendance"], group: "workforce" },
     { href: "/admin/payroll", label: "Bảng lương", icon: WalletCards, permission: "compensation.read", group: "workforce" },
     { href: "/admin/access", label: "Nhân viên & quyền", icon: ShieldCheck, permission: "roles.manage", group: "administration" },
-    { href: "/admin/reports", label: "Báo cáo", icon: BarChart3, permission: "dashboard.read" },
+    { href: "/admin/bao-cao", label: "Báo cáo", icon: BarChart3, permission: "dashboard.read", activePrefixes: ["/admin/reports"] },
     { href: "/admin/audit", label: "Nhật ký", icon: ScrollText, permission: "roles.manage", group: "administration" },
     { href: "/admin/messages", label: "Tin nhắn", icon: MessageSquare },
     // D89: the update composer lives in Cài đặt (Owner: "Soạn thông báo cập nhật nên ở cài đặt").
