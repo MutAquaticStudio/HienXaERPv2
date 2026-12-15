@@ -55,7 +55,7 @@ export default async function CashDayPage({ searchParams }: { searchParams: Prom
       {can.expense && <Link className="button button-secondary" href="/admin/so-quy/ghi-chi"><BanknoteArrowUp aria-hidden size={20} />Ghi chi</Link>}
     </div>}
 
-    {waiting > 0 && <Link className="cash-day-waiting" href="/admin/cashbook#bank">
+    {waiting > 0 && <Link className="cash-day-waiting" href="/admin/so-quy/chuyen-khoan">
       <strong>{waiting} khoản chuyển khoản chờ xử lý</strong><span>Tiền đã vào ngân hàng nhưng chưa biết của khách nào — bấm để xử lý</span></Link>}
 
     <nav className="debts-chips" aria-label="Chọn ngày">

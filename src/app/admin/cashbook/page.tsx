@@ -19,6 +19,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { CsvDownloadButton } from "@/components/ui/csv-download-button";
 import { toCsv } from "@/lib/core/csv";
 import { CashConfirmButton } from "@/modules/finance/staff-payment-request";
+import { BANK_REASON } from "@/modules/finance/bank-waiting";
 
 type Payment = { id: string; payment_number: string; direction: string; counterparty_name: string; account_code: string; amount_vnd: string; allocated_amount_vnd: string; advance_amount_vnd: string; unallocated_amount_vnd: string; effective_at: string; posting_state: string; reconciliation_state: string; reconciliation_difference_vnd: string; reversal_of_payment_id: string | null };
 type Period = { opening_vnd: string; receipts_vnd: string; disbursements_vnd: string; closing_vnd: string; payment_count: number };
@@ -26,18 +27,6 @@ type Query = { notice?: string; error?: string; page?: string; from?: string; to
 type CashWaiting = { id: string; code: string; amount_vnd: string; received_amount_vnd: string; created_at: string; customer_id: string; customer: { code: string; display_name: string } | null };
 type BankLine = { id: string; amount_vnd: string; content: string | null; gateway: string | null; reference_code: string | null; transaction_at: string; reason: string; customer_id: string | null;
   payment_request: { code: string } | null };
-
-/** D42: why a bank movement from SePay waits for the accountant. */
-const BANK_REASON: Record<string, string> = {
-  no_match: "Nội dung không có mã đơn hoặc mã khách",
-  customer_mismatch: "Mã đơn / mã yêu cầu và mã khách không khớp nhau",
-  request_already_paid: "Khách chuyển lại cho yêu cầu thanh toán đã trả đủ — gọi khách xác nhận trước khi ghi",
-  ambiguous_customer: "Mã khách trùng nhiều khách hàng",
-  customer_inactive: "Khách hàng đã ngừng",
-  post_failed: "Người bật tự ghi sổ không còn quyền — bật lại ở tài khoản ngân hàng",
-  // D96 (F1): the receipt made from it was reversed; choose the right customer and "Ghi thu" again.
-  reversed: "Phiếu thu đã ghi cho giao dịch này bị đảo — chọn đúng khách rồi ghi thu lại",
-};
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f-]{36}$/i;

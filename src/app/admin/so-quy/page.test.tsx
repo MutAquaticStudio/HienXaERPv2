@@ -54,7 +54,7 @@ it("opens on today's thu and chi, what each fund has left, then each entry", asy
   expect(names[0]).toContain("Văn An");
   expect(names[0]).toContain("−8.989.400 ₫");
   expect(names[1]).toContain("Anh Hòa 125");
-  expect(screen.getByRole("link", { name: /2 khoản chuyển khoản chờ xử lý/ })).toHaveAttribute("href", "/admin/cashbook#bank");
+  expect(screen.getByRole("link", { name: /2 khoản chuyển khoản chờ xử lý/ })).toHaveAttribute("href", "/admin/so-quy/chuyen-khoan");
   expect(screen.getByRole("link", { name: /Thu tiền/ })).toHaveAttribute("href", "/admin/debts/thu-tien");
 });
 
