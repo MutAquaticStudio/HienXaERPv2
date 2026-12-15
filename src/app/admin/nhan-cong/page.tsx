@@ -62,7 +62,7 @@ export default async function TodayWorkforcePage() {
 
     {!shifts.length && <p className="muted">Chưa có ca làm việc, nên chưa biết ai có lịch hôm nay. Tạo ca và xếp lịch ở <Link href="/admin/attendance?tab=shifts">Chấm công</Link>.</p>}
     <nav className="simple-stock-actions today-team-links" aria-label="Nhân công">
-      <Link className="button button-secondary" href="/admin/attendance">Bảng chấm công tháng</Link>
+      <Link className="button button-secondary" href="/admin/nhan-cong/cham-cong">Chấm công tháng</Link>
       <Link className="button button-secondary" href="/admin/attendance?tab=schedule">Xếp lịch tuần</Link>
     </nav>
   </div>;

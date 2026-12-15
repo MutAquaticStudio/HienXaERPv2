@@ -26,7 +26,7 @@ export function TodayLineActions({ employeeId, name, day, line, now, shifts }: {
       <label className="sr-only" htmlFor={`in-${key}`}>Giờ vào của {name}</label>
       <input id={`in-${key}`} type="time" name="clockIn" defaultValue={now} required />
     </CommandForm>
-    <details className="today-more"><summary>Ghi nghỉ</summary>
+    <details className="att-more"><summary>Ghi nghỉ</summary>
       <CommandForm action={saveAttendanceAction} submit="Lưu nghỉ" className="today-quick today-leave">
         {hidden}
         <label className="sr-only" htmlFor={`leave-${key}`}>Loại nghỉ của {name}</label>
@@ -44,7 +44,7 @@ export function TodayLineActions({ employeeId, name, day, line, now, shifts }: {
       <input id={`out-${key}`} type="time" name="clockOut" defaultValue={now} required />
     </CommandForm>
   </div>;
-  return <details className="today-more today-edit"><summary>Sửa</summary>
+  return <details className="att-more today-edit"><summary>Sửa</summary>
     <AttendanceCellForm shifts={shifts} draft={{ employeeId, day, shiftId: line.shiftId, status: line.status, clockIn: line.clockIn, clockOut: line.clockOut, note: line.note }} />
   </details>;
 }
