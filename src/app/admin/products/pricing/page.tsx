@@ -48,30 +48,41 @@ export default async function PriceBookPage({ searchParams }: { searchParams: Pr
   const materials = (materialResult.data ?? []) as MaterialRow[];
   const ids = materials.map((row) => row.id);
   const none = Promise.resolve({ data: [] as never[], error: null });
-  const [ruleResult, stockResult, customerResult] = await Promise.all([
+  const [ruleResult, stockResult, customerResult, conversionResult] = await Promise.all([
     ids.length ? supabase.from("pricing_rule_read").select("id, material_id, scope_type, customer_tier_code, price_uom_id, unit_price_vnd::text, version, active, effective_from, effective_to").eq("branch_id", access.branchId).in("scope_type", book ? ["DEFAULT", "CUSTOMER_TIER"] : ["DEFAULT"]).eq("active", true).in("material_id", ids).limit(5000) : none,
     showCost && ids.length ? supabase.from("warehouse_inventory_read").select("material_id, warehouse_id, on_hand_base_quantity::text, available_base_quantity::text, inventory_value_vnd::text").eq("branch_id", access.branchId).in("material_id", ids).limit(5000) : none,
     book && canManage ? supabase.from("customers").select("id, code, display_name, tier_code").eq("branch_id", access.branchId).eq("active", true).order("display_name").limit(2000) : none,
+    // Các đơn vị bán khác của vật tư (xe cn nhỏ, ô tô, tấn…): cùng danh sách đơn vị mà đơn bán và app khách dùng.
+    ids.length ? supabase.from("material_uom_conversions").select("material_id, from_uom_id, to_uom_id, numerator::text, denominator::text").in("material_id", ids).eq("active", true).eq("settlement_allowed", true).limit(5000) : none,
   ]);
   const groupNames = new Map(priceGroups.map((item) => [item.code, item.name]));
   const bookCustomers: BookCustomer[] = ((customerResult.data ?? []) as { id: string; code: string; display_name: string; tier_code: string | null }[])
     .map((row) => ({ id: row.id, code: row.code, name: row.display_name, tierCode: row.tier_code, tierName: row.tier_code ? groupNames.get(row.tier_code) ?? row.tier_code : null }));
-  if (ruleResult.error || stockResult.error) throw new Error("Không thể tải giá hiện tại.");
+  if (ruleResult.error || stockResult.error || conversionResult.error) throw new Error("Không thể tải giá hiện tại.");
   const allRules = (ruleResult.data ?? []) as unknown as BookRule[];
   const generalRules = allRules.filter((rule) => rule.scope_type === "DEFAULT");
   const rules = book ? allRules.filter((rule) => rule.scope_type === "CUSTOMER_TIER" && rule.customer_tier_code === book.code) : generalRules;
   const positions = (stockResult.data ?? []) as unknown as ListPosition[];
   const groups = new Map((groupResult.data ?? []).map((row) => [row.id, row.name]));
   const units = new Map((unitResult.data ?? []).map((row) => [row.id, row.symbol]));
+  const conversions = (conversionResult.data ?? []) as unknown as { material_id: string; from_uom_id: string; to_uom_id: string; numerator: string; denominator: string }[];
   const rows: PriceBookRow[] = materials.map((material) => {
     const target = latestBookRule(rules, material.id, material.base_uom_id);
+    const unitRows = [...new Map(conversions.filter((row) => row.material_id === material.id && row.to_uom_id === material.base_uom_id && row.from_uom_id !== material.base_uom_id)
+      .map((row) => [row.from_uom_id, row])).values()].map((row) => {
+        const unitTarget = latestBookRule(rules, material.id, row.from_uom_id);
+        return { uomId: row.from_uom_id, uom: units.get(row.from_uom_id) ?? "Đơn vị", numerator: row.numerator, denominator: row.denominator,
+          currentVnd: currentBookPrice(rules, material.id, row.from_uom_id, now),
+          generalVnd: book ? currentBookPrice(generalRules, material.id, row.from_uom_id, now) : undefined,
+          target: unitTarget?.id ? { ruleId: unitTarget.id, version: unitTarget.version } : null };
+      }).sort((a, b) => Number(a.numerator) / Number(a.denominator) - Number(b.numerator) / Number(b.denominator));
     const otherUnits = [...new Set(rules.filter((rule) => rule.material_id === material.id && rule.price_uom_id !== material.base_uom_id).map((rule) => rule.price_uom_id))]
       .flatMap((uomId) => { const price = currentBookPrice(rules, material.id, uomId, now); return price ? [`${units.get(uomId) ?? "Đơn vị"} ${new Intl.NumberFormat("vi-VN").format(BigInt(price))} ₫`] : []; });
     return {
       materialId: material.id, code: material.code, name: material.name, group: groups.get(material.group_id) ?? "Chưa phân nhóm",
       uomId: material.base_uom_id, uom: units.get(material.base_uom_id) ?? "Đơn vị",
       currentVnd: currentBookPrice(rules, material.id, material.base_uom_id, now),
-      generalVnd: book ? currentBookPrice(generalRules, material.id, material.base_uom_id, now) : undefined, otherUnits,
+      generalVnd: book ? currentBookPrice(generalRules, material.id, material.base_uom_id, now) : undefined, otherUnits, units: unitRows,
       costVnd: showCost ? stockSummary(positions, material.id)?.averageCostVnd ?? null : null,
       target: target?.id ? { ruleId: target.id, version: target.version } : null,
     };

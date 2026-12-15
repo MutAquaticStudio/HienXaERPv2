@@ -1348,6 +1348,11 @@ td.cell-wrap { min-width: 11rem; max-width: 26rem; white-space: normal; }
   .price-book-selectable tbody tr { padding-left: 2.75rem; }
   .price-book-table td.price-book-pick { position: absolute; left: 1rem; top: 0.95rem; }
   .price-book-table td input[inputmode] { width: 100%; text-align: left; }
+  .price-book-table tbody tr.price-book-unit-row { margin-left: 1.25rem; padding-left: 1rem; border-top-style: dashed; background: var(--surface-sunken); }
+  .price-book-table tr.price-book-unit-row td { background: transparent; }
+  .price-book-table tr.price-book-unit-row td[data-label="Giá mới"] { grid-column: 1 / -1; }
+  .price-book-table tr.price-book-unit-row td.price-book-pick, .price-book-table tr.price-book-unit-row td.price-book-code, .price-book-table tr.price-book-unit-row td.price-book-uom { display: none; }
+  .price-book-table .price-book-suggest { margin-left: 0; white-space: normal; text-align: left; }
 }
 
 /* FB2 Đợt 5 — Tồn kho (one row per material, stock card in the row) and the count sheet. */
@@ -3085,3 +3090,8 @@ p.quick-reorder { margin: 0 0 12px; }
 .price-book-assign { display: grid; gap: 6px; max-width: 560px; }
 .price-book-assign label { font-size: var(--font-size-label); font-weight: 700; }
 .price-book-assign input { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius); background: var(--surface); font: inherit; }
+.price-book-units-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: var(--font-size-caption); }
+.price-book-units-toggle { display: inline-flex; margin-top: 4px; padding: 4px 0; border: 0; background: none; color: var(--primary); font: inherit; font-size: var(--font-size-caption); font-weight: 600; cursor: pointer; text-align: left; }
+.price-book-unit-row td { background: var(--surface-sunken); border-top-style: dashed; }
+.price-book-unit-name { font-weight: 600; }
+.price-book-suggest { display: block; margin: 4px 0 0 auto; padding: 2px 0; border: 0; background: none; color: var(--primary); font: inherit; font-size: var(--font-size-caption); cursor: pointer; text-decoration: underline; white-space: nowrap; }
