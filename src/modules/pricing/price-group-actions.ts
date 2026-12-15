@@ -40,3 +40,41 @@ export async function savePriceGroupAction(input: unknown): Promise<PriceGroupRe
   for (const path of ["/admin/settings/pricing", "/admin/customers", "/admin/customers/manage", "/admin/products/pricing"]) revalidatePath(path);
   return { success: true, message: `Đã lưu nhóm giá ${parsed.data.name}.` };
 }
+
+const assignSchema = z.object({
+  operationId: z.guid(),
+  customerId: z.guid(),
+  /** Nhóm mới; null = bỏ khách ra khỏi nhóm (về giá chung). */
+  code: z.string().trim().regex(/^[A-Z0-9_-]{2,40}$/).nullable(),
+  /** Nhóm khách đang ở lúc người dùng nhìn thấy, để không ghi đè thay đổi của người khác. */
+  expectedCode: z.string().trim().max(40).nullable(),
+});
+
+/**
+ * Gán / bỏ một khách vào nhóm giá ngay trên trang Giá bán (Owner 15/12): khách trong nhóm được tính và thấy giá của
+ * nhóm khi đặt trên app khách. Dùng lại save_customer_site_profile (cần customers.manage + pricing.manage); gửi kèm
+ * `active` không đổi vì lệnh lưu khách cần ít nhất một trường cơ bản.
+ */
+export async function assignPriceGroupCustomerAction(input: unknown): Promise<PriceGroupResult> {
+  const parsed = assignSchema.safeParse(input);
+  if (!parsed.success) return { success: false, message: "Chọn khách cần gán." };
+  const access = await requireInternalPermission("pricing.manage");
+  if (!access.permissions.has("customers.manage")) return { success: false, message: "Bạn cần quyền sửa khách hàng để gán khách vào bảng giá." };
+  const supabase = await createServerSupabase();
+  const { customerId, code, expectedCode, operationId } = parsed.data;
+  try {
+    const { error } = await supabase.rpc("save_customer_site_profile", {
+      kind: "customers", target_id: customerId, target_branch_id: access.branchId,
+      values_json: { active: true, tier_code: code ?? "" }, expected_json: { active: true, tier_code: expectedCode },
+      change_reason: code ? "Gán khách vào bảng giá" : "Bỏ khách khỏi bảng giá", operation_id: operationId,
+    });
+    if (error) return { success: false, message: error.code === "42501" ? "Bạn không có quyền đổi bảng giá của khách ở chi nhánh này."
+      : error.message.includes("stale_record_reload") || error.code === "PT409" ? "Khách này vừa được sửa ở nơi khác. Tải lại trang rồi gán lại."
+      : error.message.includes("operation_payload_conflict") ? "Lần lưu trước chưa rõ kết quả và nội dung đã đổi. Tải lại trang rồi thử lại."
+      : "Không gán được khách. Khách có thể đã ngừng dùng." };
+  } catch {
+    return { success: false, outcomeUnknown: true, message: "Chưa rõ đã lưu được chưa. Bấm lại đúng thao tác này để kiểm tra; hệ thống không lưu trùng." };
+  }
+  for (const path of ["/admin/products/pricing", "/admin/customers", "/admin/settings/pricing", `/admin/customers/${customerId}`]) revalidatePath(path);
+  return { success: true, message: code ? "Đã gán khách vào bảng giá." : "Đã bỏ khách khỏi bảng giá." };
+}

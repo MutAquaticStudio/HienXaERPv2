@@ -3076,3 +3076,12 @@ p.quick-reorder { margin: 0 0 12px; }
 .report-mini strong { font-variant-numeric: tabular-nums; }
 .report-mini strong.late { color: var(--danger); }
 @media (max-width: 420px) { .ring-figure { flex-basis: 108px; width: 108px; height: 108px; } .ring-center strong { font-size: 0.92rem; } .ring-chart { gap: 12px; } .report-columns { gap: 2px; } }
+.price-book-customers { display: grid; gap: 10px; }
+.price-book-customers h2 { margin: 0; font-size: var(--font-size-section); }
+.price-book-customers .quality-callout, .price-book-customers-note { margin: 0; }
+.price-book-members, .price-book-matches { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.price-book-members li, .price-book-matches li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-sunken); }
+.price-book-members li > span, .price-book-matches li > span { min-width: 0; overflow-wrap: anywhere; }
+.price-book-assign { display: grid; gap: 6px; max-width: 560px; }
+.price-book-assign label { font-size: var(--font-size-label); font-weight: 700; }
+.price-book-assign input { min-height: 44px; padding: 8px 12px; border: 1px solid var(--border-strong, var(--border)); border-radius: var(--radius); background: var(--surface); font: inherit; }
