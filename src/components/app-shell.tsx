@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Boxes, ChevronDown, ClipboardCheck, Clock3, Sparkles, Factory, FileText, House, LayoutDashboard, LogOut, Menu, MessageSquare, PackageSearch, Plus, Route, ScrollText, Settings2, ShieldCheck, ShoppingCart, Truck, UserRound, UsersRound, WalletCards, Warehouse, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, ChevronDown, ClipboardCheck, Clock3, Sparkles, Factory, FileText, House, LayoutDashboard, LogOut, Menu, MessageSquare, PackageSearch, Plus, Route, ScrollText, Settings2, ShieldCheck, ShoppingBag, ShoppingCart, Truck, UserRound, UsersRound, WalletCards, Warehouse, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -39,6 +39,8 @@ const navigation: Record<Surface, readonly NavigationItem[]> = {
     ...(QUOTATIONS_ENABLED ? [{ href: "/admin/quotations", label: "Báo giá", icon: FileText, permission: "quotation.read", group: "sales" }] : []),
     { href: "/admin/customers", label: "Khách hàng", icon: UsersRound, permission: "customers.read", managementPermission: "customers.manage", managementHref: "/admin/customers/manage", group: "sales" },
     { href: "/admin/service-jobs", label: "Dịch vụ", icon: Truck, permission: "service.read", group: "sales" },
+    // Mua hàng gọn (15/12/2026): nợ NCC, đơn khách thiếu hàng, hàng sắp hết, hàng chờ về.
+    { href: "/admin/mua-hang", label: "Mua hàng", icon: ShoppingBag, permission: "purchasing.read", group: "purchasing" },
     { href: "/admin/purchase-orders", label: "Đơn mua", icon: PackageSearch, permission: "purchasing.read", group: "purchasing" },
     // D43: the supplier list belongs with purchasing; finance roles read supplier names on Công nợ / Sổ quỹ without the menu.
     { href: "/admin/suppliers", label: "Nhà cung cấp", icon: Factory, permission: "purchasing.read", group: "purchasing" },
