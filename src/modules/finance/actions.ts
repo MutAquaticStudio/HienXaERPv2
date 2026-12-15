@@ -109,31 +109,40 @@ export async function setBankFeedAction(formData: FormData) {
   redirect(`${back}&notice=bank-feed-saved`);
 }
 
+/** Where a bank-movement command returns: the compact "Chuyển khoản chờ xử lý" screen when sent from it, else the full cashbook. Ends with "?" or "&". */
+function bankBack(formData: FormData) {
+  return formData.get("back") === "so-quy" ? "/admin/so-quy/chuyen-khoan?" : "/admin/cashbook?view=bank&";
+}
+
 /** D42: post a bank movement that waits in "Giao dịch chờ xử lý" to the customer the accountant chose (oldest debts first). */
 export async function resolveBankTransactionAction(formData: FormData) {
   const parsed = z.object({ transactionId: z.guid(), customerId: z.guid(), operationId: z.guid() }).safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect("/admin/cashbook?view=bank&error=" + encodeURIComponent("Chọn khách hàng cho khoản tiền về."));
+  const back = bankBack(formData);
+  if (!parsed.success) redirect(`${back}error=` + encodeURIComponent("Chọn khách hàng cho khoản tiền về."));
   await requireInternalPermission("finance.payment.post");
-  const { error } = await (await createServerSupabase()).rpc("resolve_bank_transaction", {
+  const { data, error } = await (await createServerSupabase()).rpc("resolve_bank_transaction", {
     target_transaction_id: parsed.data.transactionId, target_customer_id: parsed.data.customerId, target_sales_order_id: null, operation_id: parsed.data.operationId,
   });
-  if (error) redirect(`/admin/cashbook?view=bank&error=${encodeURIComponent(error.message.includes("bank_transaction_not_waiting")
+  if (error) redirect(`${back}error=${encodeURIComponent(error.message.includes("bank_transaction_not_waiting")
     ? "Khoản tiền này đã được xử lý." : error.message.includes("bank_receipt_party_invalid") ? "Khách hàng không thuộc chi nhánh của tài khoản hoặc đã ngừng." : message(error.message))}`);
   revalidatePath("/admin/cashbook");
-  redirect("/admin/cashbook?view=bank&notice=bank-transaction-posted");
+  revalidatePath("/admin/so-quy");
+  redirect(`${back}notice=bank-transaction-posted${typeof data === "string" ? `&payment=${data}` : ""}`);
 }
 
 /** D42: leave a waiting bank movement out of the books (not a customer payment). */
 export async function dismissBankTransactionAction(formData: FormData) {
   const parsed = z.object({ transactionId: z.guid(), operationId: z.guid() }).safeParse(Object.fromEntries(formData));
-  if (!parsed.success) redirect("/admin/cashbook?view=bank");
+  const back = bankBack(formData);
+  if (!parsed.success) redirect(back.slice(0, -1));
   await requireInternalPermission("finance.payment.post");
   const { error } = await (await createServerSupabase()).rpc("dismiss_bank_transaction", {
     target_transaction_id: parsed.data.transactionId, operation_id: parsed.data.operationId,
   });
-  if (error) redirect(`/admin/cashbook?view=bank&error=${encodeURIComponent(error.message.includes("bank_transaction_not_waiting") ? "Khoản tiền này đã được xử lý." : message(error.message))}`);
+  if (error) redirect(`${back}error=${encodeURIComponent(error.message.includes("bank_transaction_not_waiting") ? "Khoản tiền này đã được xử lý." : message(error.message))}`);
   revalidatePath("/admin/cashbook");
-  redirect("/admin/cashbook?view=bank&notice=bank-transaction-dismissed");
+  revalidatePath("/admin/so-quy");
+  redirect(`${back}notice=bank-transaction-dismissed`);
 }
 
 export async function submitPaymentWithOutcomeAction(formData: FormData): Promise<CommandOutcome> {

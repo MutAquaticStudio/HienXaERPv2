@@ -2902,3 +2902,42 @@ p.quick-reorder { margin: 0 0 12px; }
 .quick-reorder-chips .chip-button small { color: var(--muted); font-weight: 400; }
 .quick-reorder-chips .chip-button:hover { border-color: var(--primary); }
 .quick-reorder-chips .chip-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Sổ quỹ gọn (15/12): hôm nay thu chi gì, quỹ còn bao nhiêu. */
+.cash-day-actions .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.cash-day-waiting { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--warning); border-radius: var(--radius); background: var(--warning-soft); color: var(--text); text-decoration: none; }
+.cash-day-waiting span { color: var(--muted); font-size: var(--font-size-caption); }
+.cash-day-pick { display: inline-flex; gap: 8px; align-items: center; }
+.cash-day-pick input { min-height: 44px; padding: 6px 10px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.cash-day-pick .button { min-height: 44px; }
+.cash-day-totals .in strong { color: var(--success); }
+.cash-day-totals .out strong { color: var(--danger); }
+.cash-day-fund { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cash-day-fund.total { background: var(--surface-muted, transparent); font-weight: 700; }
+.cash-day-row > a { display: flex; align-items: center; gap: 10px; }
+.cash-day-row .simple-stock-name { flex: 1; }
+.cash-day-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; }
+.cash-day-row.in .cash-day-icon { background: var(--success-soft); color: var(--success); }
+.cash-day-row.out .cash-day-icon { background: var(--danger-soft); color: var(--danger); }
+.cash-day-row.in .simple-stock-qty strong { color: var(--success); }
+.cash-day-row.undone { opacity: 0.6; }
+.cash-day-row.undone .simple-stock-qty strong { text-decoration: line-through; }
+.cash-day-more { text-align: center; }
+
+/* Sổ quỹ gọn phần 3: chuyển khoản chờ xử lý, mỗi khoản một thẻ. */
+.bank-waiting-sum { margin: 0; }
+.bank-waiting-list { display: grid; gap: 12px; padding: 0; list-style: none; }
+.bank-waiting-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.bank-waiting-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.bank-waiting-head strong { color: var(--success); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.bank-waiting-head span { color: var(--muted); font-size: var(--font-size-caption); }
+.bank-waiting-content { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-muted, var(--bg)); font-family: var(--font-mono, monospace); overflow-wrap: anywhere; }
+.bank-waiting-reason { margin: 0; font-size: var(--font-size-caption); }
+.bank-waiting-picks { display: grid; gap: 8px; }
+.bank-waiting-picks .button, .bank-waiting-choose .button { width: 100%; min-height: 48px; justify-content: center; }
+.bank-waiting-other summary { min-height: 44px; display: flex; align-items: center; color: var(--primary); font-weight: 600; cursor: pointer; }
+.bank-waiting-choose { display: grid; gap: 8px; }
+.bank-waiting-choose select { min-height: 48px; padding: 6px 10px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.bank-waiting-skip { min-height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; }
+.bank-waiting-skip:hover { color: var(--danger); }
+.bank-waiting-skip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }

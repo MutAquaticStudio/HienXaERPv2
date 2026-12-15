@@ -134,10 +134,10 @@ describe("blue menu bar (D29)", () => {
     };
     const sales = hrefs(["catalog.read", "customers.read", "orders.read", "orders.create", "delivery.read", "inventory.read", "finance.ar.read"]);
     expect(sales).toContain("/admin/debts");
-    for (const href of ["/admin/cashbook", "/admin/reports"]) expect(sales).not.toContain(href);
+    for (const href of ["/admin/so-quy", "/admin/reports"]) expect(sales).not.toContain(href);
     const accountant = hrefs(["catalog.read", "customers.read", "suppliers.read", "orders.read", "inventory.read", "finance.ar.read", "finance.ap.read",
       "finance.payment.post", "finance.expense.read", "finance.profit.read"]);
-    for (const href of ["/admin/debts", "/admin/cashbook", "/admin/expenses"]) expect(accountant).toContain(href);
+    for (const href of ["/admin/debts", "/admin/so-quy", "/admin/expenses"]) expect(accountant).toContain(href);
     for (const href of ["/admin/reports", "/admin/deliveries", "/admin/dispatch", "/admin/routes", "/admin/purchase-orders", "/admin/suppliers"]) expect(accountant).not.toContain(href);
   });
 

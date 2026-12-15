@@ -42,3 +42,11 @@ it("D42: posts or dismisses a waiting bank movement", async () => {
   m.rpc.mockResolvedValueOnce({ data: null, error: { message: "bank_transaction_not_waiting" } });
   await expect(dismissBankTransactionAction(form({ transactionId: ids.payment, operationId: ids.op }))).rejects.toThrow(encodeURIComponent("Khoản tiền này đã được xử lý."));
 });
+
+it("Sổ quỹ gọn: xử lý chuyển khoản từ màn gọn thì quay lại màn gọn, kèm phiếu thu vừa ghi", async () => {
+  m.rpc.mockResolvedValueOnce({ data: ids.obligation, error: null });
+  await expect(resolveBankTransactionAction(form({ transactionId: ids.payment, customerId: ids.obligation, operationId: ids.op, back: "so-quy" })))
+    .rejects.toThrow(`/admin/so-quy/chuyen-khoan?notice=bank-transaction-posted&payment=${ids.obligation}`);
+  await expect(dismissBankTransactionAction(form({ transactionId: ids.payment, operationId: ids.op, back: "so-quy" })))
+    .rejects.toThrow("/admin/so-quy/chuyen-khoan?notice=bank-transaction-dismissed");
+});
