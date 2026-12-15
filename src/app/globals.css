@@ -2999,3 +2999,17 @@ p.quick-reorder { margin: 0 0 12px; }
 .assign-picks { display: grid; gap: 8px; }
 .assign-picks .button { width: 100%; min-height: 48px; justify-content: center; }
 .assign-person .simple-stock-name small { display: block; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Báo cáo gọn (15/12): bán bao nhiêu, lãi bao nhiêu. */
+.report-figures strong { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.report-figures strong.down, .report-figures b.down { color: var(--danger); }
+.report-figures b.up { color: var(--success); }
+.report-note { margin: 6px 0 0; font-size: var(--font-size-caption); }
+.report-day { display: grid; grid-template-columns: 5.5em minmax(0, 1fr) 6.5em; align-items: center; gap: 10px; }
+.report-day-label { color: var(--muted); font-variant-numeric: tabular-nums; }
+.report-day strong { text-align: right; font-variant-numeric: tabular-nums; }
+.report-bar { height: 10px; border-radius: 999px; background: var(--surface-muted, var(--bg)); overflow: hidden; }
+.report-bar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
+.report-more summary { min-height: 44px; display: flex; align-items: center; color: var(--primary); font-weight: 600; cursor: pointer; }
+.report-links { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.report-links a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; }
