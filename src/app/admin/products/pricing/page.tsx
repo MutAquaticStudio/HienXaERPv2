@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { NewPriceBook } from "@/components/pricing/new-price-book";
+import { PriceBookCustomers, type BookCustomer } from "@/components/pricing/price-book-customers";
 import { PriceBookEditor, type PriceBookRow } from "@/components/pricing/price-book-editor";
 import { AutoFilterForm } from "@/components/ui/auto-filter-form";
 import { requireInternalPermission } from "@/lib/access/context";
@@ -47,10 +48,14 @@ export default async function PriceBookPage({ searchParams }: { searchParams: Pr
   const materials = (materialResult.data ?? []) as MaterialRow[];
   const ids = materials.map((row) => row.id);
   const none = Promise.resolve({ data: [] as never[], error: null });
-  const [ruleResult, stockResult] = await Promise.all([
+  const [ruleResult, stockResult, customerResult] = await Promise.all([
     ids.length ? supabase.from("pricing_rule_read").select("id, material_id, scope_type, customer_tier_code, price_uom_id, unit_price_vnd::text, version, active, effective_from, effective_to").eq("branch_id", access.branchId).in("scope_type", book ? ["DEFAULT", "CUSTOMER_TIER"] : ["DEFAULT"]).eq("active", true).in("material_id", ids).limit(5000) : none,
     showCost && ids.length ? supabase.from("warehouse_inventory_read").select("material_id, warehouse_id, on_hand_base_quantity::text, available_base_quantity::text, inventory_value_vnd::text").eq("branch_id", access.branchId).in("material_id", ids).limit(5000) : none,
+    book && canManage ? supabase.from("customers").select("id, code, display_name, tier_code").eq("branch_id", access.branchId).eq("active", true).order("display_name").limit(2000) : none,
   ]);
+  const groupNames = new Map(priceGroups.map((item) => [item.code, item.name]));
+  const bookCustomers: BookCustomer[] = ((customerResult.data ?? []) as { id: string; code: string; display_name: string; tier_code: string | null }[])
+    .map((row) => ({ id: row.id, code: row.code, name: row.display_name, tierCode: row.tier_code, tierName: row.tier_code ? groupNames.get(row.tier_code) ?? row.tier_code : null }));
   if (ruleResult.error || stockResult.error) throw new Error("Không thể tải giá hiện tại.");
   const allRules = (ruleResult.data ?? []) as unknown as BookRule[];
   const generalRules = allRules.filter((rule) => rule.scope_type === "DEFAULT");
@@ -79,12 +84,13 @@ export default async function PriceBookPage({ searchParams }: { searchParams: Pr
         {canManage && <NewPriceBook takenCodes={priceGroups.map((item) => item.code)} takenNames={priceGroups.filter((item) => item.active).map((item) => item.name)} />}</div>
     </header>
     <AutoFilterForm className="card card-pad price-book-filters" aria-label="Bộ lọc bảng giá">
-      <label>Bảng giá<select name="book" defaultValue={book?.code ?? ""}><option value="">Giá chung (giá lẻ)</option>{priceGroups.filter((item) => item.active).map((item) => <option key={item.code} value={item.code}>Nhóm {item.name}</option>)}</select></label>
+      <label>Bảng giá<select name="book" defaultValue={book?.code ?? ""}><option value="">Giá chung (giá lẻ)</option>{priceGroups.filter((item) => item.active).map((item) => <option key={item.code} value={item.code}>{/^nhóm\s/i.test(item.name) ? item.name : `Nhóm ${item.name}`}</option>)}</select></label>
       <label>Tìm vật tư<input type="search" name="q" defaultValue={q} placeholder="Mã hoặc tên" /></label>
       <label>Nhóm vật tư<select name="group" defaultValue={group}><option value="">Tất cả</option>{[...groups].map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
       {(q || group || book) && <Link className="code-link" href="/admin/products/pricing">Xóa lọc</Link>}
     </AutoFilterForm>
     {total > rows.length && <p className="quality-callout">Đang hiện {rows.length}/{total} vật tư. Lọc theo nhóm hoặc tên để sửa phần còn lại (mỗi lần lưu tối đa {PRICE_BOOK_LIMIT} dòng).</p>}
+    {book && canManage && !customerResult.error && <PriceBookCustomers code={book.code} name={book.name} customers={bookCustomers} canAssign={canManage && access.permissions.has("customers.manage")} />}
     <PriceBookEditor key={book?.code ?? "general"} rows={rows} operationId={randomUUID()} today={businessToday()} canManage={canManage} showCost={showCost} tierCode={book?.code} />
   </div>;
 }

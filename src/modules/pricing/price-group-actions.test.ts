@@ -1,10 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ rpc: vi.fn() }));
+const m = vi.hoisted(() => ({ rpc: vi.fn(), permissions: new Set(["pricing.manage", "customers.manage"]) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/access/context", () => ({ requireInternalPermission: vi.fn(async () => ({ branchId: "branch-a" })) }));
+vi.mock("@/lib/access/context", () => ({ requireInternalPermission: vi.fn(async () => ({ branchId: "branch-a", permissions: m.permissions })) }));
 vi.mock("@/lib/supabase/server", () => ({ createServerSupabase: vi.fn(async () => ({ rpc: m.rpc })) }));
-import { savePriceGroupAction } from "./price-group-actions";
+import { assignPriceGroupCustomerAction, savePriceGroupAction } from "./price-group-actions";
 
 const operationId = "11111111-1111-4111-8111-111111111111";
 beforeEach(() => { m.rpc.mockReset(); m.rpc.mockResolvedValue({ data: "DAI_LY", error: null }); });
@@ -24,4 +24,28 @@ it("refuses unreadable codes before the database and keeps a lost reply retryabl
   expect(m.rpc).not.toHaveBeenCalled();
   m.rpc.mockRejectedValueOnce(new Error("network"));
   expect(await savePriceGroupAction({ operationId, code: "SI", name: "Sỉ", active: true, reason: "Thêm nhóm" })).toMatchObject({ success: false, outcomeUnknown: true });
+});
+
+const customerId = "22222222-2222-4222-8222-222222222222";
+it("gán khách vào nhóm qua lệnh lưu hồ sơ khách, kèm nhóm cũ để chống ghi đè", async () => {
+  m.rpc.mockResolvedValue({ data: customerId, error: null });
+  expect((await assignPriceGroupCustomerAction({ operationId, customerId, code: "NHOM_LAN_TOAN", expectedCode: null })).success).toBe(true);
+  expect(m.rpc).toHaveBeenCalledWith("save_customer_site_profile", { kind: "customers", target_id: customerId, target_branch_id: "branch-a",
+    values_json: { active: true, tier_code: "NHOM_LAN_TOAN" }, expected_json: { active: true, tier_code: null },
+    change_reason: "Gán khách vào bảng giá", operation_id: operationId });
+  await assignPriceGroupCustomerAction({ operationId, customerId, code: null, expectedCode: "NHOM_LAN_TOAN" });
+  expect(m.rpc).toHaveBeenLastCalledWith("save_customer_site_profile", expect.objectContaining({ values_json: { active: true, tier_code: "" },
+    expected_json: { active: true, tier_code: "NHOM_LAN_TOAN" }, change_reason: "Bỏ khách khỏi bảng giá" }));
+});
+
+it("gán khách: báo rõ khi bị sửa nơi khác, thiếu quyền, hoặc mất kết nối", async () => {
+  m.rpc.mockResolvedValueOnce({ data: null, error: { code: "PT409", message: "stale_record_reload" } });
+  expect((await assignPriceGroupCustomerAction({ operationId, customerId, code: "SI", expectedCode: null })).message).toContain("vừa được sửa ở nơi khác");
+  m.rpc.mockRejectedValueOnce(new Error("network"));
+  expect(await assignPriceGroupCustomerAction({ operationId, customerId, code: "SI", expectedCode: null })).toMatchObject({ success: false, outcomeUnknown: true });
+  m.permissions.delete("customers.manage");
+  m.rpc.mockClear();
+  expect((await assignPriceGroupCustomerAction({ operationId, customerId, code: "SI", expectedCode: null })).message).toContain("quyền sửa khách hàng");
+  expect(m.rpc).not.toHaveBeenCalled();
+  m.permissions.add("customers.manage");
 });
