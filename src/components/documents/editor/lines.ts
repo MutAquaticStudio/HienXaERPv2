@@ -7,8 +7,8 @@ export const MAX_DOCUMENT_LINES = 50;
  * Adds a picked material: the same material in its default unit gets one more,
  * otherwise a new line with quantity 1. Returns the lines and the key to focus.
  */
-export function addMaterialLine(lines: EditorLine[], material: EditorMaterial, nextKey: number): { lines: EditorLine[]; focusKey: number } | null {
-  const uomId = material.uoms[0]?.id ?? "";
+export function addMaterialLine(lines: EditorLine[], material: EditorMaterial, nextKey: number, startUomId?: string): { lines: EditorLine[]; focusKey: number } | null {
+  const uomId = startUomId && material.uoms.some((uom) => uom.id === startUomId) ? startUomId : material.uoms[0]?.id ?? "";
   const existing = lines.find((line) => line.materialId === material.id && line.uomId === uomId && !line.manualPriceVnd);
   if (existing) {
     let quantity: string;

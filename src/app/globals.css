@@ -1145,6 +1145,8 @@ main[tabindex="-1"]:focus { outline: none; }
 .qty-step:disabled { opacity: 0.4; cursor: not-allowed; }
 .line-stock { display: block; color: var(--muted); font-size: var(--font-size-caption); }
 .line-stock.short { color: var(--danger); font-weight: 600; }
+.line-price-hint { display: block; margin-top: 2px; color: var(--warning); font-size: var(--font-size-caption); }
+.line-price-hint button { min-height: 32px; padding: 0 4px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
 .doc-editor-stock-warehouse { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 100%; margin: 0 0 8px; font-size: var(--font-size-caption); color: var(--muted); }
 /* Long warehouse names must not widen the editor on phones. */
 .doc-editor-stock-warehouse select { flex: 0 1 18rem; min-width: 0; max-width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; text-overflow: ellipsis; }

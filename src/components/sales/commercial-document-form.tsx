@@ -22,6 +22,8 @@ import { createCustomerQuickAction, createSiteQuickAction } from "@/modules/cust
 import { createQuotationAction, createSalesOrderAction, previewCommercialDocumentAction, updateQuotationDraftAction, updateSalesOrderDraftAction, type PricePreviewResult, type SalesActionState } from "@/modules/sales/actions";
 import { loadCustomerDebtAction, type CustomerDebt } from "@/modules/sales/customer-debt-actions";
 import { loadLastOrderAction } from "@/modules/sales/repeat-order-actions";
+import { loadOrderPriceBookAction } from "@/modules/sales/order-price-book-actions";
+import { bookReason, isBookPrice, pricedUom, type OrderPriceBook } from "@/modules/sales/order-price-book";
 import { searchSalesCustomersAction, searchSalesSitesAction } from "@/modules/sales/form-lookup-actions";
 import type { SalesFormOptions } from "@/modules/sales/form-options";
 import { defaultPrepaymentAccount, PREPAYMENT_METHODS, prepaymentMethodLabels, type PrepaymentMethod, type PrepaymentOptions } from "@/modules/sales/prepayment";
@@ -127,6 +129,15 @@ function OrderReview({ formId, customer, site, siteAddress, lines, totalVnd, gro
   </Dialog>;
 }
 
+/** A line in a unit without a price, when the material has one in another unit: one tap switches to it. */
+function pricedUnitHint(line: EditorLine, material: EditorMaterial | undefined, prices: Record<string, string> | undefined, onPick: (uomId: string) => void) {
+  if (!material || !prices || prices[line.uomId]) return null;
+  const other = material.uoms.find((uom) => prices[uom.id]);
+  if (!other) return null;
+  return <span className="line-price-hint">Chưa có giá theo {material.uoms.find((uom) => uom.id === line.uomId)?.symbol ?? "đơn vị này"} · có giá {formatVnd(vnd(prices[other.id]))} / {other.symbol}{" "}
+    <button type="button" onClick={() => onPick(other.id)}>Đổi sang {other.symbol}</button></span>;
+}
+
 export function CommercialDocumentForm({ kind, options, operationId, confirmOperationId, canConfirm = false, canPickUp = false, canManagePrice, canManageCustomers, existing, initialCustomerId, initialSiteId, initialMaterialId, prepayment, sellers }: {
   kind: "order" | "quote"; options: SalesFormOptions; operationId: string; confirmOperationId?: string; canConfirm?: boolean;
   /** Giao diện gọn (14/12): may hand the goods over at the warehouse on confirming ("Khách lấy luôn"). */
@@ -215,6 +226,47 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
     invalidate();
     setLines(next);
   }
+
+  // "Bảng giá" (Owner 15/12): each house has its own price group, used by itself. The order can instead be priced from another
+  // group's list or the common list — those prices go on the lines as typed prices noted "Theo bảng giá …", so the server and
+  // database price and check the order exactly as before. A picked material starts in a unit that has a price.
+  // Held per customer: picking another customer starts again from that customer's own prices.
+  type BookState = { customerId: string; own: OrderPriceBook | null; book: string | null; chosen: OrderPriceBook | null };
+  const [bookState, setBookState] = useState<BookState>({ customerId: "", own: null, book: null, chosen: null });
+  const current: BookState = bookState.customerId === customerId ? bookState : { customerId, own: null, book: null, chosen: null };
+  const { own: ownBook, book, chosen: chosenBook } = current;
+  const [bookLoading, setBookLoading] = useState(false);
+  useEffect(() => {
+    let live = true;
+    if (customerId) loadOrderPriceBookAction(customerId, null).then((loaded) => {
+      if (live) setBookState({ customerId, own: loaded, book: null, chosen: null });
+    }, () => {});
+    return () => { live = false; };
+  }, [customerId]);
+  const bookName = (code: string | null) => code === null ? "" : code === "" ? "Giá chung" : ownBook?.groups.find((group) => group.code === code)?.name ?? code;
+  const activeBook = book === null ? ownBook : chosenBook;
+  const bookLine = (line: EditorLine, data: OrderPriceBook | null, code: string | null): EditorLine => {
+    if (line.manualPriceVnd && !isBookPrice(line.manualReason)) return line;
+    const price = code === null ? undefined : data?.prices[line.materialId]?.[line.uomId];
+    if (price) return { ...line, manualPriceVnd: price, manualReason: bookReason(bookName(code)) };
+    return isBookPrice(line.manualReason) ? { ...line, manualPriceVnd: "", manualReason: "" } : line;
+  };
+  async function chooseBook(code: string | null) {
+    const forCustomer = customerId;
+    if (code === null) {
+      setBookState({ ...current, book: null, chosen: null });
+      changeLines((rows) => rows.map((line) => bookLine(line, null, null)));
+      return;
+    }
+    setBookLoading(true);
+    try {
+      const loaded = await loadOrderPriceBookAction(forCustomer, code);
+      if (!loaded) { setLookupMessage("Không tải được bảng giá này. Thử lại sau."); return; }
+      setBookState((state) => state.customerId === forCustomer ? { ...state, book: code, chosen: loaded } : state);
+      changeLines((rows) => rows.map((line) => bookLine(line, loaded, code)));
+    } catch { setLookupMessage("Không tải được bảng giá này. Thử lại sau."); }
+    finally { setBookLoading(false); }
+  }
   const previewLines = preview?.success && preview.lines?.length === lines.length ? preview.lines : null;
   const discounted = useMemo(() => {
     if (kind !== "order" || !previewLines) return null;
@@ -227,11 +279,14 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
   const priceLine = priceLineKey === null ? null : lines.find((line) => line.key === priceLineKey) ?? null;
   // A stored draft is priced on its first change. Discounts need the price, so touching them counts as a change.
   const needPrice = () => { if (!preview && !previewPending) invalidate(); };
+  /** Known to have no price in its unit from the book in use (so "Chưa có giá", not "Giá hệ thống"). */
+  const noPrice = (line: EditorLine) => !!activeBook && !activeBook.prices[line.materialId]?.[line.uomId];
   function pickMaterial(material: EditorMaterial) {
-    const result = addMaterialLine(lines, material, nextLineKey.current);
+    const result = addMaterialLine(lines, material, nextLineKey.current, pricedUom(material.uoms.map((uom) => uom.id), activeBook?.prices[material.id] ?? ownBook?.prices[material.id]));
     if (!result) { setLookupMessage("Đơn bán tối đa 50 dòng."); return; }
-    if (result.focusKey === nextLineKey.current) nextLineKey.current += 1;
-    changeLines(() => result.lines);
+    const added = result.focusKey === nextLineKey.current;
+    if (added) nextLineKey.current += 1;
+    changeLines(() => book !== null && added ? result.lines.map((line) => line.key === result.focusKey ? bookLine(line, chosenBook, book) : line) : result.lines);
     setFocusKey(result.focusKey);
     setFocusSeq((seq) => seq + 1);
   }
@@ -301,7 +356,12 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
       <div className="doc-editor-toolbar"><MaterialSearchBox ref={searchRef} materials={options.materials} onPick={pickMaterial} disabled={!options.materials.length}
         hint={availability ? (material) => { const stock = lineStock(availability, stockWarehouseId, material, material.uoms[0]?.id ?? "", ""); return stock ? `Có thể bán ${formatQuantity(stock.available)} ${stock.baseSymbol}` : stock === null ? "Chưa có tồn" : null; } : undefined} />
       {availability && availability.warehouses.length > 0 && <label className="doc-editor-stock-warehouse">Xem tồn tại<select value={stockWarehouseId} onChange={(event) => setStockWarehouseId(event.target.value)}>
-        {availability.warehouses.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}</div>
+        {availability.warehouses.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}</select></label>}
+      {canManagePrice && customerId && ownBook && <label className="doc-editor-stock-warehouse doc-editor-price-book">Bảng giá<select value={book ?? "__own"} disabled={bookLoading}
+        onChange={(event) => void chooseBook(event.target.value === "__own" ? null : event.target.value)}>
+        <option value="__own">{ownBook.customerGroup ? `Giá của khách (${ownBook.customerGroup.name})` : "Giá của khách"}</option>
+        <option value="">Giá chung</option>
+        {ownBook.groups.filter((group) => group.code !== ownBook.customerGroup?.code).map((group) => <option key={group.code} value={group.code}>{group.name}</option>)}</select></label>}</div>
       <DocumentLineTable lines={lines} materials={options.materials} canManagePrice={canManagePrice} isValidQuantity={isPositiveSalesQuantity} focusKey={focusKey} focusSeq={focusSeq}
         labels={{ uom: "ĐVT bán", price: "Đơn giá" }}
         priced={(index) => preview?.success && preview.lines?.[index] ? { unitPriceVnd: discountedOk?.lines[index]?.unitPriceVnd ?? preview.lines[index].unitPriceVnd,
@@ -314,18 +374,27 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
           const result = discountedOk?.lines[index];
           const cut = result && result.discountUnitVnd !== "0";
           return <button type="button" className="line-price-button" aria-label={`Đơn giá và giảm giá dòng ${index + 1}`} onClick={() => { needPrice(); setPriceLineKey(line.key); }}>
-            <span>{price ? formatVnd(vnd(price.unitPriceVnd)) : line.manualPriceVnd ? formatVnd(vnd(line.manualPriceVnd)) : "Giá hệ thống"}</span>
+            <span>{price ? formatVnd(vnd(price.unitPriceVnd)) : line.manualPriceVnd ? formatVnd(vnd(line.manualPriceVnd)) : noPrice(line) ? "Chưa có giá" : "Giá hệ thống"}</span>
             {cut && <s className="table-subline">{formatVnd(vnd(result.listUnitVnd))}</s>}
             {own || cut ? <small className="table-subline price-discount">{own ? discountLabel(own) : "Giảm theo đơn"}</small>
-              : line.manualPriceVnd ? <small className="price-source" data-source="MANUAL_APPROVED">Giá thủ công</small>
+              : line.manualPriceVnd ? <small className="price-source" data-source="MANUAL_APPROVED">{isBookPrice(line.manualReason) ? line.manualReason : "Giá thủ công"}</small>
               : price ? <small className="price-source" data-source={price.sourceType}>{price.sourceLabel}</small>
-              : <small className="table-subline">Bấm để giảm giá</small>}
+              : <small className="table-subline">{noPrice(line) ? "Bấm để nhập giá" : "Bấm để giảm giá"}</small>}
           </button>;
         } : undefined}
-        onChange={(key, change) => changeLines((current) => current.map((line) => line.key === key ? { ...line, ...change } : line))}
+        onChange={(key, change) => changeLines((current) => current.map((line) => {
+          if (line.key !== key) return line;
+          const next = { ...line, ...change };
+          return book !== null && change.uomId && change.uomId !== line.uomId ? bookLine(next, chosenBook, book) : next;
+        }))}
         onRemove={(key) => { changeLines((current) => current.filter((line) => line.key !== key)); searchRef.current?.focus(); }}
         onDone={() => searchRef.current?.focus()}
-        detail={availability ? (line) => <LineStock availability={availability} warehouseId={stockWarehouseId} material={materialOf(line.materialId)} uomId={line.uomId} quantity={line.quantity} /> : undefined} />
+        detail={(line) => {
+          const hint = pricedUnitHint(line, materialOf(line.materialId), line.manualPriceVnd ? undefined : activeBook?.prices[line.materialId],
+            (uomId) => changeLines((current) => current.map((item) => item.key === line.key ? (book !== null ? bookLine({ ...item, uomId }, chosenBook, book) : { ...item, uomId }) : item)));
+          if (!availability && !hint) return null;
+          return <>{availability && <LineStock availability={availability} warehouseId={stockWarehouseId} material={materialOf(line.materialId)} uomId={line.uomId} quantity={line.quantity} />}{hint}</>;
+        }} />
     </section>
 
     <div className="doc-editor-rail"><aside className="card card-pad doc-editor-side" aria-label="Thông tin đơn">
