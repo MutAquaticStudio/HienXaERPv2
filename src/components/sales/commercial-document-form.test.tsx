@@ -2,7 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CommercialDocumentForm } from "./commercial-document-form";
 
-const mocks = vi.hoisted(() => ({ save: vi.fn(), preview: vi.fn(), sites: vi.fn(), customers: vi.fn(), debt: vi.fn(), last: vi.fn() }));
+const mocks = vi.hoisted(() => ({ save: vi.fn(), preview: vi.fn(), sites: vi.fn(), customers: vi.fn(), debt: vi.fn(), last: vi.fn(), book: vi.fn() }));
+vi.mock("@/modules/sales/order-price-book-actions", () => ({ loadOrderPriceBookAction: mocks.book }));
 vi.mock("@/modules/sales/customer-debt-actions", () => ({ loadCustomerDebtAction: mocks.debt }));
 vi.mock("@/modules/sales/repeat-order-actions", () => ({ loadLastOrderAction: mocks.last }));
 vi.mock("@/modules/sales/actions", () => ({
@@ -33,6 +34,7 @@ beforeEach(() => {
   mocks.sites.mockResolvedValue(props.options.customers[1].sites);
   mocks.customers.mockResolvedValue([]);
   mocks.debt.mockResolvedValue({ outstandingVnd: "5000000", overdueVnd: "1000000", openCount: 2 });
+  mocks.book.mockResolvedValue(null);
 });
 afterEach(cleanup);
 
@@ -409,4 +411,31 @@ it("offers \"Khách lấy luôn\" when confirming and says so in the review", as
 it("hides \"Khách lấy luôn\" without the rights to hand goods over", () => {
   render(<CommercialDocumentForm {...ready} canConfirm confirmOperationId={confirmId} />);
   expect(screen.queryByRole("checkbox", { name: /Khách lấy luôn/ })).not.toBeInTheDocument();
+});
+
+
+const GROUPS = [{ code: "KH009", name: "Anh Hòa 125" }, { code: "KH063", name: "Vang 132" }];
+it("starts a picked material in a unit that has a price and offers to switch a line without one", async () => {
+  mocks.book.mockResolvedValue({ customerGroup: GROUPS[0], groups: GROUPS, book: null, prices: { material: { "uom-b": "1500000" } } });
+  render(<CommercialDocumentForm {...props} initialCustomerId="customer-a" initialSiteId="site-a" initialMaterialId="material" />);
+  expect(await screen.findByText(/Chưa có giá theo bao · có giá 1.500.000 ₫ \/ tấn/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Đổi sang tấn" }));
+  expect((screen.getByLabelText("ĐVT bán dòng 1") as HTMLSelectElement).value).toBe("uom-b");
+  expect(screen.queryByText(/Chưa có giá theo bao/)).not.toBeInTheDocument();
+});
+
+it("prices the order from another house's list as noted typed prices, and back", async () => {
+  mocks.book.mockImplementation(async (_customer: string, book: string | null) => book === null
+    ? { customerGroup: GROUPS[0], groups: GROUPS, book: null, prices: { material: { "uom-a": "100000" } } }
+    : { customerGroup: GROUPS[0], groups: GROUPS, book, prices: { material: { "uom-a": "90000" } } });
+  render(<CommercialDocumentForm {...ready} />);
+  const picker = await screen.findByLabelText("Bảng giá");
+  expect(within(picker).getByRole("option", { name: "Giá của khách (Anh Hòa 125)" })).toBeInTheDocument();
+  expect(within(picker).queryByRole("option", { name: "Anh Hòa 125" })).not.toBeInTheDocument();
+  fireEvent.change(picker, { target: { value: "KH063" } });
+  await waitFor(() => expect(mocks.book).toHaveBeenLastCalledWith("customer-a", "KH063"));
+  await waitFor(() => expect((document.querySelector('input[name="manualPriceVnd"]') as HTMLInputElement).value).toBe("90000"));
+  expect(screen.getAllByText("Theo bảng giá Vang 132").length).toBeGreaterThan(0);
+  fireEvent.change(picker, { target: { value: "__own" } });
+  await waitFor(() => expect((document.querySelector('input[name="manualPriceVnd"]') as HTMLInputElement).value).toBe(""));
 });
