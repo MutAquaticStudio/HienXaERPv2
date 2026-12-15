@@ -11,6 +11,7 @@ vi.mock("@/modules/purchasing/actions", () => ({
   searchPurchaseSuppliersAction: vi.fn(async () => ({ suppliers: [{ id: "outside-page", name: "NCC ngoài trang đầu" }], message: "Tìm được NCC" })),
   previewWarehousePurchaseAction: vi.fn(async () => ({ success: true, message: "Đã xem giá", lines: [{ unitCostVnd: "60000", priceSourceType: "LIST", lineTotalVnd: "180000" }], totalVnd: "180000", sales: { totalVnd: "420000", lines: [{ unitPriceVnd: "120000", priceSourceType: "LIST", lineTotalVnd: "420000" }] } })),
 }));
+vi.mock("@/modules/purchasing/reorder-actions", () => ({ supplierReorderAction: vi.fn(async () => ({ last: null, items: [] })) }));
 beforeEach(() => vi.clearAllMocks());
 afterEach(cleanup);
 
