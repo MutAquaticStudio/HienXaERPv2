@@ -41,7 +41,7 @@ async function TodayFigures({ access }: { access: Access }) {
     <h2 className="home-section-title" id="home-numbers-title">Số liệu hôm nay</h2>
     <div className="home-figures">
       <Figure label="Bán" value={numbers.soldVnd} href="/admin/orders" />
-      <Figure label="Đã thu" value={numbers.receivedVnd} href="/admin/cashbook" />
+      <Figure label="Đã thu" value={numbers.receivedVnd} href="/admin/so-quy" />
       <Figure label="Khách đang nợ" value={numbers.owedVnd} href="/admin/debts" note={overdue} />
     </div>
   </section>;

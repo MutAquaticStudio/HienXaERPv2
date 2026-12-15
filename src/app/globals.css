@@ -2902,3 +2902,24 @@ p.quick-reorder { margin: 0 0 12px; }
 .quick-reorder-chips .chip-button small { color: var(--muted); font-weight: 400; }
 .quick-reorder-chips .chip-button:hover { border-color: var(--primary); }
 .quick-reorder-chips .chip-button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* Sổ quỹ gọn (15/12): hôm nay thu chi gì, quỹ còn bao nhiêu. */
+.cash-day-actions .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+.cash-day-waiting { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--warning); border-radius: var(--radius); background: var(--warning-soft); color: var(--text); text-decoration: none; }
+.cash-day-waiting span { color: var(--muted); font-size: var(--font-size-caption); }
+.cash-day-pick { display: inline-flex; gap: 8px; align-items: center; }
+.cash-day-pick input { min-height: 44px; padding: 6px 10px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }
+.cash-day-pick .button { min-height: 44px; }
+.cash-day-totals .in strong { color: var(--success); }
+.cash-day-totals .out strong { color: var(--danger); }
+.cash-day-fund { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cash-day-fund.total { background: var(--surface-muted, transparent); font-weight: 700; }
+.cash-day-row > a { display: flex; align-items: center; gap: 10px; }
+.cash-day-row .simple-stock-name { flex: 1; }
+.cash-day-icon { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; }
+.cash-day-row.in .cash-day-icon { background: var(--success-soft); color: var(--success); }
+.cash-day-row.out .cash-day-icon { background: var(--danger-soft); color: var(--danger); }
+.cash-day-row.in .simple-stock-qty strong { color: var(--success); }
+.cash-day-row.undone { opacity: 0.6; }
+.cash-day-row.undone .simple-stock-qty strong { text-decoration: line-through; }
+.cash-day-more { text-align: center; }
