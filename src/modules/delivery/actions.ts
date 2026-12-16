@@ -114,14 +114,30 @@ export async function createDeliveryAction(formData: FormData) {
 }
 
 export async function assignDeliveryAction(formData: FormData) {
-  const parsed = z.object({ deliveryId: z.guid(), employeeId: z.string().optional(), vehicleId: z.string().optional(), externalCarrierName: z.string().trim().optional(), externalCarrierPhone: z.string().trim().optional(), scheduledStart: z.string().trim().min(1), scheduledEnd: z.string().trim().min(1), version: z.coerce.number().int().positive(), operationId: z.guid() }).safeParse(Object.fromEntries(formData));
+  const parsed = z.object({ deliveryId: z.guid(), employeeId: z.string().optional(), vehicleId: z.string().optional(), externalCarrierName: z.string().trim().optional(), externalCarrierPhone: z.string().trim().optional(), scheduledStart: z.string().trim().min(1), scheduledEnd: z.string().trim().min(1), version: z.coerce.number().int().positive(), operationId: z.guid(),
+    receiverName: z.string().trim().max(120).optional(), receiverPhone: z.string().trim().max(40).optional(),
+    receiverNameBefore: z.string().trim().optional(), receiverPhoneBefore: z.string().trim().optional() }).safeParse(Object.fromEntries(formData));
   if (!parsed.success) redirect("/admin/deliveries?error=invalid-assignment");
   await requireInternalPermission("delivery.assign");
   const supabase = await createServerSupabase();
   const scheduledStart = parseBusinessDateTime(parsed.data.scheduledStart);
   const scheduledEnd = parseBusinessDateTime(parsed.data.scheduledEnd);
+  const destination = `/admin/deliveries/${parsed.data.deliveryId}`;
   if (!scheduledStart || !scheduledEnd || Date.parse(scheduledEnd) <= Date.parse(scheduledStart)) {
-    redirect(`/admin/deliveries/${parsed.data.deliveryId}?error=${encodeURIComponent("Nhập khung giờ giao hợp lệ; giờ kết thúc phải sau giờ bắt đầu.")}`);
+    redirect(`${destination}?error=${encodeURIComponent("Nhập khung giờ giao hợp lệ; giờ kết thúc phải sau giờ bắt đầu.")}`);
+  }
+  // Chi tiết phiếu giao (16/12): one "Phân người và xe" also saves a changed receiver — the same update_delivery_receiver
+  // command as before, run first, then the assignment on the version it leaves.
+  let version = parsed.data.version;
+  const { receiverName = "", receiverPhone = "", receiverNameBefore = "", receiverPhoneBefore = "" } = parsed.data;
+  const receiverChanged = !!receiverName && !!receiverPhone && (receiverName !== receiverNameBefore || receiverPhone !== receiverPhoneBefore);
+  if (receiverChanged) {
+    const { error } = await supabase.rpc("update_delivery_receiver", { target_delivery_id: parsed.data.deliveryId,
+      receiver_name: receiverName, receiver_phone: receiverPhone, reason: reasonOrDefault(undefined, "Cập nhật người nhận"),
+      expected_version: version, operation_id: derivedOperationId(parsed.data.operationId, "receiver") });
+    if (error) redirect(`${destination}?error=${encodeURIComponent("Không thể cập nhật người nhận. Tải lại để kiểm tra phiên bản; thông tin chỉ sửa được trước khi phát hành công việc/bàn giao.")}`);
+    version += 1;
+    revalidatePath(destination);
   }
   const { error } = await supabase.rpc("assign_delivery_scheduled", {
     target_delivery_id: parsed.data.deliveryId,
@@ -131,12 +147,12 @@ export async function assignDeliveryAction(formData: FormData) {
     external_carrier_phone: parsed.data.externalCarrierPhone || "",
     scheduled_start: scheduledStart,
     scheduled_end: scheduledEnd,
-    expected_version: parsed.data.version,
+    expected_version: version,
     operation_id: parsed.data.operationId,
   });
-  const destination = `/admin/deliveries/${parsed.data.deliveryId}`;
-  if (error) redirect(`${destination}?error=${encodeURIComponent(message(error.message, error.hint))}`);
+  if (error) redirect(`${destination}?error=${encodeURIComponent(`${receiverChanged ? "Đã lưu người nhận. " : ""}${message(error.message, error.hint)}`)}`);
   revalidatePath(destination);
+  if (receiverChanged) revalidatePath("/work");
   redirect(`${destination}?notice=assigned`);
 }
 

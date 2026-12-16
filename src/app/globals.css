@@ -3228,3 +3228,61 @@ p.quick-reorder { margin: 0 0 12px; }
 .date-field-quick button:hover:not(:disabled) { border-color: var(--primary); }
 .date-field-quick button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-text); }
 .date-field-quick button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Chi tiết phiếu giao (16/12): one column, large type and large buttons; who / where / whom to call / when first. */
+.delivery-detail { max-width: 960px; }
+.delivery-detail h2 { margin: 0 0 12px; }
+.delivery-head { display: grid; gap: 10px; }
+.delivery-head-customer { margin: 0; font-size: 22px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.delivery-head-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.delivery-head-status .simple-delivery-status { margin: 0; font-size: 17px; }
+.delivery-head-status .simple-delivery-late { margin: 0; font-size: 15px; }
+.delivery-head-facts { display: grid; gap: 0; margin: 4px 0 0; }
+.delivery-head-fact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.delivery-head-fact dt { grid-column: 1 / -1; color: var(--muted); font-size: var(--font-size-label); font-weight: 600; }
+.delivery-head-fact dd { display: grid; gap: 4px; margin: 0; font-size: 17px; overflow-wrap: anywhere; }
+.delivery-head-fact dd small { font-size: var(--font-size-caption); }
+.delivery-head-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding-inline: 16px; font-size: 16px; white-space: nowrap; }
+.delivery-task { display: grid; gap: 12px; }
+.delivery-task > .command-note { margin: 0; }
+.delivery-assign { display: grid; gap: 12px; }
+.delivery-assign .field select, .delivery-assign .field input { min-height: 48px; font-size: 16px; }
+.delivery-assign-submit { min-height: 52px; font-size: 17px; font-weight: 700; }
+.delivery-driver { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.delivery-driver > div { display: grid; gap: 2px; font-size: 17px; }
+.delivery-change > summary { display: inline-flex; width: auto; min-height: 44px; list-style: none; cursor: pointer; }
+.delivery-change > summary::-webkit-details-marker { display: none; }
+.delivery-change[open] > summary { margin-bottom: 12px; }
+.delivery-goods { display: grid; gap: 12px; }
+.delivery-goods-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.delivery-goods-table th, .delivery-goods-table td { padding: 12px 10px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.delivery-goods-table th:nth-child(2) { width: 7rem; }
+.delivery-goods-table th:nth-child(3) { width: 6rem; }
+.delivery-goods-table th:nth-child(4) { width: 34%; }
+.delivery-goods-name { font-size: 16px; font-weight: 600; }
+.delivery-goods-qty { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.delivery-goods-note { color: var(--muted); font-size: var(--font-size-table); }
+.delivery-more { display: grid; gap: 12px; }
+.delivery-history > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; list-style: none; }
+.delivery-history > summary::-webkit-details-marker { display: none; }
+.delivery-history > summary h2 { margin: 0; }
+.delivery-history > summary::after { content: "Bấm để xem"; margin-left: auto; color: var(--muted); font-size: var(--font-size-caption); }
+.delivery-history[open] > summary::after { content: "Thu gọn"; }
+.delivery-history[open] > summary { margin-bottom: 12px; }
+@media (min-width: 761px) {
+  .delivery-assign:not(:has(#externalCarrierName)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .delivery-assign > :is(p, button, .command-note) { grid-column: 1 / -1; }
+}
+/* Phones: each goods line is a card — name, then quantity and unit, then the note. */
+@media (max-width: 760px) {
+  .delivery-head-customer { font-size: 20px; }
+  .delivery-goods-table, .delivery-goods-table tbody { display: grid; gap: 8px; }
+  .delivery-goods-table thead { display: none; }
+  .delivery-goods-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 2px 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .delivery-goods-table td { padding: 0; border: 0; }
+  .delivery-goods-name { grid-column: 1; }
+  .delivery-goods-qty { grid-column: 2; }
+  .delivery-goods-unit { grid-column: 3; font-size: 16px; }
+  .delivery-goods-note { grid-column: 1 / -1; }
+  .delivery-goods-note:empty { display: none; }
+}
