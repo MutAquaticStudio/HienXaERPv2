@@ -3152,3 +3152,28 @@ p.quick-reorder { margin: 0 0 12px; }
 }
 @keyframes orders-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .orders-filter-panel { animation: none; } }
+
+/* Danh sách đơn bán trên máy tính: đủ cột từ 1280px (kể cả khi thanh "Người liên hệ" mở). Tên khách xuống dòng, cột bộ lọc hẹp hơn;
+   nếu khung bảng vẫn hẹp (thu nhỏ cửa sổ, phóng chữ) thì bảng cuộn ngang trong khung, cột Mã đơn và Khách hàng đứng yên bên trái. */
+@media (min-width: 1440px) {
+  .orders-page > .list-layout { grid-template-columns: minmax(180px, 200px) minmax(0, 1fr); }
+}
+@media (min-width: 768px) {
+  .orders-table { container: orders-table / inline-size; }
+  .orders-table th, .orders-table td { padding: 10px 12px; }
+  .orders-table :is(th.orders-col-toggle, td.row-toggle) { width: 44px; min-width: 44px; max-width: 44px; padding-inline: 4px; }
+  .orders-table .orders-col-code { width: 148px; min-width: 148px; max-width: 148px; }
+  .orders-table .orders-col-customer { min-width: 10rem; white-space: normal; overflow-wrap: anywhere; }
+  .orders-table th.orders-col-date { min-width: 4.5rem; white-space: normal; }
+  .orders-table .orders-col-progress { min-width: 9.5rem; white-space: normal; }
+  .orders-table .orders-col-progress .table-subline { color: var(--muted); }
+  @container orders-table (max-width: 860px) {
+    .orders-table :is(th, td):is(.orders-col-toggle, .row-toggle, .orders-col-code, .orders-col-customer) { position: sticky; z-index: 2; background: var(--surface); }
+    .orders-table th:is(.orders-col-toggle, .orders-col-code, .orders-col-customer) { z-index: 3; background: var(--table-head); }
+    .orders-table tbody tr:hover > td:is(.row-toggle, .orders-col-code, .orders-col-customer) { background: var(--surface-soft); }
+    .orders-table tr.row-open > td:is(.row-toggle, .orders-col-code, .orders-col-customer) { background: inherit; }
+    .orders-table :is(th.orders-col-toggle, td.row-toggle) { left: 0; }
+    .orders-table .orders-col-code { left: 44px; }
+    .orders-table .orders-col-customer { left: 192px; max-width: 15rem; box-shadow: 8px 0 8px -8px rgb(16 34 58 / 0.25); }
+  }
+}
