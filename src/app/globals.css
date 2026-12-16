@@ -2971,6 +2971,21 @@ p.quick-reorder { margin: 0 0 12px; }
 .today-line { display: grid; gap: 6px; }
 .today-line > p { margin: 0; }
 .today-work { margin: 0; color: var(--muted); font-size: var(--font-size-caption); }
+.today-person.busy { border-left-color: var(--info); }
+.today-badge.busy { background: var(--info-soft); color: var(--info); }
+.today-agenda > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--info); }
+.today-agenda ul { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.today-agenda li { border-bottom: 1px solid var(--border); }
+.today-agenda li:last-child { border-bottom: 0; }
+.today-agenda a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-height: 44px; padding: 10px 0; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.today-agenda a small { margin-left: auto; color: var(--muted); font-size: var(--font-size-caption); white-space: nowrap; }
+.today-agenda a small.late { color: var(--danger); font-weight: 600; }
+.today-forgotten { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--danger); border-radius: var(--radius); background: var(--danger-soft); }
+.today-forgotten h2 { margin: 0 0 6px; color: var(--danger); font-size: var(--font-size-section); }
+.today-forgotten ul { display: grid; gap: 2px; margin: 0; padding-left: 18px; }
+.today-forgotten p { margin: 4px 0 0; }
+.today-forgotten .button { min-height: 48px; justify-content: center; }
+@media (min-width: 761px) { .today-forgotten { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } }
 .today-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
 .today-quick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: none; }
 .today-quick input, .today-quick select { min-height: 44px; padding: 6px 10px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; }

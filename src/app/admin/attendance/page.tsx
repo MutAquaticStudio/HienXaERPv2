@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { requireInternalPermission } from "@/lib/access/context";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { listFieldStaff, onlyFieldStaff } from "@/modules/workforce/field-staff";
 import { activeTab, DetailTabs, type DetailTab } from "@/components/ui/detail-tabs";
 import { FormDialog } from "@/components/ui/form-dialog";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -38,7 +39,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
   const range = tab === "schedule" ? { from: week, to: addDays(week, 6) } : { from: days[0], to: days[days.length - 1] };
 
   const supabase = await createServerSupabase();
-  const [peopleResult, shiftsResult, recordsResult, plansResult, periodsResult, settingsResult, todayResult] = await Promise.all([
+  const [peopleResult, shiftsResult, recordsResult, plansResult, periodsResult, settingsResult, todayResult, staffResult] = await Promise.all([
     supabase.from("workforce_read").select("id, display_name").eq("branch_id", access.branchId).eq("active", true).order("display_name"),
     supabase.from("work_shifts").select("id, code, name, start_time, end_time, break_minutes, active").eq("branch_id", access.branchId).order("start_time"),
     supabase.from("attendance_records").select("id, employee_id, work_date, shift_id, status, clock_in_at, clock_out_at, worked_minutes, late_minutes, early_minutes, overtime_minutes, note, source, auto_closed_at")
@@ -49,11 +50,14 @@ export default async function AttendancePage({ searchParams }: { searchParams: P
       .order("period_start", { ascending: false }).limit(24),
     supabase.from("attendance_settings").select("late_grace_minutes, early_clock_in_minutes, standard_work_days, require_location").eq("branch_id", access.branchId).maybeSingle(),
     supabase.from("attendance_records").select("employee_id, status, clock_in_at, clock_out_at, late_minutes").eq("branch_id", access.branchId).eq("work_date", day),
+    listFieldStaff(supabase, access.branchId),
   ]);
-  if ([peopleResult, shiftsResult, recordsResult, plansResult, periodsResult, settingsResult, todayResult].some((result) => result.error)) {
+  if ([peopleResult, shiftsResult, recordsResult, plansResult, periodsResult, settingsResult, todayResult, staffResult].some((result) => result.error)) {
     throw new Error("Không tải được chấm công. Vui lòng thử lại hoặc liên hệ quản trị viên.");
   }
-  const people = [...new Map((peopleResult.data as PersonOption[]).map((person) => [person.id, person] as const)).values()];
+  // Owner 16/12: field staff only; anyone with a record or a planned shift in the range stays, so nothing is hidden.
+  const people = onlyFieldStaff([...new Map((peopleResult.data as PersonOption[]).map((person) => [person.id, person] as const)).values()], staffResult.data ?? [],
+    [...(recordsResult.data ?? []).map((row) => row.employee_id), ...(plansResult.data ?? []).map((row) => row.employee_id)]);
   const shifts = shiftsResult.data as ShiftOption[];
   const records = recordsResult.data as TimesheetRecord[];
   const plans = plansResult.data as Assignment[];

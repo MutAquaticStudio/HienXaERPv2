@@ -12,15 +12,17 @@ export type TodayLine = {
   /** "Vào 07:05 · muộn 10 phút", "07:05 – 17:10", "Nghỉ có phép", "Ca sáng 07:00 – 11:30". */
   text: string; clockIn: string; clockOut: string; status: string; note: string;
 };
-export type TodayRow = { person: TodayPerson; state: TodayLine["state"] | "off"; lines: TodayLine[]; works: string[] };
+/** "busy": no shift today but deliveries or jobs to do (Owner 16/12: only someone with nothing at all has "Không có lịch"). */
+export type TodayRow = { person: TodayPerson; state: TodayLine["state"] | "busy" | "off"; lines: TodayLine[]; works: string[] };
 
-const RANK: Record<TodayRow["state"], number> = { working: 0, waiting: 1, open: 2, done: 3, leave: 4, off: 5 };
+const RANK: Record<TodayRow["state"], number> = { working: 0, waiting: 1, open: 2, busy: 3, done: 4, leave: 5, off: 6 };
 
 /**
  * Nhân công gọn (Owner 15/12: mở ra là thấy hôm nay ai làm, ai nghỉ): mỗi người một dòng, mỗi ca có lịch hoặc đã chấm một dòng con.
  * Người đang làm lên đầu, rồi người có lịch mà chưa vào ca, người đã về, người nghỉ, cuối cùng người không có lịch hôm nay.
  */
-export function todayRows(people: TodayPerson[], records: TodayRecord[], plans: { employee_id: string; shift_id: string }[], shifts: TodayShift[], works: TodayWork[]) {
+export function todayRows(people: TodayPerson[], records: TodayRecord[], plans: { employee_id: string; shift_id: string }[], shifts: TodayShift[], works: TodayWork[],
+  hasAgenda: (employeeId: string) => boolean = () => false) {
   const shiftOf = new Map(shifts.map((shift) => [shift.id, shift]));
   const rows = people.map((person): TodayRow => {
     const own = records.filter((record) => record.employee_id === person.id);
@@ -29,7 +31,7 @@ export function todayRows(people: TodayPerson[], records: TodayRecord[], plans: 
       ...own.map((record) => line(record.shift_id ? shiftOf.get(record.shift_id) : undefined, record)),
       ...planned.map((plan) => line(shiftOf.get(plan.shift_id), undefined, plan.shift_id)),
     ].sort((a, b) => (a.start ?? "99").localeCompare(b.start ?? "99"));
-    const state = lines.length ? lines.map((item) => item.state).sort((a, b) => RANK[a] - RANK[b])[0] : "off";
+    const state = lines.length ? lines.map((item) => item.state).sort((a, b) => RANK[a] - RANK[b])[0] : hasAgenda(person.id) ? "busy" : "off";
     return { person, state, lines, works: works.filter((work) => work.employee_id === person.id).map((work) => work.work) };
   });
   return rows.sort((a, b) => RANK[a.state] - RANK[b.state] || a.person.display_name.localeCompare(b.person.display_name, "vi"));
