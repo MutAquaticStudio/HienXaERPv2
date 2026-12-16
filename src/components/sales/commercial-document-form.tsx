@@ -21,13 +21,16 @@ import { userFacingError } from "@/lib/core/errors";
 import { createCustomerQuickAction, createSiteQuickAction } from "@/modules/customers/actions";
 import { createQuotationAction, createSalesOrderAction, previewCommercialDocumentAction, updateQuotationDraftAction, updateSalesOrderDraftAction, type PricePreviewResult, type SalesActionState } from "@/modules/sales/actions";
 import { loadCustomerDebtAction, type CustomerDebt } from "@/modules/sales/customer-debt-actions";
-import { loadLastOrderAction } from "@/modules/sales/repeat-order-actions";
+import { loadLastOrderAction, loadLastOrderSiteAction } from "@/modules/sales/repeat-order-actions";
 import { loadOrderPriceBookAction } from "@/modules/sales/order-price-book-actions";
 import { bookReason, isBookPrice, pricedUom, type OrderPriceBook } from "@/modules/sales/order-price-book";
 import { searchSalesCustomersAction, searchSalesSitesAction } from "@/modules/sales/form-lookup-actions";
 import type { SalesFormOptions } from "@/modules/sales/form-options";
 import { defaultPrepaymentAccount, PREPAYMENT_METHODS, prepaymentMethodLabels, type PrepaymentMethod, type PrepaymentOptions } from "@/modules/sales/prepayment";
 import { MoneyInput } from "@/components/ui/money-input";
+import { DateField } from "@/components/ui/date-field";
+import { formatBusinessDateShort } from "@/lib/core/business-time";
+import { useKeepAboveFooter } from "@/components/documents/editor/use-keep-above-footer";
 
 export type ExistingCommercialDraft = {
   id: string; version: number; customerId: string; siteId: string;
@@ -171,12 +174,17 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
   const startSite = startCustomer?.sites.find((item) => item.id === (existing?.siteId ?? initialSiteId));
   const [site, setSite] = useState<EntityOption | null>(startSite ? siteOption(startSite) : null);
   const sites = customer ? sitesByCustomer[customer.id] ?? [] : [];
+  // Owner 16/12: picking a customer fills the site in (their only one, or the one of their latest order). It is said
+  // next to the field and shown again in the check before confirming, so the seller still confirms the delivery point.
+  const [siteAuto, setSiteAuto] = useState<"only" | "last" | null>(null);
   // Below 1440px the total panel is pinned to the bottom of the screen: discount and prepayment fold away behind one
   // button so the pinned part stays one row (total + buttons) and does not cover the customer/site fields on a phone.
   const [moreOpen, setMoreOpen] = useState(false);
   const [terms, setTerms] = useState(existing?.terms ?? "");
   const [effectiveAt, setEffectiveAt] = useState(localDateTime(existing?.effectiveAt ?? null));
-  const [lookupMessage, setLookupMessage] = useState("");
+  // Red only for real problems; "Đã chép …" after "Lặp đơn trước" is a success note.
+  const [lookup, setLookup] = useState<{ text: string; tone: "" | "success" | "warning" }>({ text: "", tone: "" });
+  const setLookupMessage = (text: string, tone: "" | "success" | "warning" = "") => setLookup({ text, tone });
   const siteLoadRevision = useRef(0);
   const [quickMode, setQuickMode] = useState<"customer" | "site" | null>(null);
 
@@ -190,6 +198,9 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
   const searchRef = useRef<MaterialSearchHandle>(null);
   const siteRef = useRef<EntityComboboxHandle>(null);
   const formId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const footerRef = useRef<HTMLDivElement>(null);
+  useKeepAboveFooter(formRef, footerRef);
   const [reviewOpen, setReviewOpen] = useState(false);
   const prepaying = kind === "order" && !existing && !!prepayment;
   const [prepaidVnd, setPrepaidVnd] = useState("");
@@ -300,10 +311,22 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
     siteLoadRevision.current += 1;
     setCustomer(option);
     setSite(null);
+    setSiteAuto(null);
     invalidate();
     setLookupMessage("");
     if (!option) return;
-    void loadSites(option.id, "").then(() => siteRef.current?.focus(), () => setLookupMessage("Không thể tải công trình. Thử lại sau."));
+    const pick = siteLoadRevision.current;
+    void loadSites(option.id, "").then(async (found) => {
+      // One site: take it. Several: start on the site of the customer's latest order; it can still be changed.
+      const lastSiteId = found.length > 1 ? await loadLastOrderSiteAction(option.id).catch(() => null) : null;
+      if (pick + 1 !== siteLoadRevision.current) return;
+      const chosen = found.length === 1 ? found[0] : found.find((item) => item.id === lastSiteId);
+      if (!chosen) { siteRef.current?.focus(); return; }
+      setSite((current) => current ?? siteOption(chosen));
+      setSiteAuto((current) => current ?? (found.length === 1 ? "only" : "last"));
+      invalidate();
+      searchRef.current?.focus();
+    }, () => setLookupMessage("Không thể tải công trình. Thử lại sau."));
   }
 
   const [repeating, setRepeating] = useState(false);
@@ -317,16 +340,16 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
     try {
       const last = await loadLastOrderAction(forCustomer);
       if (customer.id !== forCustomer) return;
-      if (!last) { setLookupMessage("Khách chưa có đơn đã xác nhận để lặp lại."); return; }
+      if (!last) { setLookupMessage("Khách chưa có đơn đã xác nhận để lặp lại.", "warning"); return; }
       const copied = last.lines.filter((line) => materialOf(line.materialId)?.uoms.some((uom) => uom.id === line.uomId));
       if (!copied.length) { setLookupMessage(`Vật tư trong đơn ${last.orderNumber} không còn bán.`); return; }
       const start = nextLineKey.current;
       nextLineKey.current += copied.length;
       changeLines(() => copied.map((line, index) => ({ key: start + index, sourceLineId: "", materialId: line.materialId, uomId: line.uomId, quantity: line.quantity, manualPriceVnd: "", manualReason: "" })));
       const lastSite = !site ? sites.find((item) => item.id === last.siteId) : undefined;
-      if (lastSite) setSite(siteOption(lastSite));
+      if (lastSite) { setSite(siteOption(lastSite)); setSiteAuto("last"); }
       const skipped = last.lines.length - copied.length;
-      setLookupMessage(`Đã chép ${copied.length} dòng từ đơn ${last.orderNumber}${skipped ? `, bỏ ${skipped} vật tư không còn bán` : ""}. Giá tính lại theo hôm nay — sửa số lượng nếu cần.`);
+      setLookupMessage(`Đã chép ${copied.length} dòng từ đơn ${last.orderedAt ? `ngày ${formatBusinessDateShort(last.orderedAt)}` : last.orderNumber}${skipped ? `, bỏ ${skipped} vật tư không còn bán` : ""}. Giá tính lại theo hôm nay.`, "success");
     } catch { setLookupMessage("Không thể tải đơn trước. Thử lại sau."); }
     finally { setRepeating(false); }
   }
@@ -346,7 +369,7 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
   const confirmable = kind === "order" && !existing && canConfirm && !!confirmOperationId;
   const orderNetVnd = discountedOk?.netTotalVnd ?? (preview?.success ? preview.totalVnd ?? null : null);
   const remainingVnd = prepaidAmount && orderNetVnd ? (BigInt(orderNetVnd) > BigInt(prepaidAmount) ? BigInt(orderNetVnd) - BigInt(prepaidAmount) : 0n).toString() : null;
-  return <><form id={formId} className="doc-editor commercial-document-form" action={formAction} onReset={(event) => event.preventDefault()} onSubmit={submit}>
+  return <><form ref={formRef} id={formId} className="doc-editor commercial-document-form" action={formAction} onReset={(event) => event.preventDefault()} onSubmit={submit}>
     <input type="hidden" name="operationId" value={operationId} />
     {confirmable && <input type="hidden" name="confirmOperationId" value={confirmOperationId} />}
     {existing && <><input type="hidden" name="documentId" value={existing.id} /><input type="hidden" name="expectedVersion" value={existing.version} /></>}
@@ -405,8 +428,9 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
       <EntityCombobox ref={siteRef} label="Công trình / điểm giao" name="siteId" value={site} options={sites.map(siteOption)} readOnly={!!existing} disabled={!customerId}
         placeholder={customerId ? "Chọn công trình giao hàng" : "Chọn khách hàng trước"} emptyText="Khách chưa có công trình phù hợp."
         onSearch={customerId ? async (term) => (await loadSites(customerId, term)).map(siteOption) : undefined}
-        onSelect={(option) => { setSite(option); invalidate(); if (option) searchRef.current?.focus(); }}
+        onSelect={(option) => { setSite(option); setSiteAuto(null); invalidate(); if (option) searchRef.current?.focus(); }}
         action={!existing && canManageCustomers ? <button type="button" className="quick-create-trigger" onClick={() => setQuickMode("site")} disabled={!customerId}>+ Thêm công trình</button> : undefined} />
+      {siteAuto && site && <p className="muted doc-editor-site-note">{siteAuto === "only" ? "Khách chỉ có công trình này nên đã tự chọn." : "Tự chọn theo đơn gần nhất của khách — đổi nếu giao chỗ khác."}</p>}
       {kind === "order" && !existing && customer && !lines.length && <button type="button" className="button button-secondary repeat-order" onClick={repeatLastOrder} disabled={repeating || pending}>
         {repeating ? "Đang tải đơn trước..." : "Lặp đơn trước"}</button>}
       {sellers && !existing && kind === "order" && <div className="field"><label htmlFor={`${formId}-seller`}>NV bán hàng</label>
@@ -416,10 +440,10 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
         </select><small className="muted">Đơn tính doanh số cho người này. Nhân viên tự tạo đơn thì đơn là của họ.</small></div>}
       {confirmable && canPickUp && <label className="pickup-now"><input type="checkbox" name="pickupNow" checked={pickupNow} onChange={(event) => setPickupNow(event.target.checked)} />
         <span><strong>Khách lấy luôn tại kho</strong><small className="muted">Xác nhận đơn là trừ kho và ghi nợ ngay, không cần giao.</small></span></label>}
-      {lookupMessage && <p className="form-message" role="status">{lookupMessage}</p>}
+      {lookup.text && <p className={`form-message${lookup.tone ? ` ${lookup.tone}` : ""}`} role="status">{lookup.text}</p>}
     </aside>
 
-    <div className={`card card-pad doc-editor-footer${moreOpen ? " more-open" : ""}`} role="group" aria-label="Tổng tiền và lưu đơn">
+    <div ref={footerRef} className={`card card-pad doc-editor-footer${moreOpen ? " more-open" : ""}`} role="group" aria-label="Tổng tiền và lưu đơn">
       {preview && !preview.success && <p role="status" className="form-message">{userFacingError(preview.message)}</p>}
       {state?.message && <p className={`form-message${state.success ? " success" : ""}`} role="status">{userFacingError(state.message)}</p>}
       <div className="doc-editor-totals"><dl className="doc-editor-summary">
@@ -429,6 +453,7 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
           <div><dt>Giảm giá</dt><dd>−{formatVnd(vnd(discountedOk.discountTotalVnd))}</dd></div>
           <div className="doc-editor-total"><dt>Khách cần trả</dt><dd>{formatVnd(vnd(discountedOk.netTotalVnd))}</dd></div></>}
       </dl>
+      {priceMissing && <p className="doc-editor-total-hint">{priceMissing}</p>}
       {(discounts || prepaying) && <button type="button" className="doc-editor-more-toggle" aria-expanded={moreOpen} aria-controls="doc-editor-more" onClick={() => setMoreOpen((open) => !open)}>
         {moreOpen ? "Thu gọn"
           : prepaidVnd.replace(/\D/g, "").replace(/^0+/, "") ? `Đã nhập trả trước ${formatVnd(vnd(prepaidVnd.replace(/\D/g, "")))} · Sửa`
@@ -442,7 +467,6 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
       {kind === "order" && <><input type="hidden" name="orderDiscountMode" value={orderDiscount.value.trim() ? orderDiscount.mode : ""} />
         <input type="hidden" name="orderDiscountValue" value={orderDiscount.mode ? orderDiscount.value : ""} /></>}
       {discounted && !discounted.ok && <p className="form-message" role="alert">{discounted.message}</p>}
-      {priceMissing && <p className="doc-editor-total-hint">{priceMissing}</p>}
       {prepaying && <fieldset className="order-prepayment"><legend>Khách trả trước</legend>
         {prepayment!.accounts.length ? <>
           <div className="field"><label htmlFor="prepayment-amount">Số tiền</label><MoneyInput id="prepayment-amount" name="prepaymentVnd" value={prepaidVnd} onValue={setPrepaidVnd} placeholder="0" disabled={pending} /></div>
@@ -457,14 +481,14 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
       </fieldset>}</div></div>
       <div className="doc-editor-actions">
         <button className={confirmable ? "button button-secondary doc-editor-draft" : "button button-primary"} type="submit" name="intent" value="draft" disabled={!ready}>{pending && !confirmable ? "Đang lưu..." : existing ? "Lưu thay đổi bản nháp" : "Lưu nháp"}</button>
-        {confirmable && <button className="button button-commerce doc-editor-confirm" type="button" disabled={!ready} onClick={() => setReviewOpen(true)}>{pending ? "Đang lưu..." : "Xác nhận đơn"}</button>}
+        {confirmable && <button className="button button-commerce doc-editor-confirm" type="button" disabled={!ready} onClick={() => setReviewOpen(true)}>{pending ? "Đang lưu..." : <>Xác nhận{" "}<span className="doc-editor-confirm-tail">đơn</span></>}</button>}
         {state?.outcomeUnknown && <button className="button button-secondary" type="button" disabled={pending} onClick={() => { const original = lastSubmission.current; if (original && !submissionPending.current) { submissionPending.current = true; startTransition(() => formAction(original)); } }}>Thử lại đúng thao tác</button>}
       </div>
       {confirmable && <p className="muted doc-editor-hint">“Xác nhận đơn” mở bảng kiểm tra rồi lưu và xác nhận; “Lưu nháp” để sửa tiếp sau.</p>}
     </div>
 
     <div className="card card-pad doc-editor-extra" role="group" aria-label={kind === "order" ? "Ngày giao và ghi chú" : "Hiệu lực và ghi chú"}>
-      <div className="field"><label htmlFor="effectiveAt">{kind === "order" ? "Ngày giao dự kiến" : "Hiệu lực đến"}</label><input id="effectiveAt" name="effectiveAt" type="datetime-local" value={effectiveAt} onChange={(event) => setEffectiveAt(event.target.value)} required={kind === "quote"} /></div>
+      <DateField id="effectiveAt" name="effectiveAt" label={kind === "order" ? "Ngày giao dự kiến" : "Hiệu lực đến"} withTime defaultValue={effectiveAt} onChange={setEffectiveAt} required={kind === "quote"} />
       <div className="field"><label htmlFor="terms">Điều khoản / ghi chú</label><textarea id="terms" name="terms" rows={2} maxLength={1000} aria-describedby="terms-hint" value={terms} onChange={(event) => setTerms(event.target.value)} placeholder="Điều kiện giao, thanh toán hoặc lưu ý" /><small id="terms-hint" className="muted">{terms.length}/1.000</small></div>
     </div></div>
   </form>{reviewOpen && confirmable && preview?.success && <OrderReview formId={formId} customer={customer} site={site} siteAddress={sites.find((item) => item.id === siteId)?.address}
@@ -487,6 +511,6 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
         if (change.manualPriceVnd !== undefined && change.manualPriceVnd !== priceLine.manualPriceVnd) changeLines((current) => current.map(update));
         else { needPrice(); setLines((current) => current.map(update)); }
       }} />}{quickMode && <QuickCreatePanel key={quickMode} mode={quickMode} customerId={customerId} onClose={() => setQuickMode(null)}
-    onCustomerCreated={(created) => { const option = { id: created.id, label: created.name }; siteLoadRevision.current += 1; setCustomerChoices((current) => [...current, option]); setSitesByCustomer((current) => ({ ...current, [created.id]: [] })); setCustomer(option); setSite(null); invalidate(); setQuickMode("site"); }}
-    onSiteCreated={(created) => { siteLoadRevision.current += 1; setSitesByCustomer((current) => ({ ...current, [customerId]: [...(current[customerId] ?? []), created] })); setSite(siteOption(created)); invalidate(); setQuickMode(null); }} />}</>;
+    onCustomerCreated={(created) => { const option = { id: created.id, label: created.name }; siteLoadRevision.current += 1; setCustomerChoices((current) => [...current, option]); setSitesByCustomer((current) => ({ ...current, [created.id]: [] })); setCustomer(option); setSite(null); setSiteAuto(null); invalidate(); setQuickMode("site"); }}
+    onSiteCreated={(created) => { siteLoadRevision.current += 1; setSitesByCustomer((current) => ({ ...current, [customerId]: [...(current[customerId] ?? []), created] })); setSite(siteOption(created)); setSiteAuto(null); invalidate(); setQuickMode(null); }} />}</>;
 }

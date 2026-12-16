@@ -3178,3 +3178,53 @@ p.quick-reorder { margin: 0 0 12px; }
     .orders-table .orders-col-customer { left: 192px; max-width: 15rem; box-shadow: 8px 0 8px -8px rgb(16 34 58 / 0.25); }
   }
 }
+
+/* Tạo đơn bán (16/12): the pinned total panel is one row — the amount on the left, the buttons on the right. Number of
+   lines and the totals before discount show again when "Thêm giảm giá / tiền trả trước" is opened. */
+@media (max-width: 1439px) {
+  .doc-editor-footer { grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 0.75rem; padding: 10px 14px; }
+  .doc-editor-footer .doc-editor-totals { gap: 2px; }
+  .doc-editor-footer .doc-editor-summary { gap: 0.3rem; padding-bottom: 0; border-bottom: 0; }
+  .doc-editor-footer:not(.more-open) .doc-editor-summary > div:not(.doc-editor-total) { display: none; }
+  .doc-editor-footer:not(.more-open) .doc-editor-total { display: grid; gap: 0; justify-items: start; }
+  .doc-editor-footer:not(.more-open) .doc-editor-total dt { color: var(--muted); font-size: var(--font-size-caption); font-weight: 600; }
+  .doc-editor-footer:not(.more-open) .doc-editor-total dd { font-size: 20px; line-height: 1.2; text-align: left; white-space: nowrap; }
+  .doc-editor-footer .doc-editor-more-toggle { min-height: 28px; padding: 2px 0; font-size: var(--font-size-caption); }
+  .doc-editor-footer .doc-editor-total-hint { font-size: var(--font-size-caption); }
+  .doc-editor-footer > .doc-editor-actions { grid-column: 2; align-self: center; }
+  .doc-editor-footer .doc-editor-actions:has(> .doc-editor-confirm) { grid-template-columns: auto auto; }
+  .doc-editor-footer .doc-editor-actions .button { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .doc-editor-footer { grid-template-columns: minmax(0, 1fr) auto; padding: 8px 12px; }
+  .doc-editor-footer > .doc-editor-actions { grid-column: 2; }
+  .doc-editor-footer:not(.more-open) .doc-editor-total dd { font-size: 18px; }
+  .doc-editor-footer .doc-editor-actions { gap: 6px; }
+  .doc-editor-footer .doc-editor-actions .doc-editor-draft { padding-inline: 10px; }
+  .doc-editor-footer .doc-editor-actions .doc-editor-confirm { padding-inline: 14px; font-size: 15px; }
+  .doc-editor-confirm-tail { display: none; }
+  .doc-editor-footer .doc-editor-totals > * { min-width: 0; }
+  .doc-editor-footer:not(.more-open) .doc-editor-total dt, .doc-editor-footer .doc-editor-more-toggle { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .doc-editor-footer .doc-editor-more-toggle { display: block; text-align: left; }
+  .doc-editor-footer .doc-editor-more-toggle svg { display: none; }
+}
+/* Above the 5 bottom tabs, not under them. */
+@media (max-width: 1179px) {
+  .has-bottom-tabs .doc-editor-footer { bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+
+.doc-editor-site-note { margin: -4px 0 0; font-size: var(--font-size-caption); }
+
+/* Ô chọn ngày dd/mm/yyyy dùng chung (16/12). */
+.date-field-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.date-field-day { position: relative; flex: 1 1 10rem; min-width: 9.5rem; max-width: 13rem; }
+.date-field-day input[type="text"] { width: 100%; padding-right: 44px; font-variant-numeric: tabular-nums; }
+.date-field-calendar { position: absolute; top: 0; right: 0; bottom: 0; display: grid; place-items: center; width: 44px; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.date-field-calendar:hover:not(:disabled) { color: var(--primary-text); }
+.date-field .date-field-picker { position: absolute; right: 0; bottom: 0; width: 1px; min-width: 0; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.date-field .date-field-time { flex: 0 0 6.5rem; width: 6.5rem; font-variant-numeric: tabular-nums; }
+.date-field-quick { display: inline-flex; gap: 6px; }
+.date-field-quick button { min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: var(--font-size-label); font-weight: 600; cursor: pointer; }
+.date-field-quick button:hover:not(:disabled) { border-color: var(--primary); }
+.date-field-quick button[aria-pressed="true"] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-text); }
+.date-field-quick button:disabled { opacity: 0.5; cursor: not-allowed; }
