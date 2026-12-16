@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/button-link";
 import { ListPager } from "@/components/ui/list-pager";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ActionNotice } from "@/components/sales/action-notice";
+import { OrderFilterSheet } from "@/components/sales/order-filter-sheet";
 import { requireInternalPermission } from "@/lib/access/context";
 import { CORE_LIST_PAGE_SIZE, parseCoreListQuery, ilikePattern } from "@/lib/core-list";
 import { formatVnd, vnd } from "@/lib/core/money";
@@ -23,7 +24,7 @@ type Query = { notice?: string; error?: string; q?: string; state?: string; page
 
 const STATES = [
   { value: "", label: "Đang làm việc" },
-  { value: "PORTAL_WAITING", label: "Khách đặt · chờ duyệt" },
+  { value: "PORTAL_WAITING", label: "Khách đặt · chờ duyệt", shortLabel: "Chờ duyệt" },
   { value: "DRAFT", label: "Nháp" },
   { value: "CONFIRMED", label: "Đã xác nhận" },
   { value: "CANCELLED", label: "Đã hủy" },
@@ -79,10 +80,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     lines = (lineResult.data ?? []) as unknown as LineRow[];
   }
   const isFiltered = Boolean(list.q || list.state || seller || hasOrderDateFilter(dates));
+  // Filters folded behind the phone "Lọc" button: the seller and each of the four days.
+  const sheetCount = [seller, dates.createdFrom, dates.createdTo, dates.deliveryFrom, dates.deliveryTo].filter(Boolean).length;
   const sellerName = (id: string | null) => sellers.find((item) => item.id === id)?.name;
   const canCreate = access.permissions.has("orders.create");
   const currentLabel = STATES.find((state) => state.value === list.state)?.label ?? "Đang làm việc";
-  return <div className="page-stack">
+  return <div className="page-stack orders-page">
     <header className="page-heading">
       <div><h1>Đơn bán</h1><p className="lede">Bấm một dòng để mở đơn; mũi tên để xem nhanh hàng hóa ngay trong danh sách.</p></div>
       {canCreate && <div className="action-cluster"><ButtonLink href="/admin/orders/import" variant="secondary">Nhập từ Excel</ButtonLink><ButtonLink href="/admin/orders/new" variant="commerce">+ Tạo đơn bán</ButtonLink></div>}
@@ -90,22 +93,36 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
     <ActionNotice notice={query.notice} error={query.error} />
     <div className="list-layout">
       <AutoFilterForm className="card card-pad list-filters" aria-label="Bộ lọc đơn bán">
-        <label className="list-filters-search">Tìm kiếm<input type="search" name="q" defaultValue={list.q} placeholder="Mã đơn, tên khách hoặc công trình" /></label>
-        <label className="list-filters-search">NV bán hàng<select name="seller" defaultValue={sellerParam ?? ""}>
-          <option value="">Tất cả</option><option value="me">Đơn của tôi</option>
-          {sellers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select></label>
-        <label>Ngày tạo từ<input type="date" name="createdFrom" defaultValue={dates.createdFrom} /></label>
-        <label>Ngày tạo đến<input type="date" name="createdTo" defaultValue={dates.createdTo} /></label>
-        <label>Ngày giao từ<input type="date" name="deliveryFrom" defaultValue={dates.deliveryFrom} /></label>
-        <label>Ngày giao đến<input type="date" name="deliveryTo" defaultValue={dates.deliveryTo} /></label>
+        <label className="list-filters-search"><span className="orders-search-label">Tìm kiếm</span><input type="search" name="q" defaultValue={list.q} placeholder="Mã đơn, tên khách hoặc công trình" /></label>
+        <OrderFilterSheet activeCount={sheetCount} clearHref={isFiltered ? "/admin/orders" : undefined}>
+          <label className="list-filters-search">NV bán hàng<select name="seller" defaultValue={sellerParam ?? ""}>
+            <option value="">Tất cả</option><option value="me">Đơn của tôi</option>
+            {sellers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>
+          <label>Ngày tạo từ<input type="date" name="createdFrom" defaultValue={dates.createdFrom} /></label>
+          <label>Ngày tạo đến<input type="date" name="createdTo" defaultValue={dates.createdTo} /></label>
+          <label>Ngày giao từ<input type="date" name="deliveryFrom" defaultValue={dates.deliveryFrom} /></label>
+          <label>Ngày giao đến<input type="date" name="deliveryTo" defaultValue={dates.deliveryTo} /></label>
+        </OrderFilterSheet>
         <ListFilterGroup key={list.state} legend="Trạng thái đơn" name="state" value={list.state}
           options={STATES.map((state, index) => ({ ...state, count: countText(counts[index].data) }))} />
-        {isFiltered && <Link className="code-link" href="/admin/orders">Xóa lọc</Link>}
+        {isFiltered && <Link className="code-link orders-clear" href="/admin/orders">Xóa lọc</Link>}
       </AutoFilterForm>
       <section className="card list-main">
         <div className="section-head"><h2>{currentLabel}</h2><span className="scope-chip">{CORE_LIST_PAGE_SIZE} / trang</span></div>
-        {rows.length > 0 ? <div className="table-wrap"><table className="row-link-table">
+        {rows.length > 0 && <ul className="order-cards" aria-label="Danh sách đơn bán">{rows.map((order) => <li key={order.id}>
+          <Link className={`order-card${order.commercial_state === "CANCELLED" ? " row-muted" : ""}`} href={`/admin/orders/${order.id}`}>
+            <span className="order-card-top"><strong className="order-card-name">{order.customer_name_snapshot}</strong>
+              <span className="order-card-total mono">{formatVnd(vnd(order.total_vnd))}</span></span>
+            <span className="order-card-sub">{order.site_name_snapshot} · <span className="mono">{order.order_number}</span></span>
+            <span className="order-card-meta">
+              {order.commercial_state !== "CONFIRMED" && <StatusBadge tone={salesStateTone(order.commercial_state)}>{salesStateLabel(order.commercial_state)}</StatusBadge>}
+              <span>Giao: {salesDeliveryStateLabel(order.fulfillment_state).toLowerCase()}</span>
+              <span>{salesStateLabel(order.payment_state)}</span>
+            </span>
+            <span className="order-card-date">Ngày giao: {order.requested_delivery_at ? formatBusinessDate(order.requested_delivery_at) : "Chưa hẹn"}</span>
+          </Link></li>)}</ul>}
+        {rows.length > 0 ? <div className="table-wrap orders-table"><table className="row-link-table">
           <thead><tr><th><span className="sr-only">Xem nhanh</span></th><th>Mã đơn</th><th>Khách hàng / công trình</th><th className="numeric">Giá trị</th><th>Trạng thái</th><th>Giao hàng</th><th>Thanh toán</th><th>Ngày tạo</th><th>Ngày giao</th></tr></thead>
           <ExpandableRows columns={9} rows={rows.map((order) => {
             const href = `/admin/orders/${order.id}`;

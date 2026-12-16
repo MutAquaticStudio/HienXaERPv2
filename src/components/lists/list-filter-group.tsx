@@ -1,5 +1,6 @@
 /** One option of a left-panel filter; `count` is what the list holds for it (capped, e.g. "99+"). */
-export type FilterOption = { value: string; label: string; count?: number | string };
+/** `shortLabel` replaces the label on phones (CSS `.filter-label-short`), e.g. "Chờ duyệt" for "Khách đặt · chờ duyệt". */
+export type FilterOption = { value: string; label: string; shortLabel?: string; count?: number | string };
 
 /** Rows of a count query fetched with `.limit(100)`: up to 99 exactly, then "99+" (D29 list pattern). */
 export const countText = (rows: readonly unknown[] | null | undefined): number | string | undefined =>
@@ -14,7 +15,7 @@ export function ListFilterGroup({ legend, name, value, options }: { legend: stri
     <legend>{legend}</legend>
     {options.map((option) => <label className="list-filter-option" key={option.value || "default"}>
       <input type="radio" name={name} value={option.value} defaultChecked={value === option.value} />
-      <span>{option.label}</span>
+      {option.shortLabel ? <span><span className="filter-label-long">{option.label}</span><span className="filter-label-short" aria-hidden="true">{option.shortLabel}</span></span> : <span>{option.label}</span>}
       {option.count !== undefined && <span className="list-filter-count">{option.count}</span>}
     </label>)}
   </fieldset>;
