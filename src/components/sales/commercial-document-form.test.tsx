@@ -2,10 +2,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { CommercialDocumentForm } from "./commercial-document-form";
 
-const mocks = vi.hoisted(() => ({ save: vi.fn(), preview: vi.fn(), sites: vi.fn(), customers: vi.fn(), debt: vi.fn(), last: vi.fn(), book: vi.fn() }));
+const mocks = vi.hoisted(() => ({ save: vi.fn(), preview: vi.fn(), sites: vi.fn(), customers: vi.fn(), debt: vi.fn(), last: vi.fn(), lastSite: vi.fn(), book: vi.fn() }));
 vi.mock("@/modules/sales/order-price-book-actions", () => ({ loadOrderPriceBookAction: mocks.book }));
 vi.mock("@/modules/sales/customer-debt-actions", () => ({ loadCustomerDebtAction: mocks.debt }));
-vi.mock("@/modules/sales/repeat-order-actions", () => ({ loadLastOrderAction: mocks.last }));
+vi.mock("@/modules/sales/repeat-order-actions", () => ({ loadLastOrderAction: mocks.last, loadLastOrderSiteAction: mocks.lastSite }));
 vi.mock("@/modules/sales/actions", () => ({
   createQuotationAction: mocks.save, createSalesOrderAction: mocks.save,
   updateQuotationDraftAction: mocks.save, updateSalesOrderDraftAction: mocks.save,
@@ -35,6 +35,7 @@ beforeEach(() => {
   mocks.customers.mockResolvedValue([]);
   mocks.debt.mockResolvedValue({ outstandingVnd: "5000000", overdueVnd: "1000000", openCount: 2 });
   mocks.book.mockResolvedValue(null);
+  mocks.lastSite.mockResolvedValue(null);
 });
 afterEach(cleanup);
 
@@ -201,15 +202,38 @@ it("does not silently save the valid subset of a multiline draft", async () => {
   expect(mocks.save).not.toHaveBeenCalled();
 });
 
-it("does not auto-select a site when the user changes customer (SPEC-JOURNEY-003)", async () => {
+const twoSites = [{ id: "site-b", name: "Công trình B", address: "Địa chỉ B" }, { id: "site-b2", name: "Kho B2", address: "Địa chỉ B2" }];
+
+it("takes the customer's only site at once and says so (Owner 16/12)", async () => {
   const { container } = render(<CommercialDocumentForm {...props} />);
   expect(container.querySelector<HTMLInputElement>("input[name=customerId]")?.value).toBe("");
   pickCustomer("Khách B");
-  await waitFor(() => expect(mocks.sites).toHaveBeenCalledWith("order", "customer-b", ""));
+  await waitFor(() => expect(container.querySelector<HTMLInputElement>("input[name=siteId]")?.value).toBe("site-b"));
+  expect(mocks.lastSite).not.toHaveBeenCalled();
+  expect(screen.getByText("Khách chỉ có công trình này nên đã tự chọn.")).toBeInTheDocument();
+});
+
+it("starts on the site of the customer's latest order when there are several, and it can be changed", async () => {
+  mocks.sites.mockResolvedValue(twoSites);
+  mocks.lastSite.mockResolvedValue("site-b2");
+  const { container } = render(<CommercialDocumentForm {...props} />);
+  pickCustomer("Khách B");
+  await waitFor(() => expect(container.querySelector<HTMLInputElement>("input[name=siteId]")?.value).toBe("site-b2"));
+  expect(mocks.lastSite).toHaveBeenCalledWith("customer-b");
+  expect(screen.getByText(/Tự chọn theo đơn gần nhất của khách/)).toBeInTheDocument();
+  const site = screen.getByRole("combobox", { name: "Công trình / điểm giao" });
+  fireEvent.focus(site);
+  fireEvent.mouseDown(screen.getByRole("option", { name: /Công trình B/ }));
+  expect(container.querySelector<HTMLInputElement>("input[name=siteId]")?.value).toBe("site-b");
+  expect(screen.queryByText(/Tự chọn theo đơn gần nhất/)).not.toBeInTheDocument();
+});
+
+it("leaves the site for the seller when the customer has several and no earlier order", async () => {
+  mocks.sites.mockResolvedValue(twoSites);
+  const { container } = render(<CommercialDocumentForm {...props} />);
+  pickCustomer("Khách B");
   await waitFor(() => expect(screen.getByRole("combobox", { name: "Công trình / điểm giao" })).toHaveFocus());
   expect(container.querySelector<HTMLInputElement>("input[name=siteId]")?.value).toBe("");
-  fireEvent.keyDown(screen.getByRole("combobox", { name: "Công trình / điểm giao" }), { key: "Enter" });
-  expect(container.querySelector<HTMLInputElement>("input[name=siteId]")?.value).toBe("site-b");
 });
 
 it("retries an unknown outcome with the exact captured payload and operation ID", async () => {
@@ -372,7 +396,8 @@ it("shows the seller choice only to the owner, defaulting to the customer's sale
 });
 
 it("repeats the customer's last order: copies sellable lines and its site, prices again", async () => {
-  mocks.last.mockResolvedValue({ orderNumber: "DH-0009", siteId: "site-b", lines: [
+  mocks.sites.mockResolvedValue(twoSites);
+  mocks.last.mockResolvedValue({ orderNumber: "DH-0009", orderedAt: "2026-12-12T03:00:00Z", siteId: "site-b", lines: [
     { materialId: "stone", uomId: "uom-m3", quantity: "3.5" },
     { materialId: "gone", uomId: "uom-x", quantity: "1" },
   ] });
@@ -384,7 +409,8 @@ it("repeats the customer's last order: copies sellable lines and its site, price
   expect(mocks.last).toHaveBeenCalledWith("customer-b");
   expect(quantity()).toHaveValue("3,5");
   expect(screen.getByRole("combobox", { name: "Công trình / điểm giao" })).toHaveValue("Công trình B");
-  expect(screen.getByText(/Đã chép 1 dòng từ đơn DH-0009, bỏ 1 vật tư không còn bán/)).toBeInTheDocument();
+  const note = screen.getByText(/Đã chép 1 dòng từ đơn ngày 12\/12(\/2026)?, bỏ 1 vật tư không còn bán/);
+  expect(note).toHaveClass("form-message", "success");
   expect(screen.queryByRole("button", { name: "Lặp đơn trước" })).not.toBeInTheDocument();
 });
 
