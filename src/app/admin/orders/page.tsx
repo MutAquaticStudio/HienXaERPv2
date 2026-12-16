@@ -1,5 +1,5 @@
 import { applyDocumentListScope } from "@/lib/document-list-scope";
-import { formatBusinessDate, formatBusinessDateTime } from "@/lib/core/business-time";
+import { formatBusinessDate, formatBusinessDateShort, formatBusinessDateTime } from "@/lib/core/business-time";
 import { formatQuantity } from "@/lib/core/quantity";
 import { ExpandableRows } from "@/components/lists/expandable-rows";
 import { ListFilterGroup, countText } from "@/components/lists/list-filter-group";
@@ -84,6 +84,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const sheetCount = [seller, dates.createdFrom, dates.createdTo, dates.deliveryFrom, dates.deliveryTo].filter(Boolean).length;
   const sellerName = (id: string | null) => sellers.find((item) => item.id === id)?.name;
   const canCreate = access.permissions.has("orders.create");
+  const now = new Date();
+  // Short day in the table ("14/11"; another year keeps it), the full day on hover.
+  const day = (value: string) => <time dateTime={value} title={formatBusinessDate(value)}>{formatBusinessDateShort(value, now)}</time>;
   const currentLabel = STATES.find((state) => state.value === list.state)?.label ?? "Đang làm việc";
   return <div className="page-stack orders-page">
     <header className="page-heading">
@@ -123,20 +126,19 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <span className="order-card-date">Ngày giao: {order.requested_delivery_at ? formatBusinessDate(order.requested_delivery_at) : "Chưa hẹn"}</span>
           </Link></li>)}</ul>}
         {rows.length > 0 ? <div className="table-wrap orders-table"><table className="row-link-table">
-          <thead><tr><th><span className="sr-only">Xem nhanh</span></th><th>Mã đơn</th><th>Khách hàng / công trình</th><th className="numeric">Giá trị</th><th>Trạng thái</th><th>Giao hàng</th><th>Thanh toán</th><th>Ngày tạo</th><th>Ngày giao</th></tr></thead>
-          <ExpandableRows columns={9} rows={rows.map((order) => {
+          <thead><tr><th className="orders-col-toggle"><span className="sr-only">Xem nhanh</span></th><th className="orders-col-code">Mã đơn</th><th className="orders-col-customer">Khách hàng / công trình</th><th className="numeric">Giá trị</th><th>Trạng thái</th><th>Tình trạng</th><th className="orders-col-date">Ngày tạo</th><th className="orders-col-date">Ngày giao</th></tr></thead>
+          <ExpandableRows columns={8} rows={rows.map((order) => {
             const href = `/admin/orders/${order.id}`;
             const orderLines = lines.filter((line) => line.sales_order_id === order.id);
             return { id: order.id, label: order.order_number, className: order.commercial_state === "CANCELLED" ? "row-muted" : undefined,
               cells: <>
-                <td className="mono" data-label="Mã đơn"><Link className="code-link" href={href} tabIndex={-1}>{order.order_number}</Link>{sellerName(order.sales_owner_employee_id) && <small className="table-subline seller-subline">NV: {sellerName(order.sales_owner_employee_id)}</small>}</td>
-                <td className="row-title" data-label="Khách hàng"><Link className="code-link row-link" href={href}>{order.customer_name_snapshot}</Link><small className="table-subline">{order.site_name_snapshot}</small></td>
+                <td className="mono orders-col-code" data-label="Mã đơn"><Link className="code-link" href={href} tabIndex={-1}>{order.order_number}</Link>{sellerName(order.sales_owner_employee_id) && <small className="table-subline seller-subline">NV: {sellerName(order.sales_owner_employee_id)}</small>}</td>
+                <td className="row-title orders-col-customer" data-label="Khách hàng"><Link className="code-link row-link" href={href}>{order.customer_name_snapshot}</Link><small className="table-subline">{order.site_name_snapshot}</small></td>
                 <td className="numeric mono" data-label="Giá trị">{formatVnd(vnd(order.total_vnd))}</td>
                 <td data-label="Trạng thái"><StatusBadge tone={salesStateTone(order.commercial_state)}>{salesStateLabel(order.commercial_state)}</StatusBadge></td>
-                <td data-label="Giao hàng">{salesDeliveryStateLabel(order.fulfillment_state)}</td>
-                <td data-label="Thanh toán">{salesStateLabel(order.payment_state)}</td>
-                <td data-label="Ngày tạo">{formatBusinessDate(order.created_at)}</td>
-                <td data-label="Ngày giao">{order.requested_delivery_at ? formatBusinessDate(order.requested_delivery_at) : <span className="muted">Chưa hẹn</span>}</td>
+                <td className="orders-col-progress" data-label="Tình trạng">Giao: {salesDeliveryStateLabel(order.fulfillment_state).toLowerCase()}<small className="table-subline">{salesStateLabel(order.payment_state)}</small></td>
+                <td data-label="Ngày tạo">{day(order.created_at)}</td>
+                <td data-label="Ngày giao">{order.requested_delivery_at ? day(order.requested_delivery_at) : <span className="muted">Chưa hẹn</span>}</td>
               </>,
               detail: <div className="row-expansion-grid">
                 <section><h3>Hàng hóa</h3>{orderLines.length ? <ul className="clean-list">{orderLines.map((line) => <li key={line.line_number}>

@@ -65,26 +65,35 @@ it("shows each order's seller and filters \"Đơn của tôi\" (D38)", async () 
   expect(screen.queryByText("SO-2026-000122")).not.toBeInTheDocument();
 });
 
-it("labels a partly delivered order as delivery, not payment", async () => {
+it("labels a partly delivered order as delivery, not payment, in one two-line \"Tình trạng\" column", async () => {
   m.tables.sales_order_read = [{ ...order, sales_owner_employee_id: "e1", fulfillment_state: "PARTIAL", payment_state: "PARTIAL" }];
   m.tables.sales_orders = [{ id: "o1", commercial_state: "DRAFT" }];
   render(await Page({ searchParams: Promise.resolve({}) }));
-  expect(screen.getByRole("cell", { name: "Đã giao một phần" })).toBeInTheDocument();
-  expect(screen.getByRole("cell", { name: "Thanh toán một phần" })).toBeInTheDocument();
+  const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
+  expect(headers).toContain("Tình trạng");
+  expect(headers).not.toContain("Giao hàng");
+  expect(headers).not.toContain("Thanh toán");
+  const progress = screen.getByRole("link", { name: "Anh Tuấn" }).closest("tr")!.querySelector('td[data-label="Tình trạng"]')!;
+  expect(progress).toHaveTextContent("Giao: đã giao một phần");
+  expect(progress.querySelector(".table-subline")).toHaveTextContent("Thanh toán một phần");
 });
 
-it("shows the delivery day beside the creation day, \"Chưa hẹn\" when no day was set", async () => {
+it("shows the delivery day beside the creation day, short within this year, \"Chưa hẹn\" when no day was set", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-16T03:00:00Z"));
   m.tables.sales_order_read = [
     { ...order, sales_owner_employee_id: "e1", requested_delivery_at: "2026-11-14T01:00:00Z" },
-    { ...order, id: "o2", order_number: "SO-2026-000122", customer_name_snapshot: "KH01", commercial_state: "CONFIRMED", requested_delivery_at: null },
+    { ...order, id: "o2", order_number: "SO-2026-000122", customer_name_snapshot: "KH01", commercial_state: "CONFIRMED", requested_delivery_at: null, created_at: "2025-12-30T01:00:00Z" },
   ];
   render(await Page({ searchParams: Promise.resolve({ state: "ALL" }) }));
+  vi.useRealTimers();
   const headers = screen.getAllByRole("columnheader").map((header) => header.textContent);
   expect(headers.indexOf("Ngày giao")).toBe(headers.indexOf("Ngày tạo") + 1);
   const first = screen.getByRole("link", { name: "Anh Tuấn" }).closest("tr")!;
-  expect(within(first).getByText("23/10/2026")).toBeInTheDocument();
-  expect(within(first).getByText("14/11/2026")).toBeInTheDocument();
+  expect(within(first).getByText("23/10")).toHaveAttribute("title", "23/10/2026");
+  expect(within(first).getByText("14/11")).toHaveAttribute("dateTime", "2026-11-14T01:00:00Z");
   const second = screen.getByRole("link", { name: "KH01" }).closest("tr")!;
+  expect(within(second).getByText("30/12/2025")).toBeInTheDocument();
   expect(within(second).getByText("Chưa hẹn")).toBeInTheDocument();
 });
 

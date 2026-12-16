@@ -26,6 +26,13 @@ export function formatBusinessDate(value: string) {
   }).format(date);
 }
 
+/** A short business date for tight tables: "14/11" in the current business year, "30/12/2025" otherwise. */
+export function formatBusinessDateShort(value: string, now: Date | string = new Date()) {
+  const full = formatBusinessDate(value);
+  const year = businessDay(value).slice(0, 4);
+  return year && year === businessDay(now).slice(0, 4) ? full.slice(0, 5) : full;
+}
+
 export function formatBusinessDateTime(value: string) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Chưa có dữ liệu";

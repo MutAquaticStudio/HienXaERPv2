@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessDay, businessDaysBetween, formatBusinessDate, formatBusinessDateTime, isBusinessDay, parseBusinessDateTime, shiftBusinessDay } from "./business-time";
+import { businessDay, businessDaysBetween, formatBusinessDate, formatBusinessDateShort, formatBusinessDateTime, isBusinessDay, parseBusinessDateTime, shiftBusinessDay } from "./business-time";
 import { formatQuantity } from "./quantity";
 
 describe("business document display", () => {
@@ -63,4 +63,12 @@ describe("business document display", () => {
     expect(formatQuantity("1234.567000")).toBe("1.234,567");
     expect(formatQuantity("0.000001")).toBe("0,000001");
   });
+});
+
+it("writes a short date without the year inside the current business year", () => {
+  expect(formatBusinessDateShort("2026-11-14T01:00:00Z", "2026-12-16T03:00:00Z")).toBe("14/11");
+  expect(formatBusinessDateShort("2025-12-30T01:00:00Z", "2026-12-16T03:00:00Z")).toBe("30/12/2025");
+  // 31/12 17:30 UTC is already 1 January in Vietnam.
+  expect(formatBusinessDateShort("2026-12-31T17:30:00Z", "2027-01-01T02:00:00Z")).toBe("01/01");
+  expect(formatBusinessDateShort("not-a-date", "2026-12-16T03:00:00Z")).toBe("Chưa có dữ liệu");
 });
