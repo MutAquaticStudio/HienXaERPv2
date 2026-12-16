@@ -10,8 +10,12 @@ vi.mock("@/lib/supabase/server", () => ({
       const chain: Record<string, unknown> = {};
       for (const name of ["select", "eq", "order", "is", "not", "limit"]) chain[name] = () => chain;
       chain.then = (resolve: (value: unknown) => void) => resolve(
-        table === "workforce_read" ? { data: [{ id: "a", display_name: "An", active: true, work_item_id: "w9", current_work: "PG-1 · Giao cát" },
-          { id: "b", display_name: "Bình", active: true, work_item_id: null, current_work: null }, { id: "c", display_name: "Cường", active: true, work_item_id: null, current_work: null }], error: null }
+        // Owner 16/12: the owner account is not field staff and is never offered work.
+        table === "employee_branch_access" ? { data: ["a", "b", "c"].map((id) => ({ employees: { id, display_name: id, active: true }, roles: { code: "builtin_worker" } }))
+          .concat([{ employees: { id: "o", display_name: "Chủ", active: true }, roles: { code: "owner" } }]), error: null }
+        : table === "workforce_read" ? { data: [{ id: "a", display_name: "An", active: true, work_item_id: "w9", current_work: "PG-1 · Giao cát" },
+          { id: "b", display_name: "Bình", active: true, work_item_id: null, current_work: null }, { id: "c", display_name: "Cường", active: true, work_item_id: null, current_work: null },
+          { id: "o", display_name: "Chủ", active: true, work_item_id: null, current_work: null }], error: null }
         : table === "attendance_records" ? { data: [{ employee_id: "c" }], error: null }
         : table === "delivery_read" ? { data: null, error: null, count: 2 }
         : { data: [
@@ -35,6 +39,7 @@ it("việc chưa có người làm: giao nhanh cho người rảnh (trong ca tr�
   expect(jobs).toHaveLength(2);
   const picks = within(jobs[0]).getAllByRole("button", { name: /^Giao cho/ }).map((button) => button.textContent);
   expect(picks).toEqual(["Giao cho Cường · đang trong ca", "Giao cho Bình"]);
+  expect(screen.queryByRole("option", { name: /Chủ/ })).toBeNull();
   expect(within(jobs[0]).getByRole("button", { name: "Để thợ tự nhận trên app" })).toBeInTheDocument();
   expect(within(jobs[1]).queryByRole("button", { name: "Để thợ tự nhận trên app" })).toBeNull();
   expect(within(jobs[1]).getByText(/đang chờ thợ tự nhận/)).toBeInTheDocument();

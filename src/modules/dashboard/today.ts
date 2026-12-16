@@ -1,6 +1,7 @@
 import "server-only";
 
 import { formatBusinessDate, formatBusinessDateTime } from "@/lib/core/business-time";
+import { loadForgottenShifts } from "@/modules/attendance/forgotten-shifts";
 import { formatVnd, vnd } from "@/lib/core/money";
 import type { createServerSupabase } from "@/lib/supabase/server";
 import { CASHBOOK_PERMISSIONS } from "@/lib/access/policy";
@@ -117,12 +118,10 @@ export async function loadTodayFacts(supabase: Supabase, branchId: string, permi
       return error || !data ? null : { count: Number((data as { unmatched_count: number }).unmatched_count ?? 0) };
     }),
     settle(can("attendance.manage"), async () => {
-      const { data, error, count } = await supabase.from("attendance_records").select("work_date, employees(display_name)", { count: "exact" })
-        .eq("branch_id", branchId).not("clock_in_at", "is", null).is("clock_out_at", null).lt("work_date", today).order("work_date").limit(1);
-      if (error) return null;
-      const row = first(data as unknown as { work_date: string; employees: { display_name: string } | { display_name: string }[] | null }[]);
-      const person = Array.isArray(row?.employees) ? row?.employees[0] : row?.employees;
-      return { count: count ?? 0, firstName: person?.display_name ?? null, firstDay: row?.work_date ?? null };
+      // Same count as "ca quên ra ca" on Nhân công (loadForgottenShifts).
+      const result = await loadForgottenShifts(supabase, branchId, today, 1);
+      if (!result) return null;
+      return { count: result.count, firstName: result.rows[0]?.name ?? null, firstDay: result.rows[0]?.workDate ?? null };
     }),
     settle(can("inventory.read"), async () => {
       const { error, count } = await supabase.from("low_stock_alert_read").select("threshold_id", { count: "exact", head: true }).eq("branch_id", branchId);

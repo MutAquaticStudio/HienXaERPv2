@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireInternalPermission } from "@/lib/access/context";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { listFieldStaff, onlyFieldStaff } from "@/modules/workforce/field-staff";
 import { AttendanceCellForm, type ShiftOption } from "@/modules/attendance/forms";
 import { monthSummaries, personDays, summaryChips, workedHours } from "@/modules/attendance/month";
 import { formatClock, monthDays, shiftMonth } from "@/modules/attendance/presentation";
@@ -25,7 +26,7 @@ export default async function MonthAttendancePage({ searchParams }: { searchPara
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(query.thang ?? "") && query.thang! <= thisMonth ? query.thang! : thisMonth;
   const days = monthDays(month);
   const supabase = await createServerSupabase();
-  const [peopleResult, shiftResult, recordResult, planResult, periodResult] = await Promise.all([
+  const [peopleResult, shiftResult, recordResult, planResult, periodResult, staffResult] = await Promise.all([
     supabase.from("workforce_read").select("id, display_name").eq("branch_id", access.branchId).eq("active", true).order("display_name"),
     supabase.from("work_shifts").select("id, code, name, start_time, end_time, break_minutes, active").eq("branch_id", access.branchId).order("start_time"),
     supabase.from("attendance_records").select("id, employee_id, work_date, shift_id, status, clock_in_at, clock_out_at, worked_minutes, late_minutes, early_minutes, overtime_minutes, note, source, auto_closed_at")
@@ -33,12 +34,15 @@ export default async function MonthAttendancePage({ searchParams }: { searchPara
     supabase.from("shift_assignments").select("employee_id, work_date, shift_id").eq("branch_id", access.branchId).is("cancelled_at", null)
       .gte("work_date", days[0]).lte("work_date", days[days.length - 1]),
     supabase.from("attendance_periods").select("period_start, period_end, reopened_at").eq("branch_id", access.branchId).order("period_start", { ascending: false }).limit(24),
+    listFieldStaff(supabase, access.branchId),
   ]);
-  if ([peopleResult, shiftResult, recordResult, planResult, periodResult].some((result) => result.error)) throw new Error("Không tải được chấm công tháng.");
-  const people = [...new Map(((peopleResult.data ?? []) as { id: string; display_name: string }[]).map((person) => [person.id, person] as const)).values()];
+  if ([peopleResult, shiftResult, recordResult, planResult, periodResult, staffResult].some((result) => result.error)) throw new Error("Không tải được chấm công tháng.");
   const shifts = (shiftResult.data ?? []) as ShiftOption[];
   const records = (recordResult.data ?? []) as TimesheetRecord[];
   const plans = (planResult.data ?? []) as TimesheetPlan[];
+  // Owner 16/12: field staff only; anyone who already has a record or a planned shift this month stays, so no timesheet entry is hidden.
+  const people = onlyFieldStaff([...new Map(((peopleResult.data ?? []) as { id: string; display_name: string }[]).map((person) => [person.id, person] as const)).values()],
+    staffResult.data ?? [], [...records.map((record) => record.employee_id), ...plans.map((plan) => plan.employee_id)]);
   const periods = ((periodResult.data ?? []) as Period[]).filter((period) => !period.reopened_at);
   const isLocked = (date: string) => periods.some((period) => date >= period.period_start && date <= period.period_end);
   const monthLocked = days.every(isLocked);

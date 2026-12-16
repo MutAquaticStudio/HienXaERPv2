@@ -6,6 +6,7 @@ import { formatBusinessDateTime } from "@/lib/core/business-time";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { assignWorkItemAction, publishWorkItemAction } from "@/modules/workforce/actions";
 import { boardPeople, freePeople, type BoardPerson, type BoardWorker } from "@/modules/workforce/assign-board";
+import { listFieldStaff, onlyFieldStaff } from "@/modules/workforce/field-staff";
 
 type Job = { id: string; job_number: string; customer_name: string; site_name: string | null; service_type: string; scheduled_start: string;
   execution_state: string; work_item_id: string | null; work_state: string | null; work_version: number | null };
@@ -25,16 +26,18 @@ export default async function AssignWorkPage({ searchParams }: { searchParams: P
   const canDelivery = access.permissions.has("delivery.read");
   const supabase = await createServerSupabase();
   const none = Promise.resolve({ data: [], error: null, count: 0 });
-  const [workerResult, shiftResult, jobResult, deliveryResult] = await Promise.all([
+  const [workerResult, shiftResult, jobResult, deliveryResult, staffResult] = await Promise.all([
     supabase.from("workforce_read").select("id, display_name, active, work_item_id, current_work").eq("branch_id", access.branchId).order("display_name"),
     supabase.from("attendance_records").select("employee_id").eq("branch_id", access.branchId).eq("work_date", today()).not("clock_in_at", "is", null).is("clock_out_at", null),
     canService ? supabase.from("service_job_read").select("id, job_number, customer_name, site_name, service_type, scheduled_start, execution_state, work_item_id, work_state, work_version")
       .eq("branch_id", access.branchId).eq("execution_state", "SCHEDULED").order("scheduled_start").limit(50) : none,
     canDelivery ? supabase.from("delivery_read").select("id", { count: "exact", head: true }).eq("branch_id", access.branchId).eq("execution_state", "PLANNED") : none,
+    listFieldStaff(supabase, access.branchId),
   ]);
-  if (workerResult.error || jobResult.error) throw new Error("Không tải được việc cần giao.");
+  if (workerResult.error || jobResult.error || staffResult.error) throw new Error("Không tải được việc cần giao.");
   const inShift = new Set(((shiftResult.data ?? []) as { employee_id: string }[]).map((row) => row.employee_id));
-  const people = boardPeople((workerResult.data ?? []) as BoardWorker[], inShift);
+  // Owner 16/12: only workers, drivers and warehouse staff — never the owner, accountant or a manager.
+  const people = boardPeople(onlyFieldStaff((workerResult.data ?? []) as BoardWorker[], staffResult.data ?? []), inShift);
   const free = freePeople(people);
   const jobs = ((jobResult.data ?? []) as Job[]).filter((job) => !job.work_item_id || job.work_state === "AVAILABLE");
   const deliveriesWaiting = deliveryResult.count ?? 0;
