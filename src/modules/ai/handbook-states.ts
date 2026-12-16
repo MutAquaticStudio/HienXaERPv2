@@ -8,7 +8,7 @@ export const AI_HANDBOOK_STATES = `## Giá trị trạng thái (lọc bằng mã
   - fulfillment_state: NOT_STARTED = Chưa thực hiện; PARTIAL = Đã giao một phần; FULFILLED = Đã giao đủ; CLOSED_REMAINDER = Đã đóng phần còn lại.
   - payment_state: NOT_DUE = Chưa phát sinh (chưa có công nợ); UNPAID = Chưa thanh toán; PARTIAL = Thanh toán một phần; PAID = Đã thanh toán.
 - Phiếu giao (delivery_read)
-  - execution_state: PLANNED = Chờ phân giao; ASSIGNED = Đã phân giao; DISPATCHED = Đang giao; ARRIVED = Đã tới nơi; RESULT_SUBMITTED = Chờ xác minh; VERIFIED = Đã xác minh; CANCELLED = Đã hủy.
+  - execution_state: PLANNED = Chưa phân người; ASSIGNED = Đã phân người · chờ bốc hàng; DISPATCHED = Đang giao; ARRIVED = Đã tới nơi; RESULT_SUBMITTED = Chờ xác minh; VERIFIED = Đã xác minh; CANCELLED = Đã hủy.
   - result_kind: FULL = Đủ; PARTIAL = Giao thiếu; FAILED = Không giao được.
 - Đơn mua (purchase_order_read)
   - state: DRAFT = Chờ nhận hàng; CONFIRMED = Đang nhận hàng; CLOSED = Đã ghi đủ nguồn nhận; CANCELLED = Đã hủy.

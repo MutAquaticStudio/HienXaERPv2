@@ -8,8 +8,8 @@ type StatusTone = "success" | "warning" | "info" | "danger";
 
 export function deliveryStateLabel(value: string) {
   return lookupLabel({
-    PLANNED: "Chờ phân giao",
-    ASSIGNED: "Đã phân giao",
+    PLANNED: "Chưa phân người",
+    ASSIGNED: "Đã phân người · chờ bốc hàng",
     DISPATCHED: "Đang giao",
     ARRIVED: "Đã tới nơi",
     RESULT_SUBMITTED: "Chờ xác minh",

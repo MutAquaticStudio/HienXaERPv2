@@ -155,8 +155,8 @@ async function OperationsRow({ access, from, to }: { access: DashboardAccess; fr
     access.permissions.has("finance.ar.read") ? loadDebtAging(supabase, access.branchId).catch(() => null) : Promise.resolve(undefined),
   ]);
   const deliverySegments = deliveries ? [
-    { key: "waiting", label: "Chờ phân giao", value: deliveries.waiting, className: "seg-waiting" },
-    { key: "assigned", label: "Đã phân giao", value: deliveries.assigned, className: "seg-assigned" },
+    { key: "waiting", label: "Chưa phân người", value: deliveries.waiting, className: "seg-waiting" },
+    { key: "assigned", label: "Đã phân người · chờ bốc hàng", value: deliveries.assigned, className: "seg-assigned" },
     { key: "onTheWay", label: "Đang giao", value: deliveries.onTheWay, className: "seg-moving" },
     { key: "done", label: "Đã giao", value: deliveries.done, className: "seg-done" },
   ] : [];

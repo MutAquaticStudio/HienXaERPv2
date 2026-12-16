@@ -1,3 +1,4 @@
+import { businessDay, businessDaysBetween } from "@/lib/core/business-time";
 import { formatQuantity } from "@/lib/core/quantity";
 
 /** Giao diện gọn (14/12): the office's delivery screen has three tabs. */
@@ -24,14 +25,30 @@ export function carrierName(row: BoardDelivery, names: ReadonlyMap<string, strin
 export function deliveryStatus(row: BoardDelivery, names: ReadonlyMap<string, string>): { text: string; tone: "info" | "warning" | "success" | "muted"; check?: boolean } {
   const who = carrierName(row, names);
   switch (row.execution_state) {
-    case "PLANNED": return { text: "Chưa giao cho ai", tone: "warning" };
-    case "ASSIGNED": return { text: `Đã giao cho ${who ?? "tài xế"} — chờ lấy hàng lên xe`, tone: "info" };
+    // "Đã giao" is kept for goods the customer has received; before that the delivery is only "phân" to someone.
+    case "PLANNED": return { text: "Chưa phân người", tone: "warning" };
+    case "ASSIGNED": return { text: `Đã phân cho ${who ?? "tài xế"} · chờ bốc hàng`, tone: "info" };
     case "DISPATCHED": case "ARRIVED": return { text: `${who ?? "Tài xế"} đang giao`, tone: "info" };
     case "RESULT_SUBMITTED": return { text: row.result_kind === "FULL" ? "Đã giao, chờ văn phòng xác minh" : "Tài xế báo thiếu / hỏng — cần kiểm tra", tone: "warning", check: true };
     case "VERIFIED": return { text: row.result_kind === "FULL" ? "Đã giao, nợ đã tự ghi cho khách"
       : row.result_kind === "PARTIAL" ? "Giao thiếu đã kiểm tra, nợ ghi theo số giao được" : "Không giao được, hàng đã về kho", tone: row.result_kind === "FULL" ? "success" : "muted" };
     default: return { text: "", tone: "muted" };
   }
+}
+
+/** "Trễ 2 ngày" once the appointment is on an earlier business day, "Trễ 3 giờ" on the same day; null when not late yet. */
+export function lateness(scheduledAt: string | null, now: Date = new Date()) {
+  if (!scheduledAt) return null;
+  const late = now.getTime() - new Date(scheduledAt).getTime();
+  if (!(late > 0)) return null;
+  const days = businessDaysBetween(businessDay(scheduledAt), businessDay(now));
+  return { ms: late, text: days >= 1 ? `Trễ ${days} ngày` : `Trễ ${Math.max(1, Math.floor(late / 3_600_000))} giờ` };
+}
+
+/** Chờ giao: nobody assigned first, then the late ones (longest late first), then the nearest appointment; no appointment last. */
+export function sortWaiting<T extends { execution_state: string; scheduled_at: string | null }>(rows: T[]) {
+  const time = (row: T) => row.scheduled_at ? new Date(row.scheduled_at).getTime() : Number.POSITIVE_INFINITY;
+  return [...rows].sort((a, b) => Number(b.execution_state === "PLANNED") - Number(a.execution_state === "PLANNED") || time(a) - time(b));
 }
 
 export type BoardLine = { delivery_id: string; material_name_snapshot: string; planned_base_quantity: string; base_uom_symbol: string };
