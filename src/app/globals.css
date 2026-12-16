@@ -3095,3 +3095,60 @@ p.quick-reorder { margin: 0 0 12px; }
 .price-book-unit-row td { background: var(--surface-sunken); border-top-style: dashed; }
 .price-book-unit-name { font-weight: 600; }
 .price-book-suggest { display: block; margin: 4px 0 0 auto; padding: 2px 0; border: 0; background: none; color: var(--primary); font: inherit; font-size: var(--font-size-caption); cursor: pointer; text-decoration: underline; white-space: nowrap; }
+
+/* Danh sách đơn bán trên điện thoại (dưới 768px): tìm kiếm + nút "Lọc" (tấm trượt từ dưới lên) + hàng trạng thái cuộn ngang,
+   mỗi đơn là một thẻ. Từ 768px trở lên giữ nguyên bảng và bộ lọc như cũ. */
+.filter-label-short { display: none; }
+.order-cards { display: none; }
+@media (min-width: 768px) {
+  .orders-filter-toggle, .orders-filter-backdrop, .orders-filter-head, .orders-filter-foot { display: none; }
+  .orders-filter-more, .orders-filter-panel { display: contents; }
+}
+@media (max-width: 767px) {
+  .orders-page { gap: 10px; }
+  .orders-page > .page-heading { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0; }
+  .orders-page > .page-heading h1 { margin: 0; }
+  .orders-page > .page-heading .lede, .orders-page > .page-heading a[href="/admin/orders/import"] { display: none; }
+  /* No entrance animation here: an animated block would trap the fixed filter sheet inside it (under the bottom tabs). */
+  .orders-page > .list-layout { gap: 10px; animation: none; }
+  .orders-page .list-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; padding: 10px; }
+  .orders-page .list-filters-search { grid-column: auto; }
+  .orders-search-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .orders-page .list-filters input[type="search"] { min-height: 44px; }
+  .orders-filter-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+  .orders-filter-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--primary); color: var(--surface); font-size: 12px; font-weight: 700; }
+  .orders-page .list-filters .list-filter-group { grid-column: 1 / -1; display: flex; flex-wrap: nowrap; gap: 6px; margin: 0 -10px; padding: 0 10px 2px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .orders-page .list-filters .list-filter-group::-webkit-scrollbar { display: none; }
+  .orders-page .list-filter-group legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .orders-page .list-filters .list-filter-option { flex: none; white-space: nowrap; }
+  .orders-page .filter-label-long { display: none; }
+  .orders-page .filter-label-short { display: inline; }
+  .orders-page .orders-clear { display: none; }
+  .orders-filter-more { display: none; }
+  .orders-filter-more[data-open] { display: block; }
+  .orders-filter-backdrop { position: fixed; inset: 0; z-index: 75; width: 100%; padding: 0; border: 0; background: rgba(18, 35, 58, 0.5); cursor: default; }
+  .orders-filter-panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 76; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 12px;
+    max-height: 85dvh; overflow-y: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: var(--surface);
+    box-shadow: 0 -8px 24px rgba(18, 35, 58, 0.18); animation: orders-sheet-in var(--dur, 200ms) var(--ease-out, ease-out); }
+  .orders-filter-panel:focus { outline: none; }
+  .orders-filter-panel > .orders-filter-head, .orders-filter-panel > .list-filters-search, .orders-filter-panel > .orders-filter-foot { grid-column: 1 / -1; }
+  .orders-filter-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .orders-filter-head h2 { margin: 0; font-size: var(--font-size-section); }
+  .orders-filter-panel input, .orders-filter-panel select { min-height: 44px; }
+  .orders-filter-foot { display: flex; justify-content: center; padding-top: 4px; }
+  .orders-filter-foot .code-link { min-height: 44px; display: inline-flex; align-items: center; }
+  .orders-page .list-main > .section-head, .orders-page .orders-table { display: none; }
+  .order-cards { display: grid; margin: 0; padding: 0; list-style: none; }
+  .order-cards > li + li { border-top: 1px solid var(--border); }
+  .order-card { display: grid; gap: 4px; padding: 12px 14px; color: var(--text); text-decoration: none; }
+  .order-card:active { background: var(--surface-sunken); }
+  .order-card:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .order-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .order-card-name { min-width: 0; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+  .order-card-total { flex: none; font-weight: 700; }
+  .order-card-sub, .order-card-date { color: var(--muted); font-size: var(--font-size-caption); overflow-wrap: anywhere; }
+  .order-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; }
+  .order-card-meta > span:not(.status) + span:not(.status)::before { content: "·"; margin-right: 10px; color: var(--muted); }
+}
+@keyframes orders-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .orders-filter-panel { animation: none; } }

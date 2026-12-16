@@ -107,3 +107,33 @@ it("applies no date condition when no day is chosen", async () => {
   render(await Page({ searchParams: Promise.resolve({}) }));
   expect(m.ranges).toEqual([]);
 });
+
+it("lists each order as a card for phones that opens the order and shows money, delivery, payment and delivery day", async () => {
+  m.tables.sales_order_read = [{ ...order, sales_owner_employee_id: "e1", requested_delivery_at: "2026-11-14T01:00:00Z" }];
+  m.tables.sales_orders = [{ id: "o1", commercial_state: "DRAFT" }];
+  render(await Page({ searchParams: Promise.resolve({}) }));
+  const card = within(screen.getByRole("list", { name: "Danh sách đơn bán" })).getByRole("link");
+  expect(card).toHaveAttribute("href", "/admin/orders/o1");
+  expect(card.querySelector(".order-card-name")).toHaveTextContent("Anh Tuấn");
+  expect(card).toHaveTextContent("7.250.000");
+  expect(card).toHaveTextContent("Giao: chưa thực hiện");
+  expect(card).toHaveTextContent("Chưa thanh toán");
+  expect(card).toHaveTextContent("Ngày giao: 14/11/2026");
+});
+
+it("folds the seller and the four days behind a \"Lọc\" button that counts the filters on and opens a sheet", async () => {
+  render(await Page({ searchParams: Promise.resolve({ seller: "me", createdFrom: "2026-11-01", state: "PORTAL_WAITING" }) }));
+  const filters = screen.getByRole("form", { name: "Bộ lọc đơn bán" });
+  const toggle = within(filters).getByRole("button", { name: /Lọc/ });
+  expect(toggle).toHaveTextContent("2");
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(within(filters).getByRole("radio", { name: /chờ duyệt/i })).toBeChecked();
+  fireEvent.click(toggle);
+  const sheet = screen.getByRole("dialog", { name: "Lọc đơn bán" });
+  expect(within(sheet).getByRole("combobox", { name: "NV bán hàng" })).toHaveValue("me");
+  expect(within(sheet).getByLabelText("Ngày tạo từ")).toHaveValue("2026-11-01");
+  expect(within(sheet).getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute("href", "/admin/orders");
+  fireEvent.click(within(sheet).getByRole("button", { name: "Xong" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+});
