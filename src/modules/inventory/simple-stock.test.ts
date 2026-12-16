@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { filterStock, stockFilter, stockRows, stockValue } from "./simple-stock";
+import { countedMaterials, filterStock, isRealCount, stockFilter, stockRows, stockValue } from "./simple-stock";
 
 const materials = [
   { id: "a", code: "CAT", name: "Cát đen", symbol: "m3" },
@@ -35,7 +35,35 @@ it("filters by state and by name without diacritics", () => {
   expect(stockFilter("nonsense")).toBe("tat-ca");
 });
 
-it("adds the value of stock only when every position has one", () => {
-  expect(stockValue(positions)).toBe(12_600_000n);
-  expect(stockValue([...positions, { material_id: "d", on_hand_base_quantity: "1", available_base_quantity: "1", inventory_value_vnd: null }])).toBeNull();
+it("adds the value of stock only over the counted goods, and only when each of them has one", () => {
+  const all = new Set(["a", "b", "c", "d"]);
+  expect(stockValue(positions, all)).toBe(12_600_000n);
+  expect(stockValue(positions, new Set(["b"]))).toBe(9_000_000n);
+  expect(stockValue(positions, new Set())).toBe(0n);
+  const unreadable = [...positions, { material_id: "d", on_hand_base_quantity: "1", available_base_quantity: "1", inventory_value_vnd: null }];
+  expect(stockValue(unreadable, all)).toBeNull();
+  // A material left out (not counted) does not hide the money of the others.
+  expect(stockValue(unreadable, new Set(["a"]))).toBe(3_000_000n);
+});
+
+it("treats goods received, top-ups and the opening / sample quantities as not counted", () => {
+  expect(isRealCount(null)).toBe(true);
+  expect(isRealCount("Đếm lệch do vỡ 2 bao")).toBe(true);
+  expect(isRealCount("Hàng về: xe anh Toàn")).toBe(false);
+  expect(isRealCount("Bù tồn trước khi giao theo sổ bán hàng 12.26 ngày 2026-12-14 (giá vốn 85% giá bán)")).toBe(false);
+  expect(isRealCount("Kiểm kho theo lệnh Owner 15/11/2026: đặt tồn 1000 đơn vị gốc (giá vốn: 85% bảng giá bán)")).toBe(false);
+  expect(isRealCount("Tồn đầu kỳ theo sổ bán hàng 11.26")).toBe(false);
+  expect(isRealCount("Owner 16/11/2026: kiểm kho thêm 50.000 viên mỗi loại gạch (giá vốn 85% giá bán chung)")).toBe(false);
+  const counted = countedMaterials(new Set(["approved"]), [
+    { stock_count_id: "approved", material_id: "a", reason: null },
+    { stock_count_id: "approved", material_id: "b", reason: "Bù tồn trước khi giao" },
+    { stock_count_id: "open", material_id: "c", reason: null },
+  ]);
+  expect([...counted]).toEqual(["a"]);
+});
+
+it("filters the materials never counted", () => {
+  const rows = stockRows(materials.map((row) => ({ ...row, counted: row.id === "b" })), positions, new Map(), new Set());
+  expect(filterStock(rows, "chua-dem", "").map((row) => row.id)).toEqual(["a", "c"]);
+  expect(stockFilter("chua-dem")).toBe("chua-dem");
 });

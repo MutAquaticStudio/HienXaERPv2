@@ -2866,6 +2866,11 @@ a.home-figure:hover { background: var(--row-hover); }
 .simple-stock-row.het .simple-stock-qty strong, .simple-stock-row.het .simple-stock-qty small { color: var(--danger); }
 .simple-stock-row.sap-het .simple-stock-qty strong, .simple-stock-row.sap-het .simple-stock-qty small { color: var(--warning); }
 .simple-stock-note { margin: 4px 0 0; font-size: var(--font-size-caption); }
+.simple-stock-actions.single { grid-template-columns: minmax(0, 1fr); }
+.simple-stock .debts-totals > div { align-content: start; }
+.debts-totals .simple-stock-value form { display: grid; margin-top: 8px; }
+.debts-totals .simple-stock-value .button { min-height: 48px; justify-content: center; }
+.simple-stock-uncounted { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--info-soft); color: var(--info); font-family: var(--font-sans); font-size: var(--font-size-caption); font-weight: 600; }
 /* Mua hàng gọn (15/12/2026) */
 .buying-section { display: grid; gap: 10px; }
 .buying-section > h2 { margin: 6px 0 0; font-size: var(--font-size-section); }

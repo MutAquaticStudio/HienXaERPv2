@@ -11,6 +11,8 @@ const choiceLabels: Record<string, string> = {
   NONE: "Không cần",
   VEHICLE: "Cần xe",
   MACHINE: "Cần máy",
+  GOODS: "Hàng hóa",
+  SERVICE: "Dịch vụ",
 };
 
 export function catalogChoiceLabel(value: string): string {
