@@ -33,7 +33,8 @@ type PriceRow = { id: string; scope_type: string; unit_price_vnd: string; versio
 type QuoteRow = { id: string; quotation_number: string; revision_number: number; created_at: string };
 type OrderRow = { id: string; order_number: string; commercial_state: string; fulfillment_state: string; payment_state: string; total_vnd: string; site_name_snapshot: string; created_at: string };
 type DeliveryRow = { id: string; delivery_number: string; execution_state: string; result_kind: string | null; site_name_snapshot: string; scheduled_at: string | null; created_at: string };
-type ReceivableRow = { id: string; source_label: string; site_name: string | null; due_date: string; original_amount_vnd: string; outstanding_amount_vnd: string; state: string; recorded_at: string };
+const todayInBusinessZone = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+type ReceivableRow = { id: string; source_label: string; site_name: string | null; due_date: string; original_amount_vnd: string; outstanding_amount_vnd: string; state: string; recorded_at: string; source_type: string; sales_order_id: string | null };
 type PaymentRow = { id: string; payment_number: string; direction: string; amount_vnd: string; effective_at: string; posting_state: string; reconciliation_state: string };
 type CreditSummary = { credit_limit_vnd: number | string | null; receivable_vnd: number | string; overdue_vnd: number | string; available_vnd: number | string | null };
 
@@ -237,7 +238,7 @@ async function DeliveriesTab({ customerId, branchId, supabase }: { customerId: s
 
 async function DebtsTab({ customerId, branchId, supabase, canPostPayment, customer }: { customerId: string; branchId: string; supabase: Supabase; canPostPayment: boolean; customer: CustomerProfile }) {
   const [receivableResult, paymentResult, optionsResult, requestsResult, cashResult, company, bankResult] = await Promise.all([
-    supabase.from("receivable_read").select("id, source_label, site_name, due_date, original_amount_vnd::text, outstanding_amount_vnd::text, state, recorded_at").eq("branch_id", branchId).eq("customer_id", customerId).order("recorded_at", { ascending: false }).limit(50),
+    supabase.from("receivable_read").select("id, source_label, site_name, due_date, original_amount_vnd::text, outstanding_amount_vnd::text, state, recorded_at, source_type, sales_order_id").eq("branch_id", branchId).eq("customer_id", customerId).order("recorded_at", { ascending: false }).limit(50),
     supabase.from("payment_read").select("id, payment_number, direction, amount_vnd::text, effective_at, posting_state, reconciliation_state").eq("branch_id", branchId).eq("customer_id", customerId).order("effective_at", { ascending: false }).limit(50),
     // D44: what can be paid by QR now, and the payment requests already made for this customer.
     supabase.rpc("portal_debt_payment_options", { target_customer_id: customerId }),
@@ -275,10 +276,11 @@ async function DebtsTab({ customerId, branchId, supabase, canPostPayment, custom
       </table></div> : <p className="empty-inline">Chưa có khoản phải thu.</p>}
       {open.length > 0 && <div className="card-pad-x zalo-send-row"><SendToCustomerZalo label="Nhắc nợ qua Zalo" zaloUrl={zaloUrl}
         pdfUrl={`/api/customers/${customerId}/debt-statement/pdf`} pdfName={`doi-chieu-cong-no-${customer.code}.pdf`}
-        text={debtReminderMessage({ company: companyName, customerName: customer.display_name, transferNote: bank ? bankTransferNote(bank.bank_qr_note_prefix, null, customer.code) : null,
-          bank: bank ? { bankName: bank.bank_name, accountNumber: bank.bank_account_number, holder: bank.bank_account_holder } : null,
-          items: open.map((row) => ({ label: `${financeSourceLabel(row.source_label)}${row.site_name ? ` · ${row.site_name}` : ""}`, dueDate: row.due_date,
-            outstandingVnd: row.outstanding_amount_vnd, overdue: row.state === "OVERDUE" })) })} /></div>}
+        text={debtReminderMessage({ customerName: customer.display_name, today: todayInBusinessZone(), transferNote: bank ? bankTransferNote(bank.bank_qr_note_prefix, null, customer.code) : null,
+          bank: bank ? { bankName: bank.bank_name, accountNumber: bank.bank_account_number, holder: bank.bank_account_holder }
+            : company?.bank_account_number ? { bankName: company.bank_name, accountNumber: company.bank_account_number, holder: company.bank_account_holder } : null,
+          lines: open.map((row) => ({ opening: row.source_type === "OPENING_BALANCE", orderKey: row.sales_order_id ?? row.id, recordedAt: row.recorded_at,
+            dueDate: row.due_date, siteName: row.site_name, outstandingVnd: row.outstanding_amount_vnd })) })} /></div>}
     </section>
     <StaffPaymentRequestPanel customerId={customerId} options={qrOptions?.success ? qrOptions.data : null} requests={requests}
       canPostPayment={canPostPayment} cashAccounts={cashAccounts} />

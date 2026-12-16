@@ -1,6 +1,7 @@
 /** One open receivable line (receivable_read with outstanding > 0). */
 export type OpenReceivable = { id: string; customer_id: string; customer_name: string; site_name: string | null; source_label: string;
-  due_date: string; outstanding_amount_vnd: string; state: string };
+  due_date: string; outstanding_amount_vnd: string; state: string;
+  source_type?: string | null; sales_order_id?: string | null; recorded_at?: string | null };
 
 export type CustomerDebt = {
   customerId: string; customerName: string; totalVnd: bigint; overdueVnd: bigint;

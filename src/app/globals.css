@@ -2781,11 +2781,15 @@ a.home-figure:hover { background: var(--row-hover); }
 .debt-badge { display: inline-block; padding: 2px 8px; border-radius: var(--radius-sm); background: var(--success-soft); color: var(--success); font-weight: 600; }
 .debt-badge.late { background: var(--danger-soft); color: var(--danger); }
 .debt-card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; align-items: start; }
-.debt-card-actions > .button, .debt-remind > summary { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
-.debt-remind > summary { list-style: none; cursor: pointer; }
-.debt-remind > summary::-webkit-details-marker { display: none; }
-.debt-remind[open] { grid-column: 1 / -1; grid-row: 2; }
-.debt-remind-body { margin-top: 8px; }
+.debt-card-actions > .button, .debt-remind-actions > .button { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
+/* Bấm Nhắc: tin hiện dưới hàng nút, các nút giữ nguyên chỗ (Owner 16/12). */
+.debt-remind-body { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.debt-remind-text { margin: 0; padding: 10px 12px; border-radius: var(--radius); background: var(--row-hover); font: inherit; font-size: var(--font-size-table); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.debt-remind-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.debt-remind-actions > [aria-disabled="true"] { opacity: .5; pointer-events: none; }
+.debt-remind-body > .link-button { justify-self: start; min-height: 44px; }
+.debt-remind-body > p { margin: 0; }
+.debt-remind-status { min-height: 1.5em; }
 .debts-empty { padding: 24px 8px; text-align: center; }
 
 /* Thu tiền một màn (giao diện gọn 14/12). */

@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BanknoteArrowDown, MessageCircle } from "lucide-react";
+import { BanknoteArrowDown } from "lucide-react";
 import { DebtTabs } from "@/components/finance/finance-tabs";
-import { SendToCustomerZalo } from "@/components/zalo/send-to-customer";
+import { DebtReminder } from "@/components/zalo/debt-reminder";
 import { loadCompanyProfile } from "@/lib/company/profile";
 import { requireInternalAccess, requireInternalPermission } from "@/lib/access/context";
 import { formatVnd, vnd } from "@/lib/core/money";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { shortVnd } from "@/modules/dashboard/format";
 import { debtTotals, groupDebtsByCustomer, matchesCustomer, type OpenReceivable } from "@/modules/finance/customer-debts";
-import { financeSourceLabel } from "@/modules/finance/presentation";
 import { bankTransferNote } from "@/modules/finance/transfer-note";
-import { debtReminderMessage, zaloChatLink } from "@/modules/zalo/customer-messages";
+import { debtReminderMessage, type DebtMessage, zaloChatLink } from "@/modules/zalo/customer-messages";
 
 type Query = { tab?: string; loc?: string; q?: string };
 const LIMIT = 5000;
@@ -31,7 +30,7 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
 
   const supabase = await createServerSupabase();
   const [receivables, company, bankResult] = await Promise.all([
-    supabase.from("receivable_read").select("id, customer_id, customer_name, site_name, source_label, due_date, outstanding_amount_vnd::text, state")
+    supabase.from("receivable_read").select("id, customer_id, customer_name, site_name, source_label, source_type, sales_order_id, recorded_at, due_date, outstanding_amount_vnd::text, state")
       .eq("branch_id", access.branchId).gt("outstanding_amount_vnd", 0).order("due_date").limit(LIMIT),
     loadCompanyProfile(supabase).catch(() => null),
     supabase.from("finance_accounts").select("bank_name, bank_account_number, bank_account_holder, bank_qr_note_prefix").eq("branch_id", access.branchId).eq("shown_to_customers", true).eq("active", true).maybeSingle(),
@@ -48,7 +47,10 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
   const customerResult = ids.length ? await supabase.from("customers").select("id, code, phone").in("id", ids) : { data: [] };
   const customers = new Map(((customerResult.data ?? []) as { id: string; code: string; phone: string | null }[]).map((row) => [row.id, row]));
   const bank = bankResult.data as { bank_name: string; bank_account_number: string; bank_account_holder: string; bank_qr_note_prefix: string | null } | null;
-  const companyName = company?.legal_name ?? null;
+  // Tài khoản nhận tiền: tài khoản đặt "hiện cho khách", nếu chưa có thì tài khoản ghi ở Cài đặt › Thông tin công ty.
+  const account: DebtMessage["bank"] = bank ? { bankName: bank.bank_name, accountNumber: bank.bank_account_number, holder: bank.bank_account_holder }
+    : company?.bank_account_number ? { bankName: company.bank_name, accountNumber: company.bank_account_number, holder: company.bank_account_holder } : null;
+  const day = today();
   const href = (params: Record<string, string | undefined>) => {
     const search = new URLSearchParams(Object.entries(params).filter((entry): entry is [string, string] => !!entry[1]));
     return search.size ? `/admin/debts?${search}` : "/admin/debts";
@@ -75,11 +77,12 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
     {!visible.length ? <p className="empty-inline debts-empty">{all.length ? "Không có khách nào khớp bộ lọc." : "Không còn khách nào nợ."}</p>
       : <ul className="debts-list">{visible.map((debt) => {
         const customer = customers.get(debt.customerId);
-        const text = debtReminderMessage({ company: companyName, customerName: debt.customerName,
+        const message: DebtMessage = { customerName: debt.customerName, today: day, bank: account,
           transferNote: bank && customer ? bankTransferNote(bank.bank_qr_note_prefix, null, customer.code) : null,
-          bank: bank ? { bankName: bank.bank_name, accountNumber: bank.bank_account_number, holder: bank.bank_account_holder } : null,
-          items: debt.lines.map((line) => ({ label: `${financeSourceLabel(line.source_label)}${line.site_name ? ` · ${line.site_name}` : ""}`, dueDate: line.due_date,
-            outstandingVnd: line.outstanding_amount_vnd, overdue: line.state === "OVERDUE" })) });
+          lines: debt.lines.map((line) => ({ opening: line.source_type === "OPENING_BALANCE", orderKey: line.sales_order_id ?? line.id,
+            recordedAt: line.recorded_at ?? line.due_date, dueDate: line.due_date, siteName: line.site_name, outstandingVnd: line.outstanding_amount_vnd })) };
+        const text = debtReminderMessage(message);
+        const listText = debt.lines.some((line) => line.source_type !== "OPENING_BALANCE") ? debtReminderMessage(message, { withOrders: true }) : null;
         return <li key={debt.customerId} className="debt-card">
           <div className="debt-card-head">
             <Link href={`/admin/customers/${debt.customerId}`}>{debt.customerName}</Link>
@@ -89,13 +92,9 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
             ? <span className="debt-badge late">Quá hạn {formatVnd(vnd(debt.overdueVnd.toString()))} · lâu nhất {debt.oldestOverdueDays} ngày</span>
             : <span className="debt-badge">Trong hạn</span>}
             <span className="muted"> · {debt.lines.length} khoản</span></p>
-          <div className="debt-card-actions">
-            <details className="debt-remind">
-              <summary className="button button-secondary"><MessageCircle aria-hidden size={18} />Nhắc</summary>
-              <div className="debt-remind-body"><SendToCustomerZalo label="Mở Zalo, gửi tin nhắc nợ" text={text} zaloUrl={zaloChatLink(customer?.phone)} /></div>
-            </details>
+          <DebtReminder text={text} listText={listText} zaloUrl={zaloChatLink(customer?.phone)}>
             {canPost && <Link className="button button-primary" href={`/admin/debts/thu-tien?customer=${debt.customerId}`}><BanknoteArrowDown aria-hidden size={18} />Thu tiền</Link>}
-          </div>
+          </DebtReminder>
         </li>;
       })}</ul>}
   </div>;

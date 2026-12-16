@@ -61,21 +61,65 @@ export function paymentReceivedMessage(payment: PaymentMessage) {
   ].join("\n");
 }
 
-export type DebtMessage = { company: string | null; customerName: string; items: { label: string; dueDate: string; outstandingVnd: string; overdue: boolean }[];
-  bank: { bankName: string; accountNumber: string; holder: string } | null; transferNote: string | null };
+/** One open debt line: the opening balance from the old books, or goods/services taken since (a delivery or a service). */
+export type DebtLine = { opening: boolean; orderKey: string; recordedAt: string; dueDate: string; siteName: string | null; outstandingVnd: string };
+export type DebtMessage = { customerName: string; today: string; lines: DebtLine[];
+  bank: { bankName: string | null; accountNumber: string; holder: string | null } | null; transferNote: string | null };
 
-/** The reminder lists what is owed (oldest due first) and, when the shop shows one, the bank account to pay into. */
-export function debtReminderMessage(debt: DebtMessage) {
-  const owed = debt.items.filter((item) => BigInt(item.outstandingVnd) > 0n).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const total = owed.reduce((sum, item) => sum + BigInt(item.outstandingVnd), 0n);
-  const overdue = owed.filter((item) => item.overdue).reduce((sum, item) => sum + BigInt(item.outstandingVnd), 0n);
+/** Owner 16/12: money in the reminder is written 1.250.000 đ. */
+const dong = (value: bigint) => `${value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")} đ`;
+const ddmmyyyy = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+const dayBefore = (day: string) => new Date(Date.parse(`${day.slice(0, 10)}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+const businessDay = (instant: string) => instant.length <= 10 ? instant : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date(instant));
+
+/** Orders taken since the old books, newest first: one entry per order (an order delivered in several trips is summed). */
+export function debtOrders(lines: readonly DebtLine[]) {
+  const orders = new Map<string, { day: string; siteName: string | null; amount: bigint }>();
+  for (const line of lines) {
+    const amount = BigInt(line.outstandingVnd);
+    if (line.opening || amount <= 0n) continue;
+    const day = businessDay(line.recordedAt);
+    const order = orders.get(line.orderKey);
+    if (order) { order.amount += amount; if (day > order.day) order.day = day; order.siteName ??= line.siteName; }
+    else orders.set(line.orderKey, { day, siteName: line.siteName, amount });
+  }
+  return [...orders.values()].sort((a, b) => b.day.localeCompare(a.day));
+}
+
+/**
+ * Owner 16/12: the reminder is short and in plain words — the old debt (up to the month the opening balance closes), the goods
+ * taken since (with the number of orders), the total and where to transfer. A part that is 0 is left out. Orders are listed
+ * only on request (`withOrders`): the 10 newest, then "và X đơn khác".
+ */
+export function debtReminderMessage(debt: DebtMessage, { withOrders = false }: { withOrders?: boolean } = {}) {
+  const owed = debt.lines.filter((line) => BigInt(line.outstandingVnd) > 0n);
+  const opening = owed.filter((line) => line.opening);
+  const oldVnd = opening.reduce((sum, line) => sum + BigInt(line.outstandingVnd), 0n);
+  const orders = debtOrders(owed);
+  const newVnd = orders.reduce((sum, order) => sum + order.amount, 0n);
+  // The opening balance falls due on the first day after the old books close (01/11 → "đến hết tháng 10").
+  const cutoff = opening.length ? dayBefore(opening.map((line) => line.dueDate).sort().at(-1)!) : null;
+  const oldMonth = cutoff ? `${cutoff.slice(5, 7)}/${cutoff.slice(0, 4)}` : "";
+  const since = cutoff ? dayAfterMonth(cutoff) : orders.map((order) => order.day).sort()[0];
+  const sinceMonth = since ? (since.slice(0, 4) === debt.today.slice(0, 4) ? String(Number(since.slice(5, 7))) : `${Number(since.slice(5, 7))}/${since.slice(0, 4)}`) : "";
+  const bank = debt.bank;
+  const account = bank ? [bank.bankName, bank.accountNumber, bank.holder && `(${bank.holder})`].filter(Boolean).join(" ") : null;
+  const listed = withOrders ? orders.slice(0, 10) : [];
   return [
-    `Thông báo công nợ ${sign(debt.company)}`.trim(),
-    `Kính gửi ${debt.customerName},`,
-    `Công nợ hiện tại: ${money(total)}${overdue > 0n ? `, trong đó đã quá hạn: ${money(overdue)}` : ""}.`,
-    ...owed.slice(0, 10).map((item) => `• ${item.label} — hạn ${formatBusinessDate(item.dueDate)}: ${money(item.outstandingVnd)}${item.overdue ? " (quá hạn)" : ""}`),
-    ...(owed.length > 10 ? [`• … và ${owed.length - 10} khoản khác`] : []),
-    ...(debt.bank ? [`Chuyển khoản: ${debt.bank.bankName} · ${debt.bank.accountNumber} · ${debt.bank.holder}${debt.transferNote ? ` · Nội dung: ${debt.transferNote}` : ""}`] : []),
-    "Quý khách vui lòng thanh toán giúp. Nếu đã thanh toán, xin bỏ qua tin này. Cảm ơn quý khách!",
+    `Chào anh/chị ${debt.customerName}, Hiền Xa gửi số tiền hàng còn nợ đến ngày ${ddmmyyyy(debt.today)}:`,
+    ...(oldVnd > 0n ? [`- Nợ cũ đến hết tháng ${oldMonth}: ${dong(oldVnd)}`] : []),
+    ...(newVnd > 0n ? [`- Hàng lấy từ tháng ${sinceMonth} đến nay: ${dong(newVnd)} (${orders.length} đơn)`] : []),
+    `Tổng cộng: ${dong(oldVnd + newVnd)}`,
+    ...(listed.length ? ["", "Các đơn gần nhất:", ...listed.map((order) => `- ${ddmmyyyy(order.day)}${order.siteName ? ` · ${order.siteName}` : ""}: ${dong(order.amount)}`),
+      ...(orders.length > listed.length ? [`và ${orders.length - listed.length} đơn khác`] : []), ""] : []),
+    account
+      ? `Anh/chị chuyển khoản giúp vào tài khoản ${account}${debt.transferNote ? `, nội dung: ${debt.transferNote}` : ""}. Cảm ơn anh/chị.`
+      : "Anh/chị thanh toán giúp Hiền Xa. Cảm ơn anh/chị.",
   ].join("\n");
+}
+
+/** The first day of the month after `day` (YYYY-MM-DD). */
+function dayAfterMonth(day: string) {
+  const year = Number(day.slice(0, 4)), month = Number(day.slice(5, 7));
+  return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, "0")}-01`;
 }
