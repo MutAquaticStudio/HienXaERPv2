@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ access: vi.fn(), columns: "" }));
+const mocks = vi.hoisted(() => ({ access: vi.fn(), columns: "", filters: [] as string[], lines: [] as { stock_count_id: string; material_id: string; reason: string | null }[] }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/modules/inventory/actions", () => ({ openStockCountAction: vi.fn() }));
 vi.mock("@/lib/access/context", () => ({ requireInternalPermission: mocks.access }));
@@ -20,14 +20,18 @@ vi.mock("@/lib/supabase/server", () => ({
           { material_id: "a", on_hand_base_quantity: "0", available_base_quantity: "0", ...(mocks.columns.includes("inventory_value_vnd") ? { inventory_value_vnd: "0" } : {}) },
           { material_id: "b", on_hand_base_quantity: "100", available_base_quantity: "90", ...(mocks.columns.includes("inventory_value_vnd") ? { inventory_value_vnd: "9000000" } : {}) },
           { material_id: "c", on_hand_base_quantity: "300", available_base_quantity: "300", ...(mocks.columns.includes("inventory_value_vnd") ? { inventory_value_vnd: "600000" } : {}) },
+          // A service left with a stock row: not goods, so neither listed nor counted in money.
+          { material_id: "s", on_hand_base_quantity: "1000", available_base_quantity: "1000", ...(mocks.columns.includes("inventory_value_vnd") ? { inventory_value_vnd: "500000000" } : {}) },
         ], error: null };
+        if (table === "stock_count_read") return { data: [{ id: "sc1" }], error: null };
+        if (table === "stock_count_line_read") return { data: mocks.lines, error: null };
         if (table === "low_stock_alert_read") return { data: [{ material_id: "c" }], error: null };
         if (table === "units_of_measure") return { data: [{ id: "u1", symbol: "m3" }, { id: "u2", symbol: "bao" }, { id: "u3", symbol: "viên" }], error: null };
         if (table === "warehouses") return { data: [{ id: "w1", name: "Kho chính" }], error: null };
         return { data: [], error: null };
       };
       chain.select = (columns: string) => { if (table === "warehouse_inventory_read") mocks.columns = columns; return chain; };
-      chain.eq = () => chain;
+      chain.eq = (column: string, value: unknown) => { mocks.filters.push(`${table}.${column}=${String(value)}`); return chain; };
       chain.order = () => chain;
       chain.limit = async () => result();
       return chain;
@@ -40,6 +44,12 @@ import SimpleStockPage from "./page";
 afterEach(cleanup);
 beforeEach(() => {
   mocks.columns = "";
+  mocks.filters = [];
+  mocks.lines = [
+    { stock_count_id: "sc1", material_id: "a", reason: null },
+    { stock_count_id: "sc1", material_id: "b", reason: null },
+    { stock_count_id: "sc1", material_id: "c", reason: null },
+  ];
   mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["inventory.read", "inventory.count", "inventory.adjust", "inventory.cost.read"]) });
 });
 
@@ -71,4 +81,30 @@ it("filters running low and hides money and stock changes from a reader", async 
   expect(mocks.columns).not.toContain("inventory_value_vnd");
   expect(screen.queryByRole("link", { name: "Hàng về" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Đếm kho" })).not.toBeInTheDocument();
+});
+
+it("lists goods only and leaves materials never really counted out of the money", async () => {
+  // Xi măng was only topped up and Gạch đặc only had its sample quantity set: neither is a count.
+  mocks.lines = [
+    { stock_count_id: "sc1", material_id: "a", reason: null },
+    { stock_count_id: "sc1", material_id: "b", reason: "Bù tồn trước khi giao theo sổ bán hàng" },
+    { stock_count_id: "sc1", material_id: "c", reason: "Kiểm kho theo lệnh Owner 15/11/2026: đặt tồn 1000 đơn vị gốc" },
+  ];
+  render(await SimpleStockPage({ searchParams: Promise.resolve({}) }));
+  expect(mocks.filters).toContain("materials.item_kind=GOODS");
+  // Only Cát đen (counted, 0 đ in stock) adds to the money; the 500 triệu of the service is not there.
+  expect(screen.getByText("Tiền hàng tồn").parentElement!.querySelector("strong")!.textContent).toMatch(/^0\D/);
+  expect(screen.getByText("chỉ tính hàng đã đếm · 2 mặt hàng chưa đếm")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "Đếm kho" })).toHaveLength(1);
+  expect(screen.getByRole("link", { name: "Chưa đếm 2" })).toHaveAttribute("href", "/admin/kho?loc=chua-dem");
+  expect(screen.getAllByText("Chưa đếm", { selector: ".simple-stock-uncounted" })).toHaveLength(2);
+});
+
+it("filters the materials never counted", async () => {
+  mocks.lines = [{ stock_count_id: "sc1", material_id: "b", reason: null }];
+  render(await SimpleStockPage({ searchParams: Promise.resolve({ loc: "chua-dem" }) }));
+  expect(screen.getByRole("link", { name: "Chưa đếm 2" })).toHaveAttribute("aria-current", "true");
+  expect(screen.getAllByRole("listitem").map((row) => within(row).getByRole("link").textContent)).toEqual([
+    expect.stringContaining("Cát đen"), expect.stringContaining("Gạch đặc"),
+  ]);
 });

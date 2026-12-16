@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireInternalPermission } from "@/lib/access/context";
 import { createServerSupabase } from "@/lib/supabase/server";
 
-export type MaterialDetail = { id: string; code: string; name: string; specification: string | null; group_id: string; base_uom_id: string; active: boolean; sale_enabled: boolean; purchase_enabled: boolean; variant_group_id: string | null; variant_attributes: Record<string, string> | null };
+export type MaterialDetail = { id: string; code: string; name: string; specification: string | null; group_id: string; base_uom_id: string; active: boolean; sale_enabled: boolean; purchase_enabled: boolean; item_kind?: string; variant_group_id: string | null; variant_attributes: Record<string, string> | null };
 /** The product this material is a variant of (D11), with its sibling variants. */
 export type MaterialVariant = { groupId: string; name: string; attributeNames: string[]; siblings: { id: string; code: string; name: string; attributes: Record<string, string>; active: boolean }[] };
 export type MaterialConversion = { id: string; material_id: string | null; from_uom_id: string; to_uom_id: string; numerator: string; denominator: string; conversion_type: string; settlement_allowed: boolean; rounding_scale: number; rounding_mode: string; active: boolean; source_note: string | null };
@@ -25,7 +25,7 @@ export async function loadMaterialDetail(materialId: string) {
   const access = await requireInternalPermission("catalog.read");
   if (!z.guid().safeParse(materialId).success) return null;
   const supabase = await createServerSupabase();
-  const materialResult = await supabase.from("materials").select("id,code,name,specification,group_id,base_uom_id,active,sale_enabled,purchase_enabled,variant_group_id,variant_attributes").eq("id", materialId).maybeSingle();
+  const materialResult = await supabase.from("materials").select("id,code,name,specification,group_id,base_uom_id,active,sale_enabled,purchase_enabled,item_kind,variant_group_id,variant_attributes").eq("id", materialId).maybeSingle();
   if (materialResult.error) throw new Error("Không thể tải vật tư.");
   if (!materialResult.data) return null;
   const material = materialResult.data as MaterialDetail;

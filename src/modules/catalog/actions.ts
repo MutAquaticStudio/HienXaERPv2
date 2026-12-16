@@ -44,6 +44,7 @@ export async function saveCatalogAction(_:CatalogState|undefined, form:FormData)
    if(values.portal_visible&&!String(values.unit_label??'').trim()) return {message:'Loại hiện cho khách cần có đơn vị tính.',field:'unit_label'};
   }
   if(kind==='materials'&&!values.sale_enabled&&!values.purchase_enabled) return {message:'Vật tư phải cho phép bán hoặc mua.'};
+  if(kind==='materials'&&!['GOODS','SERVICE'].includes(String(values.item_kind))) return {message:'Chọn Hàng hóa hoặc Dịch vụ.',field:'item_kind'};
   if(kind==='units'){
    if(!/^[a-z0-9_]{1,20}$/.test(String(values.code))) return {message:'Mã đơn vị phải viết thường, tối đa 20 ký tự a–z, 0–9 hoặc _.',field:'code'};
    const scale=Number(values.decimal_scale);
