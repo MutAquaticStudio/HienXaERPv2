@@ -19,7 +19,7 @@ it("shows who got the job once assigning the driver made it", async () => {
   m.delivery.mockResolvedValue({ data: assigned, error: null });
   m.work.mockResolvedValue({ data: { id: "w1", work_number: "WRK-202610-000001", execution_state: "CLAIMED", version: 1, employee_name: "Tài xế A", scheduled_start: "2026-10-18T02:00:00Z" }, error: null });
   render(await DeliveryWorkItemBridge({ deliveryId: "d1" }));
-  expect(screen.getByText(/Đã giao việc cho/)).toHaveTextContent("Đã giao việc cho Tài xế A · 18/10/2026 09:00");
+  expect(screen.getByText(/Đã phân việc cho/)).toHaveTextContent("Đã phân việc cho Tài xế A · 18/10/2026 09:00");
   expect(screen.queryByRole("button", { name: "Giao việc qua cổng thợ" })).not.toBeInTheDocument();
 });
 

@@ -38,8 +38,8 @@ function pageHref(query: Query, activeKey: PageKey, targetPage: number) {
 }
 
 const definitions = [
-  { pageKey: "plannedPage", bucket: "planned", title: "Chờ phân giao" },
-  { pageKey: "assignedPage", bucket: "assigned", title: "Đã phân giao" },
+  { pageKey: "plannedPage", bucket: "planned", title: "Chưa phân người" },
+  { pageKey: "assignedPage", bucket: "assigned", title: "Đã phân người · chờ bốc hàng" },
   { pageKey: "activePage", bucket: "active", title: "Đang thực hiện" },
   { pageKey: "exceptionPage", bucket: "exception", title: "Ngoại lệ" },
 ] as const;

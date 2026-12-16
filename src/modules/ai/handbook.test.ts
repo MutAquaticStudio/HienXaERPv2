@@ -19,7 +19,7 @@ describe("business handbook for the assistant (D50)", () => {
       expect(AI_SOURCES.some((item) => item.name === source), source).toBe(true);
       expect(AI_HANDBOOK, source).toContain(source);
     }
-    expect(AI_HANDBOOK).toContain("PLANNED = Chờ phân giao");
+    expect(AI_HANDBOOK).toContain("PLANNED = Chưa phân người");
     expect(AI_HANDBOOK).toContain("CONFIRMED = Đã xác nhận");
   });
 

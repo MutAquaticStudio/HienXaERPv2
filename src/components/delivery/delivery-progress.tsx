@@ -18,13 +18,13 @@ const NEXT: Record<string, string> = {
 // FB11: a supplier delivering straight to the site — staff report "NCC đã giao" with a photo, which verifies the delivery.
 const SUPPLIER_STEPS = [
   { states: ["PLANNED"], label: "Lập phiếu" },
-  { states: ["ASSIGNED"], label: "Giao cho NCC" },
+  { states: ["ASSIGNED"], label: "Phân cho NCC" },
   { states: ["DISPATCHED", "ARRIVED"], label: "NCC đang giao" },
   { states: ["RESULT_SUBMITTED", "VERIFIED"], label: "NCC đã giao" },
 ] as const;
 
 const SUPPLIER_NEXT: Record<string, string> = {
-  PLANNED: "Bước tiếp theo: giao phiếu cho NCC.",
+  PLANNED: "Bước tiếp theo: phân phiếu cho NCC.",
   ASSIGNED: "Khi hàng tới công trình: tải ảnh lên rồi bấm “NCC đã giao”. Phiếu, đơn bán và đơn mua tự cập nhật.",
   DISPATCHED: "Khi hàng tới công trình: tải ảnh lên rồi bấm “NCC đã giao”. Phiếu, đơn bán và đơn mua tự cập nhật.",
   ARRIVED: "Khi hàng tới công trình: tải ảnh lên rồi bấm “NCC đã giao”. Phiếu, đơn bán và đơn mua tự cập nhật.",

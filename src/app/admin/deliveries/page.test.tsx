@@ -32,7 +32,7 @@ afterEach(cleanup);
 
 it("counts deliveries per state and opens the lines, with cancel for planned ones", async () => {
   render(await Page({ searchParams: Promise.resolve({}) }));
-  expect(screen.getByRole("radio", { name: /Chờ phân giao/ }).closest("label")).toHaveTextContent("1");
+  expect(screen.getByRole("radio", { name: /Chưa phân người/ }).closest("label")).toHaveTextContent("1");
   fireEvent.click(screen.getByRole("button", { name: "Xem nhanh DL-2026-000031" }));
   expect(screen.getByText(/Cát vàng · 4 m³/)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Hủy kế hoạch" })).toHaveAttribute("href", "/admin/deliveries/d1/cancel");

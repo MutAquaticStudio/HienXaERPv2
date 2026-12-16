@@ -38,7 +38,7 @@ export async function DeliveryWorkItemBridge({ deliveryId }: { deliveryId: strin
       <button className="button button-primary" type="submit">Giao việc qua cổng thợ</button>
     </form>}
     {work && <>
-      <p>Đã giao việc cho <strong>{work.employee_name ?? "người giao"}</strong>{work.scheduled_start ? ` · ${formatBusinessDateTime(work.scheduled_start)}` : ""}</p>
+      <p>Đã phân việc cho <strong>{work.employee_name ?? "người giao"}</strong>{work.scheduled_start ? ` · ${formatBusinessDateTime(work.scheduled_start)}` : ""}</p>
       <p className="muted"><span className="mono">{work.work_number}</span> · {workStateLabel(work.execution_state)}. Kết quả giao từng dòng vẫn được xác minh ở phiếu giao.</p>
       {context.permissions.has("work.verify") && work.execution_state === "DONE" && delivery?.execution_state === "VERIFIED" && <form action={verifyDeliveryWorkItemAction}>
         <input type="hidden" name="deliveryId" value={deliveryId} />

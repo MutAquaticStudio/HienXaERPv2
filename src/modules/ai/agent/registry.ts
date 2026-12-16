@@ -214,7 +214,7 @@ const createDelivery: AgentAction = {
 // checks (rights, truck capacity, clashes, the worker's account, the delivery's version).
 const assignDelivery: AgentAction = {
   kind: "soan_gan_phieu_giao", area: "Bán hàng", permissions: ["delivery.assign"],
-  description: "Soạn gán người giao + xe + khung giờ cho một phiếu giao đang \"Chờ phân giao\" (hoặc đổi người / xe khi thợ chưa bắt đầu), hoặc giao cho đơn vị vận chuyển ngoài (khi đó để trống người và xe).",
+  description: "Soạn gán người giao + xe + khung giờ cho một phiếu giao đang \"Chưa phân người\" (hoặc đổi người / xe khi thợ chưa bắt đầu), hoặc giao cho đơn vị vận chuyển ngoài (khi đó để trống người và xe).",
   properties: {
     ma_phieu: str("Mã phiếu giao, ví dụ DL-041."),
     nguoi_giao: str("Mã hoặc tên nhân viên giao; trống nếu thuê ngoài."),

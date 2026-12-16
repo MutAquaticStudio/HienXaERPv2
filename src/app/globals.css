@@ -2847,6 +2847,7 @@ a.home-figure:hover { background: var(--row-hover); }
 .simple-delivery.needs-check { border-color: var(--danger); }
 .simple-delivery .debt-card-actions { grid-template-columns: 1fr; }
 .simple-delivery-flag { color: var(--danger); }
+.simple-delivery-late { justify-self: start; width: fit-content; margin: 6px 0 0; padding: 2px 8px; border-radius: 999px; background: var(--danger-soft, color-mix(in srgb, var(--danger) 12%, transparent)); color: var(--danger); font-size: var(--font-size-table); font-weight: 600; }
 
 /* Kho theo giao diện gọn (14/12/2026). */
 .form-message.warning { border-color: var(--warning-soft); color: var(--warning); background: var(--warning-soft); }
