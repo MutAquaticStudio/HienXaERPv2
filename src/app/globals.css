@@ -1650,6 +1650,18 @@ td.cell-wrap { min-width: 11rem; max-width: 26rem; white-space: normal; }
 .notification-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: var(--primary); }
 .notification-body, .notification-time { color: var(--muted); font-size: var(--font-size-caption); }
 .notification-all { justify-self: center; padding: 4px; }
+/* M3 (17/12): the bell lists open work, each row with the one button that opens where it is done. */
+.bell-task-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.bell-task { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--border); }
+.bell-task:first-child { border-top: 0; }
+.bell-task-text { display: grid; gap: 2px; min-width: 0; }
+.bell-task-text small { overflow: hidden; color: var(--muted); font-size: var(--font-size-caption); text-overflow: ellipsis; white-space: nowrap; }
+.bell-task-go { min-height: 40px; padding: 6px 12px; white-space: nowrap; }
+.notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.notification-tag { padding: 0 8px; border-radius: 999px; background: var(--surface-soft); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 20px; }
+.notification-tag.action { background: var(--warning-soft); color: var(--warning); }
+.log-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 12px; }
+.log-filters label { display: grid; gap: 4px; }
 @media (max-width: 760px) { .notification-panel { position: fixed; top: 64px; right: 16px; left: 16px; width: auto; } }
 
 /* D19 "Nguồn hàng" on the order page. */

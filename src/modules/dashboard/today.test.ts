@@ -34,4 +34,21 @@ describe("Cần xử lý hôm nay (D56)", () => {
     expect(supabase.from).not.toHaveBeenCalled();
     expect(todayItems(facts)).toEqual([]);
   });
+
+  it("counts overdue customers once each, from open receivables past their due date (M3)", async () => {
+    const chain = { select: vi.fn(), eq: vi.fn(), gt: vi.fn(), lt: vi.fn(), order: vi.fn(), limit: vi.fn() };
+    for (const key of ["select", "eq", "gt", "lt", "order"] as const) chain[key].mockReturnValue(chain);
+    chain.limit.mockResolvedValue({ error: null, data: [
+      { customer_id: "c1", customer_name: "Anh Ba", due_date: "2026-11-01", outstanding_amount_vnd: "1000000" },
+      { customer_id: "c1", customer_name: "Anh Ba", due_date: "2026-11-20", outstanding_amount_vnd: "250000" },
+      { customer_id: "c2", customer_name: "Chị Tư", due_date: "2026-12-01", outstanding_amount_vnd: "500000" },
+    ] });
+    const supabase = { rpc: vi.fn(), from: vi.fn(() => chain) };
+    const facts = await loadTodayFacts(supabase as never, "b1", new Set(["finance.ar.read"]), new Date("2026-12-17T02:00:00Z"));
+    expect(supabase.from).toHaveBeenCalledWith("receivable_read");
+    expect(chain.lt).toHaveBeenCalledWith("due_date", "2026-12-17");
+    expect(facts.overdueDebts).toEqual({ count: 2, overdueVnd: "1750000", firstCustomer: "Anh Ba" });
+    expect(todayItems(facts)).toEqual([{ key: "overdue", count: 2, title: "Khách quá hạn nợ", detail: "Anh Ba · Tổng quá hạn 1.750.000 ₫",
+      href: "/admin/debts?loc=qua-han", action: "Nhắc nợ", tone: "warning" }]);
+  });
 });

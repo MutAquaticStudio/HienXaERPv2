@@ -3,9 +3,26 @@
 import { z } from "zod";
 import { requireInternalAccess } from "@/lib/access/context";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { loadTodayFacts, todayItems, type TodayItem } from "@/modules/dashboard/today";
 
 export type NotificationItem = { id: string; kind: string; title: string; body: string | null; link: string | null; created_at: string; read: boolean };
 export type NotificationFeed = { unread: number; items: NotificationItem[] };
+/** M3 (Owner 17/12/2026): what the bell shows: open owner work only, read live from the documents (done work drops out). */
+export type BellTasks = { total: number; items: TodayItem[] };
+
+/** Rows of "Cần xử lý hôm nay" that are not owner work for the bell (still shown on Hôm nay). */
+const NOT_ON_BELL = new Set(["reconcile"]);
+
+export async function getBellTasksAction(): Promise<BellTasks | null> {
+  const access = await requireInternalAccess();
+  const supabase = await createServerSupabase();
+  try {
+    const items = todayItems(await loadTodayFacts(supabase, access.branchId, access.permissions)).filter((item) => !NOT_ON_BELL.has(item.key));
+    return { total: items.reduce((sum, item) => sum + item.count, 0), items };
+  } catch {
+    return null;
+  }
+}
 
 const feedInput = z.object({ limit: z.number().int().min(1).max(100).default(10), before: z.iso.datetime({ offset: true }).nullable().default(null) });
 const markInput = z.object({ ids: z.array(z.guid()).max(200).nullable() });
