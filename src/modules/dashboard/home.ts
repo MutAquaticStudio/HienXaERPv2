@@ -20,6 +20,14 @@ export function businessDayRange(now = new Date()) {
  * Màn "Hôm nay": bán (đơn đã xác nhận trong ngày), đã thu (phiếu thu của khách trong ngày, trừ phiếu đã hủy)
  * và tổng khách đang nợ. Mỗi số chỉ đọc khi người dùng có quyền; đọc lỗi thì để null (hiện "—"), không hiện 0.
  */
+/** "Đã thu hôm nay": phiếu thu của khách trong ngày làm việc (dùng chung cho Hôm nay và Thu tiền). Đọc lỗi thì null. */
+export async function loadTodayReceived(supabase: Supabase, branchId: string, now = new Date()): Promise<bigint | null> {
+  const { start, end } = businessDayRange(now);
+  const { data, error } = await supabase.from("payments").select("id, amount_vnd::text, reversal_of_payment_id, customer_id").eq("branch_id", branchId)
+    .eq("direction", "RECEIPT").not("customer_id", "is", null).gte("effective_at", start).lt("effective_at", end).limit(2000);
+  return error ? null : sumTodayReceipts((data ?? []) as { id: string; amount_vnd: string; reversal_of_payment_id: string | null }[]);
+}
+
 export async function loadTodayNumbers(supabase: Supabase, branchId: string, permissions: ReadonlySet<string>, now = new Date()): Promise<TodayNumbers> {
   const { start, end } = businessDayRange(now);
   const [sold, received, aging] = await Promise.all([
@@ -28,11 +36,7 @@ export async function loadTodayNumbers(supabase: Supabase, branchId: string, per
         .gte("confirmed_at", start).lt("confirmed_at", end).limit(2000)
         .then(({ data, error }) => error ? null : sumTodayOrders((data ?? []) as { total_vnd: string; commercial_state: string }[]))
       : Promise.resolve(undefined),
-    permissions.has("finance.ar.read")
-      ? supabase.from("payments").select("id, amount_vnd::text, reversal_of_payment_id, customer_id").eq("branch_id", branchId)
-        .eq("direction", "RECEIPT").not("customer_id", "is", null).gte("effective_at", start).lt("effective_at", end).limit(2000)
-        .then(({ data, error }) => error ? null : sumTodayReceipts((data ?? []) as { id: string; amount_vnd: string; reversal_of_payment_id: string | null }[]))
-      : Promise.resolve(undefined),
+    permissions.has("finance.ar.read") ? loadTodayReceived(supabase, branchId, now) : Promise.resolve(undefined),
     permissions.has("finance.ar.read") ? loadDebtAging(supabase, branchId, now).catch(() => null) : Promise.resolve(undefined),
   ]);
   return {

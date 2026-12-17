@@ -18,6 +18,11 @@ type Props = {
   defaultEffectiveAt: string; operationId: string; actorScope: string;
   /** Page (with its query) to open once saved, "&payment=<id>" is added; defaults to the "Đã thu" screen of Thu tiền. */
   doneHref?: string;
+  /**
+   * Màn rộng Thu tiền (Owner 17/12): thêm ô ngày thu (mặc định hôm nay) và ghi chú, nhãn "Thu hết" / "Lưu phiếu thu".
+   * Các phần này chỉ hiện từ 1024px; điện thoại giữ nguyên. Vẫn lưu bằng đúng lệnh post_payment.
+   */
+  wideExtras?: boolean;
 };
 
 const integer = (value: string) => /^\d+$/.test(value) ? BigInt(value) : 0n;
@@ -37,6 +42,11 @@ export function QuickPaymentForm(props: Props) {
   const [picked, setPicked] = useState<Record<string, string>>({});
   const accountId = picked[method] && choices.some((account) => account.id === picked[method]) ? picked[method] : choices[0]?.id ?? "";
   const [asAdvance, setAsAdvance] = useState(false);
+  const defaultDay = props.defaultEffectiveAt.slice(0, 10);
+  const [day, setDay] = useState(defaultDay);
+  // Ngày thu khác hôm nay: giữ giờ hiện tại, chỉ đổi ngày. Ô ngày trống thì coi như hôm nay.
+  const effectiveAt = /^\d{4}-\d{2}-\d{2}$/.test(day) && day !== defaultDay ? `${day}${props.defaultEffectiveAt.slice(10)}` : props.defaultEffectiveAt;
+  const [note, setNote] = useState("");
   const total = integer(props.totalVnd);
   const received = integer(amount);
   const allocations = useMemo(() => autoAllocate(received, props.obligations), [received, props.obligations]);
@@ -52,14 +62,16 @@ export function QuickPaymentForm(props: Props) {
       setAmount(fields.amount ?? "");
       if (fields.method === "CASH" || fields.method === "BANK_TRANSFER") setMethod(fields.method);
       setAsAdvance(integer(fields.advanceAmount ?? "0") > 0n);
+      if (props.wideExtras) { setDay((fields.effectiveAt ?? props.defaultEffectiveAt).slice(0, 10)); setNote(fields.reference ?? ""); }
     }}
-    onNew={() => { setAmount(""); setAsAdvance(false); }}
+    onNew={() => { setAmount(""); setAsAdvance(false); setNote(""); setDay(defaultDay); }}
     onSuccess={(outcome) => router.replace(`${props.doneHref ?? `/admin/debts/thu-tien?customer=${props.partyId}`}&payment=${outcome.resultId}`)}>
     <input type="hidden" name="direction" value={direction} />
     <input type="hidden" name="partyId" value={props.partyId} />
     <input type="hidden" name="allocationsJson" value={JSON.stringify(payload)} />
     <input type="hidden" name="advanceAmount" value={asAdvance && extra > 0n ? extra.toString() : "0"} />
-    <input type="hidden" name="effectiveAt" value={props.defaultEffectiveAt} />
+    <input type="hidden" name="effectiveAt" value={effectiveAt} />
+    {props.wideExtras && <input type="hidden" name="reference" value={note} />}
     <input type="hidden" name="method" value={method} />
     <input type="hidden" name="accountId" value={accountId} />
 
@@ -72,7 +84,8 @@ export function QuickPaymentForm(props: Props) {
     <label className="quick-pay-label" htmlFor="quick-pay-amount">{pay ? "Trả nhà cung cấp bao nhiêu?" : "Khách trả bao nhiêu?"}</label>
     <MoneyInput id="quick-pay-amount" name="amount" value={amount} onValue={setAmount} placeholder="Gõ số tiền" required />
     <div className="quick-pay-chips">{quickAmounts(total).map((item) => <button key={item.label} type="button" className={received === item.amount ? "on" : undefined}
-      aria-pressed={received === item.amount} onClick={() => setAmount(item.amount.toString())}>{item.label}</button>)}</div>
+      aria-pressed={received === item.amount} onClick={() => setAmount(item.amount.toString())}>{props.wideExtras && item.amount === total && item.label === "Trả hết"
+        ? <><span className="phone-only">Trả hết</span><span className="wide-only">Thu hết</span></> : item.label}</button>)}</div>
 
     <p className="quick-pay-label" id="quick-pay-method">Trả bằng gì?</p>
     <div className="quick-pay-seg" role="group" aria-labelledby="quick-pay-method">
@@ -91,9 +104,15 @@ export function QuickPaymentForm(props: Props) {
     {extra > 0n && <label className="check-inline quick-pay-extra"><input type="checkbox" checked={asAdvance} onChange={(event) => setAsAdvance(event.target.checked)} />
       {pay ? "Trả dư" : "Khách trả dư"} {formatVnd(vnd(extra.toString()))}: {pay ? "ghi là tiền ứng trước cho nhà cung cấp" : "ghi là tiền khách ứng trước"}</label>}
 
+    {props.wideExtras && <div className="quick-pay-more wide-only">
+      <label className="quick-pay-field">Ngày thu<input type="date" value={day} max={defaultDay} onChange={(event) => setDay(event.target.value)} /></label>
+      <label className="quick-pay-field">Ghi chú<input value={note} maxLength={160} onChange={(event) => setNote(event.target.value)} placeholder="Ví dụ: trả qua người nhà" /></label>
+    </div>}
+
     <div className="quick-pay-foot">
       <span><small>{verb}</small><b>{formatVnd(vnd(received.toString()))}</b></span>
-      <button className="button button-primary" type="submit" disabled={!ready}>{verb}</button>
+      <button className="button button-primary" type="submit" disabled={!ready}>{props.wideExtras && !pay
+        ? <><span className="phone-only">{verb}</span><span className="wide-only">Lưu phiếu thu</span></> : verb}</button>
     </div>
   </ReliableCommandForm>;
 }
