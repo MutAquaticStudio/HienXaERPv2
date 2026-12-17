@@ -2753,6 +2753,38 @@ a.home-figure:hover { background: var(--row-hover); }
   .home-figure strong { font-size: 18px; }
 }
 @media (prefers-reduced-motion: reduce) { .home-action { transition: none; } }
+/* Màn Hôm nay trên máy tính bảng và máy tính (Owner 17/12): dùng hết chiều rộng (tối đa 1440px, căn giữa); từ 1024px chia hai cột 60/40.
+   Điện thoại (dưới 768px) giữ nguyên: một cột, không có hai khối "Giao hàng hôm nay" / "Đơn mới nhất". */
+.home-columns, .home-column { display: grid; gap: 20px; align-content: start; min-width: 0; }
+.home-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.home-see-all { color: var(--primary-text); font-size: var(--font-size-caption); font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; }
+.home-panel { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.home-panel-empty { margin: 0; padding: 16px; color: var(--muted); font-size: var(--font-size-caption); }
+.home-rows { margin: 0; padding: 4px 6px; list-style: none; }
+.home-rows li + li .home-row { border-top: 1px solid var(--border); }
+.home-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 10px; color: var(--text); text-decoration: none; }
+.home-row:hover { background: var(--row-hover); }
+.home-row:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.home-row-main { display: grid; gap: 2px; min-width: 0; }
+.home-row-main strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-row-main small { color: var(--muted); font-size: var(--font-size-caption); }
+.home-row-side { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.home-row-money { color: var(--text); font-weight: 700; }
+.home-late { padding: 2px 8px; border-radius: 999px; background: var(--danger); color: #fff; font-size: var(--font-size-caption); font-weight: 700; }
+@media (max-width: 767px) { .home-wide-only { display: none; } }
+@media (min-width: 768px) { .home { max-width: 1440px; width: 100%; margin: 0 auto; } }
+@media (min-width: 1024px) {
+  .home { gap: 24px; }
+  .home-action { flex-direction: row; gap: 12px; min-height: 96px; font-size: 20px; }
+  .home-columns { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 24px; }
+  .home-figures { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .home-figure { grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; padding: 16px 18px; }
+  .home-figure small { font-size: var(--font-size-body); }
+  .home-figure strong { grid-row: 1; grid-column: 2; font-size: 32px; }
+  .home-figure:not(:has(.home-figure-note)) { align-content: center; }
+  .home-figure:has(.home-figure-note) strong { grid-row: 1 / span 2; }
+  .home-more { margin-top: -4px; }
+}
 
 /* Thanh 5 thẻ dưới đáy (giao diện gọn 14/12): chỉ hiện khi menu chính đã thu vào ngăn kéo (dưới 1180px). */
 .bottom-tabs { display: none; }

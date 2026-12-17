@@ -3,6 +3,7 @@ import "server-only";
 import type { createServerSupabase } from "@/lib/supabase/server";
 import { loadDebtAging } from "@/modules/dashboard/overview";
 import { sumTodayOrders, sumTodayReceipts, type TodayNumbers } from "@/modules/dashboard/home-numbers";
+import { HOME_LIST_SIZE, OPEN_DELIVERY_STATES, homeDeliveries, type HomeDeliveryRow, type HomeOrderRow } from "@/modules/dashboard/home-lists";
 
 type Supabase = Awaited<ReturnType<typeof createServerSupabase>>;
 
@@ -40,4 +41,31 @@ export async function loadTodayNumbers(supabase: Supabase, branchId: string, per
     owedVnd: aging === undefined ? undefined : aging === null ? null : aging.totalVnd,
     overdueVnd: aging ? aging.late30Vnd + aging.late60Vnd + aging.late90Vnd : aging,
   };
+}
+
+/**
+ * Khối "Giao hàng hôm nay" (màn rộng): phiếu chưa giao xong hẹn trước hết hôm nay — gồm phiếu hẹn hôm nay và phiếu trễ —
+ * sớm nhất trước, tối đa 5 dòng. Không có quyền xem giao hàng thì undefined; đọc lỗi thì null.
+ */
+export async function loadTodayDeliveries(supabase: Supabase, branchId: string, permissions: ReadonlySet<string>, now = new Date()) {
+  if (!permissions.has("delivery.read")) return undefined;
+  const { end } = businessDayRange(now);
+  const { data, error } = await supabase.from("delivery_read").select("id, customer_name_snapshot, scheduled_at, employee_id, external_carrier_name")
+    .eq("branch_id", branchId).in("execution_state", [...OPEN_DELIVERY_STATES]).lt("scheduled_at", end)
+    .order("scheduled_at", { ascending: true }).limit(HOME_LIST_SIZE);
+  if (error) return null;
+  const rows = (data ?? []) as HomeDeliveryRow[];
+  const ids = [...new Set(rows.map((row) => row.employee_id).filter((id): id is string => !!id))];
+  const names = ids.length ? await supabase.from("employees").select("id, display_name").in("id", ids)
+    .then(({ data: people }) => new Map(((people ?? []) as { id: string; display_name: string }[]).map((person) => [person.id, person.display_name])))
+    : new Map<string, string>();
+  return homeDeliveries(rows, names, now);
+}
+
+/** Khối "Đơn mới nhất" (màn rộng): 5 đơn tạo gần nhất. Không có quyền xem đơn thì undefined; đọc lỗi thì null. */
+export async function loadLatestOrders(supabase: Supabase, branchId: string, permissions: ReadonlySet<string>) {
+  if (!permissions.has("orders.read")) return undefined;
+  const { data, error } = await supabase.from("sales_order_read").select("id, order_number, customer_name_snapshot, total_vnd::text, created_at")
+    .eq("branch_id", branchId).order("created_at", { ascending: false }).limit(HOME_LIST_SIZE);
+  return error ? null : (data ?? []) as HomeOrderRow[];
 }
