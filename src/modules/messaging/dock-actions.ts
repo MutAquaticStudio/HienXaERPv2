@@ -5,22 +5,46 @@
 import { createServerSupabase } from "@/lib/supabase/server";
 import { messengerScope, type MessageSurface, type MessengerContact, type MessengerMessage } from "@/modules/messaging/server";
 import { userFacingError } from "@/lib/core/errors";
+import type { DockCustomer } from "@/modules/messaging/dock-list";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const SURFACES = ["admin", "work", "customer"] as const;
 const validSurface = (surface: unknown): surface is MessageSurface => (SURFACES as readonly unknown[]).includes(surface);
 
-export type DockData = { contacts: MessengerContact[]; canAi: boolean };
+export type DockData = { contacts: MessengerContact[]; canAi: boolean; customers: Record<string, DockCustomer> };
 export type ChatTarget = { conversationId: string | null; contactId: string | null; contactCustomerId: string | null };
 export type ChatData = { conversationId: string | null; messages: MessengerMessage[]; me: string };
 export type ChatSendResult = { ok: true; conversationId: string } | { ok: false; message: string };
 
 export async function loadDockAction(surface: MessageSurface): Promise<DockData> {
-  if (!validSurface(surface)) return { contacts: [], canAi: false };
+  if (!validSurface(surface)) return { contacts: [], canAi: false, customers: {} };
   const scope = await messengerScope(surface);
-  const { data, error } = await (await createServerSupabase()).rpc("messenger_contacts", { target_branch_id: scope.branchId, target_customer_id: scope.customerId });
+  const supabase = await createServerSupabase();
+  const { data, error } = await supabase.rpc("messenger_contacts", { target_branch_id: scope.branchId, target_customer_id: scope.customerId });
   if (error) throw new Error("Không tải được danh bạ.");
-  return { contacts: (data ?? []) as MessengerContact[], canAi: scope.canAi };
+  const contacts = (data ?? []) as MessengerContact[];
+  const ids = [...new Set(contacts.filter((contact) => contact.contact_kind === "CUSTOMER" && contact.customer_id).map((contact) => contact.customer_id!))];
+  return { contacts, canAi: scope.canAi, customers: scope.branchId && ids.length ? await dockCustomers(supabase, scope.branchId, ids) : {} };
+}
+
+/**
+ * Owner 17/12/2026: phone or site under each customer's name, latest purchase for the order and "Đang nợ". Read-only and
+ * under the person's own rights (RLS): a part they may not read is simply left out, the list still shows.
+ */
+async function dockCustomers(supabase: Awaited<ReturnType<typeof createServerSupabase>>, branchId: string, ids: string[]): Promise<Record<string, DockCustomer>> {
+  const [customerResult, siteResult, orderResult, debtResult] = await Promise.all([
+    supabase.from("customers").select("id, phone").in("id", ids).limit(ids.length),
+    supabase.from("customer_sites").select("customer_id, name, created_at").in("customer_id", ids).eq("active", true).order("created_at", { ascending: false }).limit(2000),
+    supabase.from("sales_orders").select("customer_id, created_at").eq("branch_id", branchId).in("customer_id", ids).not("commercial_state", "in", "(DRAFT,CANCELLED)")
+      .order("created_at", { ascending: false }).limit(3000),
+    supabase.from("receivable_read").select("customer_id").eq("branch_id", branchId).in("customer_id", ids).gt("outstanding_amount_vnd", 0).limit(5000),
+  ]);
+  const result: Record<string, DockCustomer> = Object.fromEntries(ids.map((id) => [id, { phone: null, site: null, lastOrderAt: null, owes: false }]));
+  for (const row of (customerResult.error ? [] : customerResult.data ?? []) as { id: string; phone: string | null }[]) if (result[row.id]) result[row.id].phone = row.phone?.trim() || null;
+  for (const row of (siteResult.error ? [] : siteResult.data ?? []) as { customer_id: string; name: string }[]) if (result[row.customer_id] && !result[row.customer_id].site) result[row.customer_id].site = row.name;
+  for (const row of (orderResult.error ? [] : orderResult.data ?? []) as { customer_id: string; created_at: string }[]) if (result[row.customer_id] && !result[row.customer_id].lastOrderAt) result[row.customer_id].lastOrderAt = row.created_at;
+  for (const row of (debtResult.error ? [] : debtResult.data ?? []) as { customer_id: string }[]) if (result[row.customer_id]) result[row.customer_id].owes = true;
+  return result;
 }
 
 /** The last 30 messages of a chat window; opening it reads the conversation. */

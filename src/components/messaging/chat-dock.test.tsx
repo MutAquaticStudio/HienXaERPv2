@@ -9,7 +9,7 @@ vi.mock("@/modules/ai/actions", () => ({ loadAiChatAction: vi.fn(async () => [])
 vi.mock("@/modules/messaging/actions", () => ({ sendMessageAction: vi.fn(), sendDirectMessageAction: vi.fn() }));
 vi.mock("./messaging-controls", async (original) => ({ ...(await original<typeof import("./messaging-controls")>()), useMessageInserts: () => undefined }));
 
-import { ChatDock } from "./chat-dock";
+import { ChatDock, ContactsButton } from "./chat-dock";
 
 const lan = { auth_user_id: "a1b2c3d4-0000-4000-8000-000000000001", contact_kind: "EMPLOYEE", display_name: "Chị Lan", subtitle: "Kế toán", customer_id: null,
   conversation_id: null, last_message_preview: null, last_message_at: null, unread_count: 1 };
@@ -19,28 +19,73 @@ beforeEach(() => {
   vi.clearAllMocks(); mocks.path = "/admin/orders"; mocks.wide = true;
   Object.defineProperty(window, "innerWidth", { value: 1920, configurable: true });
   window.matchMedia = vi.fn(() => ({ matches: mocks.wide, addEventListener: vi.fn(), removeEventListener: vi.fn() })) as never;
-  mocks.dock.mockResolvedValue({ contacts: [lan, minh], canAi: true });
+  mocks.dock.mockResolvedValue({ contacts: [lan, minh], canAi: true, customers: {} });
+  window.localStorage.removeItem("hx_contacts_open");
   mocks.chat.mockResolvedValue({ conversationId: null, messages: [], me: "me" });
 });
 afterEach(cleanup);
 
-it("shows the contacts on the right with the search box under the list, and filters by name", async () => {
-  render(<ChatDock surface="admin" />);
-  const dock = await screen.findByRole("complementary", { name: "Người liên hệ" });
-  await within(dock).findByText("Chị Lan");
-  const children = [...dock.children].map((child) => child.tagName);
-  expect(children.indexOf("UL")).toBeLessThan(children.indexOf("INPUT"));
-  expect(within(dock).getByText("Trợ lý AI")).toBeInTheDocument();
-  expect(within(dock).getByLabelText("1 tin chưa đọc")).toBeInTheDocument();
-  fireEvent.change(within(dock).getByPlaceholderText("Tìm người…"), { target: { value: "minh" } });
+// Owner 17/12/2026: closed by default; the top bar's "Danh bạ" button opens it over the page and the choice is remembered.
+const renderDock = () => render(<><ContactsButton /><ChatDock surface="admin" /></>);
+const openDock = async () => { fireEvent.click(await screen.findByRole("button", { name: /^Danh bạ/ })); return screen.findByRole("complementary", { name: "Danh bạ" }); };
+
+it("starts closed with a Danh bạ button that shows unread messages, opens over the page and closes with X, outside or Escape", async () => {
+  renderDock();
+  const button = await screen.findByRole("button", { name: "Danh bạ, 1 tin chưa đọc" });
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  fireEvent.click(button);
+  const dock = await screen.findByRole("complementary", { name: "Danh bạ" });
+  expect(button).toHaveAttribute("aria-expanded", "true");
+  expect(window.localStorage.getItem("hx_contacts_open")).toBe("1");
+  fireEvent.click(within(dock).getByRole("button", { name: "Đóng danh bạ" }));
+  expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  expect(window.localStorage.getItem("hx_contacts_open")).toBe("0");
+  fireEvent.click(button);
+  fireEvent.click(document.querySelector(".chat-dock-backdrop")!);
+  expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+  fireEvent.click(button);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
+});
+
+it("remembers an open bar for next time", async () => {
+  window.localStorage.setItem("hx_contacts_open", "1");
+  renderDock();
+  expect(await screen.findByRole("complementary", { name: "Danh bạ" })).toBeInTheDocument();
+});
+
+it("lists full names with the search box on top, filtering by name or phone", async () => {
+  const khach = (id: string, name: string, customer: string) => ({ ...lan, auth_user_id: `a1b2c3d4-0000-4000-8000-0000000001${id}`, contact_kind: "CUSTOMER", display_name: name,
+    subtitle: "Khách hàng · chủ tài khoản", customer_id: customer, unread_count: 0 });
+  mocks.dock.mockResolvedValue({ canAi: false, contacts: [lan, khach("1", "Công ty TNHH Xây dựng Phú Mỹ", "c1"), khach("2", "Chú Nên", "c2"), khach("3", "Anh Hải", "c3")],
+    customers: {
+      c1: { phone: "0912 345 678", site: "Nhà xưởng KCN", lastOrderAt: "2026-12-01T00:00:00Z", owes: false },
+      c2: { phone: null, site: "Nhà chú Nên", lastOrderAt: "2026-12-15T00:00:00Z", owes: true },
+      c3: { phone: null, site: null, lastOrderAt: "2026-12-10T00:00:00Z", owes: false },
+    } });
+  renderDock();
+  const dock = await openDock();
+  await within(dock).findByText("Công ty TNHH Xây dựng Phú Mỹ");
+  expect([...dock.children].findIndex((child) => child.tagName === "INPUT")).toBeLessThan([...dock.children].findIndex((child) => child.classList.contains("chat-dock-list")));
+  expect(within(within(dock).getByRole("group", { name: "Đang nợ" })).getByText("Chú Nên")).toBeInTheDocument();
+  expect(within(dock).getByText("Nhà chú Nên")).toBeInTheDocument();
+  const others = within(dock).getByRole("group", { name: "Khách khác" });
+  expect(within(others).getAllByRole("button").map((row) => row.querySelector("strong")?.textContent)).toEqual(["Anh Hải", "Công ty TNHH Xây dựng Phú Mỹ"]);
+  expect(within(others).getByText("0912 345 678")).toBeInTheDocument();
+  expect(within(dock).getByRole("group", { name: "Nhân viên" })).toHaveTextContent("Chị Lan");
+  fireEvent.change(within(dock).getByPlaceholderText("Tìm tên hoặc số điện thoại…"), { target: { value: "345678" } });
+  expect(within(dock).getByText("Công ty TNHH Xây dựng Phú Mỹ")).toBeInTheDocument();
+  expect(within(dock).queryByText("Chú Nên")).not.toBeInTheDocument();
+  fireEvent.change(within(dock).getByPlaceholderText("Tìm tên hoặc số điện thoại…"), { target: { value: "chu nen" } });
+  expect(within(dock).getByText("Chú Nên")).toBeInTheDocument();
   expect(within(dock).queryByText("Chị Lan")).not.toBeInTheDocument();
-  expect(within(dock).getByText("Anh Minh")).toBeInTheDocument();
 });
 
 it("opens a small chat window and sends the first message to the contact", async () => {
   mocks.send.mockResolvedValue({ ok: true, conversationId: "c1" });
-  render(<ChatDock surface="admin" />);
-  fireEvent.click(await screen.findByRole("button", { name: /Chị Lan/ }));
+  renderDock();
+  fireEvent.click(within(await openDock()).getByRole("button", { name: /Chị Lan/ }));
   const window = await screen.findByRole("region", { name: "Chat với Chị Lan" });
   await within(window).findByText("Gửi tin nhắn đầu tiên cho Chị Lan.");
   fireEvent.change(within(window).getByLabelText("Nội dung tin nhắn"), { target: { value: "Chào chị" } });
@@ -56,44 +101,16 @@ it("stays out of the Tin nhắn page and of narrow screens", async () => {
   mocks.path = "/admin"; mocks.wide = false;
   expect(render(<ChatDock surface="admin" />).container).toBeEmptyDOMElement();
   expect(mocks.dock).not.toHaveBeenCalled();
-});
-
-it("collapses to a strip of faces and opens again, remembering the choice", async () => {
-  window.localStorage.removeItem("hx_chat_dock_collapsed");
-  const first = render(<ChatDock surface="admin" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Thu gọn danh bạ" }));
-  const strip = screen.getByRole("complementary", { name: "Người liên hệ" });
-  expect(strip).toHaveClass("collapsed");
-  expect(within(strip).queryByPlaceholderText("Tìm người…")).not.toBeInTheDocument();
-  expect(within(strip).getByRole("button", { name: "Chị Lan, 1 tin chưa đọc" })).toBeInTheDocument();
-  expect(window.localStorage.getItem("hx_chat_dock_collapsed")).toBe("1");
-  first.unmount();
-  render(<ChatDock surface="admin" />);
-  fireEvent.click(await screen.findByRole("button", { name: "Mở danh bạ" }));
-  expect(screen.getByRole("complementary", { name: "Người liên hệ" })).not.toHaveClass("collapsed");
-  expect(window.localStorage.getItem("hx_chat_dock_collapsed")).toBe("0");
-});
-
-it("starts as the strip below 1600px so tables keep their columns, until the user opens it (D55)", async () => {
-  window.localStorage.removeItem("hx_chat_dock_collapsed");
-  Object.defineProperty(window, "innerWidth", { value: 1440, configurable: true });
-  const first = render(<ChatDock surface="admin" />);
-  expect(await screen.findByRole("complementary", { name: "Người liên hệ" })).toHaveClass("collapsed");
-  fireEvent.click(screen.getByRole("button", { name: "Mở danh bạ" }));
-  expect(screen.getByRole("complementary", { name: "Người liên hệ" })).not.toHaveClass("collapsed");
-  expect(window.localStorage.getItem("hx_chat_dock_collapsed")).toBe("0");
-  first.unmount();
-  render(<ChatDock surface="admin" />);
-  expect(await screen.findByRole("complementary", { name: "Người liên hệ" })).not.toHaveClass("collapsed");
+  expect(render(<ContactsButton />).container).toBeEmptyDOMElement();
 });
 
 it("keeps many chats open: up to three windows, the others as chat heads", async () => {
-  window.localStorage.removeItem("hx_chat_dock_collapsed");
   Object.defineProperty(window, "innerWidth", { value: 1920, configurable: true });
   const people = ["Chị Lan", "Anh Minh", "Cô Hoa", "Chú Ba"].map((name, index) => ({ ...lan, auth_user_id: `a1b2c3d4-0000-4000-8000-00000000001${index}`, display_name: name, unread_count: 0 }));
-  mocks.dock.mockResolvedValue({ contacts: people, canAi: true });
-  render(<ChatDock surface="admin" />);
-  for (const name of ["Chị Lan", "Anh Minh", "Cô Hoa", "Chú Ba"]) fireEvent.click(await screen.findByRole("button", { name: new RegExp(`^${name.split(" ")[0]}.*${name.split(" ")[1]}`) }));
+  mocks.dock.mockResolvedValue({ contacts: people, canAi: true, customers: {} });
+  renderDock();
+  const dock = await openDock();
+  for (const name of ["Chị Lan", "Anh Minh", "Cô Hoa", "Chú Ba"]) fireEvent.click(await within(dock).findByRole("button", { name: new RegExp(`^${name.split(" ")[0]}.*${name.split(" ")[1]}`) }));
   expect(screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"))).toEqual(["Chat với Anh Minh", "Chat với Cô Hoa", "Chat với Chú Ba"]);
   const heads = screen.getByRole("list", { name: "Cuộc trò chuyện đang mở" });
   expect(within(heads).getByRole("button", { name: "Mở chat với Chị Lan" })).toBeInTheDocument();
