@@ -18,6 +18,7 @@ EMPLOYEES = {                                            # tên trên bảng cô
     "HẢI": "8bf44a68-980f-4bb0-b8c4-8907bc45f7e2",
 }
 NO_PAY = "Không tính công"
+SEPARATE = "Ghi riêng tại Ghi công"
 
 
 def num(text):
@@ -80,6 +81,9 @@ def main(argv):
         where = f"TT {tt} ({cell(r, 1)} {cell(r, 3)} · {cell(r, 5)})"
         if status == NO_PAY or wtype == NO_PAY:
             entries.append({"row": tt, "date": day.isoformat(), "type": NO_PAY, "shares": []})
+            continue
+        if wtype.startswith(SEPARATE):  # cả việc chuyển sang tab Ghi công: dòng sổ không trả công, công nằm ở Ghi công
+            entries.append({"row": tt, "date": day.isoformat(), "type": SEPARATE, "shares": []})
             continue
         if status != "Đủ dữ liệu":
             held.append(f"{where}: {status or 'chưa có công'}")
