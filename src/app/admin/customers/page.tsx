@@ -13,6 +13,7 @@ import { appOrigin } from "@/lib/auth/app-origin";
 import { loadBulkPortalPlan, type BulkPlan } from "@/lib/auth/bulk-portal";
 import { BulkActionBar, BulkPageCheckbox, BulkRowCheckbox, BulkSelection } from "@/components/lists/bulk-selection";
 import { BULK_CLEAR, BULK_LIMIT, type BulkFieldChoice } from "@/modules/catalog/bulk";
+import { NO_CREDIT_LIMIT_LABEL, realCreditLimit } from "@/modules/customers/import-traces";
 
 type CustomerRow = { id: string; code: string; display_name: string; phone: string | null; tier_code: string | null; customer_type: string; active: boolean };
 type Query = { q?: string; state?: string; page?: string; tier?: string; type?: string };
@@ -109,7 +110,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               <td data-label="Nhóm giá">{tierName(customer.tier_code)}</td>
               {canReadFinance && <>
                 <td className="numeric mono" data-label="Nợ hiện tại">{!debtComplete ? "—" : debt > 0n ? <strong>{formatVnd(vnd(debt.toString()))}</strong> : "0 ₫"}</td>
-                <td className="numeric mono" data-label="Hạn mức">{limit == null ? "Chưa duyệt" : formatVnd(vnd(limit))}</td>
+                <td className="numeric mono" data-label="Hạn mức">{realCreditLimit(limit) === null ? <span className="muted">{NO_CREDIT_LIMIT_LABEL}</span> : formatVnd(vnd(limit!))}</td>
               </>}
               <td data-label="Trạng thái"><StatusBadge tone={customer.active ? "success" : "danger"}>{customer.active ? "Đang hoạt động" : "Ngừng giao dịch"}</StatusBadge></td>
             </tr>;

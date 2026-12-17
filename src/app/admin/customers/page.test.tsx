@@ -86,3 +86,12 @@ it("lets a customer manager choose rows for a bulk change, and a reader only bro
   expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Tạo tài khoản hàng loạt" })).not.toBeInTheDocument();
 });
+
+// Owner 17/12/2026: the import's 10 tỷ placeholder shows as "Chưa đặt hạn mức"; a real limit still shows its amount.
+it("shows the 10 tỷ import placeholder as no limit set", async () => {
+  m.access.mockResolvedValue({ branchId: "b", branchName: "CN", permissions: new Set(["customers.read", "finance.ar.read"]) });
+  const { unmount } = render(await Page({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByRole("link", { name: "Công ty Minh Phát" }).closest("tr")!.querySelector('td[data-label="Hạn mức"]')).toHaveTextContent("50.000.000");
+  expect(screen.getByRole("link", { name: "Anh Tư" }).closest("tr")!.querySelector('td[data-label="Hạn mức"]')).toHaveTextContent("Chưa đặt hạn mức");
+  unmount();
+});
