@@ -22,7 +22,9 @@ Chạy ngay sau bước nhập sổ bán hàng (`scripts/operational/so-ban-hang
 ## Quy tắc
 
 - Mỗi dòng sổ: công từng người đúng số tiền Demo ver3; số lượng = SL công × tỷ lệ. "Không tính công" được ghi không người hưởng.
-- Dòng sổ đã có công thì bảng lương không tính thêm theo đơn giá công của mặt hàng / dịch vụ cho dòng đó.
+- Dòng sổ đã có công, và **mọi phiếu giao / việc dịch vụ xác nhận vào ngày đã có bảng công** (kể cả đơn khách đặt trên cổng trùng dòng sổ),
+  không tính thêm theo đơn giá công của mặt hàng / dịch vụ: ngày đó trả đúng theo bảng công.
+- Lệnh gửi dạng gọn (loại công, ĐVT, người hưởng thành số thứ tự) để vừa một lần `execute_sql`; SQL tự dựng lại dữ liệu đầy đủ.
 - Gửi lại cả tab mỗi ngày: dòng không đổi bỏ qua, dòng Demo ver3 sửa thì cập nhật, dòng của kỳ lương đã chốt giữ nguyên (`locked`).
 - Giữ lại (không ghi) và báo: dòng "Chưa chọn loại công", người hưởng không phải nhân viên, thiếu SL / đơn giá / ĐVT công,
   dòng Demo ver3 không ghép được với sổ gốc. Dòng có ngày từ hôm nay để lần sau.
