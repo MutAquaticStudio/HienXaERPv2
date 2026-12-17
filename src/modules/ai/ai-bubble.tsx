@@ -1,7 +1,8 @@
 "use client";
 
-// FB14 (D36): the floating "Trợ lý AI" bubble on every admin page. It opens the same stored conversation as Tin nhắn; the
-// "Trợ lý AI" button of the top bar opens it too (event "hx:open-ai").
+// FB14 (D36): the "Trợ lý AI" chat window on every admin page. It opens the same stored conversation as Tin nhắn. The only way
+// in is the top bar's "Trợ lý AI" button (event "hx:open-ai"): there is no floating button, so nothing sits over the page,
+// the bottom tabs or a pinned "Xác nhận" (Owner 17/12/2026). The menu drawer opens over it.
 import { Sparkles, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -35,9 +36,17 @@ export function AiBubble() {
     return () => window.removeEventListener(OPEN_AI_EVENT, listener);
   });
 
-  if (hidden) return null;
+  // Escape closes the window, as for the other panels.
+  useEffect(() => {
+    if (!open) return;
+    const listener = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, [open]);
+
+  if (hidden || !open) return null;
   return <div className="ai-bubble">
-    {open && <div className="ai-bubble-panel" role="dialog" aria-label="Trợ lý AI">
+    <div className="ai-bubble-panel" role="dialog" aria-label="Trợ lý AI">
       <header className="ai-bubble-head">
         <span className="chat-avatar chat-avatar-ai" aria-hidden="true"><Sparkles size={16} /></span>
         <strong>Trợ lý AI</strong>
@@ -46,7 +55,6 @@ export function AiBubble() {
       {failed ? <p className="form-message" role="status">Không tải được cuộc trò chuyện. Thử lại sau.</p>
         : turns === null || loading ? <p className="muted ai-bubble-loading">Đang mở cuộc trò chuyện…</p>
         : <AiChat initialTurns={turns} compact />}
-    </div>}
-    {!open && <button type="button" className="ai-bubble-button" aria-label="Mở trợ lý AI" onClick={show}><Sparkles aria-hidden="true" size={22} /></button>}
+    </div>
   </div>;
 }

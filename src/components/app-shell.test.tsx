@@ -302,3 +302,17 @@ describe("thanh 5 thẻ dưới đáy (giao diện gọn)", () => {
     expect(screen.queryByRole("navigation", { name: "Thanh việc chính" })).not.toBeInTheDocument();
   });
 });
+
+describe("one way into the AI assistant (Owner 17/12/2026)", () => {
+  it("keeps the AI button in the top bar, which opens the assistant's chat window", () => {
+    const opened = vi.fn();
+    window.addEventListener("hx:open-ai", opened);
+    render(shell([...ownerPermissions, "ai.use"]));
+    const button = screen.getByRole("button", { name: "Mở trợ lý AI" });
+    expect(button.closest(".utility-bar")).not.toBeNull();
+    expect(screen.getAllByRole("button", { name: "Mở trợ lý AI" })).toHaveLength(1);
+    fireEvent.click(button);
+    expect(opened).toHaveBeenCalledTimes(1);
+    window.removeEventListener("hx:open-ai", opened);
+  });
+});
