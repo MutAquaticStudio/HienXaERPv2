@@ -17,7 +17,11 @@ Chạy ngay sau bước nhập sổ bán hàng (`scripts/operational/so-ban-hang
 2. Đọc `'<tab>'!A8:AL1500` của Demo ver3 và `'<tab>'!A8:R1500` của sổ gốc (`get_values`; kết quả lớn được lưu thành file).
 3. `python3 -I scripts/operational/bang-cong/tao-lenh-cong.py <file Demo ver3> <file sổ gốc> <tab> > lenh-cong.sql`
 4. Gửi **nguyên** `lenh-cong.sql` bằng Supabase `execute_sql`. Kết quả `{"saved", "unchanged", "locked"}`.
-5. Báo Owner: số dòng ghi mới / sửa, tổng công từng thợ của tháng (script in ra), dòng giữ lại kèm lý do.
+5. Ghi công bổ sung (Owner 17/12/2026: "lấy luôn phần ghi công vào app"): đọc tab `'Ghi công'!A7:P2000` của Demo ver3,
+   `python3 -I scripts/operational/bang-cong/tao-lenh-ghi-cong.py <file> > lenh-ghi-cong.sql`, gửi **nguyên** file bằng `execute_sql`.
+   Mỗi mã việc (cột B) là một việc, mỗi người một dòng; công được hưởng (cột J) đúng số tiền trên tab. Chỉ lấy việc có ngày làm từ 01/12/2026.
+   Công bổ sung cộng thêm, không thay đơn giá của phiếu giao. Dòng sổ chọn "Ghi riêng tại Ghi công" được ghi không người hưởng.
+6. Báo Owner: số dòng ghi mới / sửa, tổng công từng thợ của tháng (script in ra), số việc ghi công bổ sung, dòng giữ lại kèm lý do.
 
 ## Quy tắc
 
