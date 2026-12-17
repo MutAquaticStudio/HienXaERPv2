@@ -8,7 +8,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { GlobalSearch } from "@/components/search/global-search";
 import { AiBubble } from "@/modules/ai/ai-bubble";
 import { OPEN_AI_EVENT } from "@/modules/ai/events";
-import { ChatDock } from "@/components/messaging/chat-dock";
+import { ChatDock, ContactsButton } from "@/components/messaging/chat-dock";
 import { AppearanceButton } from "@/components/settings/appearance-button";
 import { BranchSwitcher, BranchSwitchList, type BranchChoice } from "@/components/branch-switcher";
 import { UatBrowserTiming } from "@/components/uat-browser-timing";
@@ -183,6 +183,7 @@ export function AppShell({ surface, children, permissions, actorName, branchName
           {branchName && surface !== "customer" && <BranchSwitcher branches={branches} currentId={branchId} currentName={branchName} surface={surface} pathname={pathname} />}
           {surface === "admin" && <GlobalSearch />}
           <div className="utility-actions">
+            <ContactsButton />
             {surface === "admin" && permissions?.includes("ai.use") && <button type="button" className="utility-ai" onClick={() => window.dispatchEvent(new Event(OPEN_AI_EVENT))}
               aria-label="Mở trợ lý AI"><Sparkles aria-hidden="true" size={17} /><span>Trợ lý AI</span></button>}
             {surface === "admin" && branchId && <NotificationBell branchId={branchId} />}

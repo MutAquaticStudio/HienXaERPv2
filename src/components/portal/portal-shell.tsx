@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ChatDock } from "@/components/messaging/chat-dock";
+import { ChatDock, ContactsButton } from "@/components/messaging/chat-dock";
 import { ShiftLocationTracker } from "@/components/routing/shift-location-tracker";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -135,6 +135,7 @@ export function PortalShell({
           </div>
           <div className={styles.topActions}>
             {audience === "worker" && <ShiftLocationTracker />}
+            <ContactsButton />
             <Link className={styles.topIcon} href={`${root}/messages`} aria-label="Tin nhắn"><MessageSquare aria-hidden size={20} /></Link>
             <form action="/auth/logout" method="post">
               <input type="hidden" name="surface" value={audience === "worker" ? "work" : "customer"} />

@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => location.pathname }));
 vi.mock("@/components/notifications/notification-bell", () => ({ NotificationBell: ({ branchId }: { branchId: string }) => <button type="button" data-branch={branchId}>Thông báo</button> }));
 vi.mock("@/modules/ai/ai-bubble", () => ({ AiBubble: () => <div data-testid="ai-bubble" /> }));
 vi.mock("@/components/search/global-search", () => ({ GlobalSearch: () => <button type="button">Tìm chung</button> }));
-vi.mock("@/components/messaging/chat-dock", () => ({ ChatDock: () => null }));
+vi.mock("@/components/messaging/chat-dock", () => ({ ChatDock: () => null, ContactsButton: () => null }));
 vi.mock("@/lib/auth/actions", () => ({ selectBranchAction: vi.fn() }));
 
 const ownerPermissions = ["dashboard.read", "quotation.read", "orders.read", "purchasing.read", "inventory.read", "delivery.read", "service.read", "workforce.read", "compensation.read", "finance.ar.read", "finance.payment.post", "finance.payment_notice.review", "finance.ap.read", "finance.expense.read", "customers.read", "suppliers.read", "catalog.read", "roles.manage", "customers.manage", "suppliers.manage", "catalog.manage", "pricing.read"];

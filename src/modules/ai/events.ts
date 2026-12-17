@@ -3,7 +3,8 @@
 export const OPEN_AI_EVENT = "hx:open-ai";
 export const CHAT_DOCK_QUERY = "(min-width: 1280px)";
 
-/** Whether the contact bar is on screen (it is hidden on narrow screens and on the Tin nhắn page). */
+/** Whether the contact bar's chat windows are on the page (narrow screens and the Tin nhắn page have none); the bar itself
+ * may be closed, the assistant still opens as a chat window. */
 export function chatDockVisible() {
-  return typeof window !== "undefined" && !!document.querySelector(".chat-dock") && window.matchMedia(CHAT_DOCK_QUERY).matches;
+  return typeof window !== "undefined" && !!document.querySelector(".chat-dock-host") && window.matchMedia(CHAT_DOCK_QUERY).matches;
 }

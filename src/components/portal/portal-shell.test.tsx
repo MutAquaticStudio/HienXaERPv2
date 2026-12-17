@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PortalShell } from "./portal-shell";
-vi.mock("@/components/messaging/chat-dock", () => ({ ChatDock: () => null }));
+vi.mock("@/components/messaging/chat-dock", () => ({ ChatDock: () => null, ContactsButton: () => null }));
 const nav = vi.hoisted(() => ({ path: "/work" }));
 vi.mock("next/navigation", () => ({ usePathname: () => nav.path }));
 afterEach(() => { nav.path = "/work"; });
