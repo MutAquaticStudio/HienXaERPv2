@@ -44,7 +44,7 @@ export default async function StockCountsPage({ searchParams }: { searchParams: 
   return <div className="page-stack">
     <header className="page-heading"><div><h1>Kiểm kho</h1><p className="lede">Đếm thực tế, xem chênh lệch và cân bằng kho. Mỗi phiếu chỉ điều chỉnh các vật tư đã đếm.</p></div>
       <div className="action-cluster">{access.permissions.has("inventory.count") && <OpenStockCountButton warehouses={[...warehouses].map(([id, name]) => ({ id, name }))} defaultWarehouseId={warehouse || undefined} />}
-        <Link className="button button-secondary" href="/admin/inventory">Tồn kho</Link></div>
+        <Link className="button button-secondary" href="/admin/kho?tab=ton-kho">Tồn kho</Link></div>
     </header>
     <ActionNotice notice={query.notice} error={query.error} />
     <div className="list-layout">

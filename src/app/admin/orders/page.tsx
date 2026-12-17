@@ -91,7 +91,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return <div className="page-stack orders-page">
     <header className="page-heading">
       <div><h1>Đơn bán</h1><p className="lede">Bấm một dòng để mở đơn; mũi tên để xem nhanh hàng hóa ngay trong danh sách.</p></div>
-      {canCreate && <div className="action-cluster"><ButtonLink href="/admin/orders/import" variant="secondary">Nhập từ Excel</ButtonLink><ButtonLink href="/admin/orders/new" variant="commerce">+ Tạo đơn bán</ButtonLink></div>}
+      {canCreate && <div className="action-cluster"><ButtonLink href="/admin/orders/import" variant="secondary">Nhập từ Excel</ButtonLink><ButtonLink href="/admin/orders/new" variant="commerce">+ Tạo đơn</ButtonLink></div>}
     </header>
     <ActionNotice notice={query.notice} error={query.error} />
     <div className="list-layout">
@@ -154,7 +154,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           })} />
         </table></div> : <div className="orders-empty" role="status">
           <p>{isFiltered ? "Không có đơn bán phù hợp. Thử tên khác hoặc xóa bộ lọc." : "Chưa có đơn bán trong chi nhánh này."}</p>
-          {isFiltered ? <Link className="button button-secondary" href="/admin/orders">Xóa bộ lọc</Link> : canCreate && <ButtonLink href="/admin/orders/new" variant="commerce">Tạo đơn bán đầu tiên</ButtonLink>}
+          {isFiltered ? <Link className="button button-secondary" href="/admin/orders">Xóa bộ lọc</Link> : null}
         </div>}
         <ListPager page={list.page} total={total ?? undefined} hasNext={hasNext} params={{ q: list.q, state: list.state, seller: sellerParam, ...dateParams }} />
       </section>

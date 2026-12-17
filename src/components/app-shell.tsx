@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Boxes, ChevronDown, ClipboardCheck, Clock3, Sparkles, Factory, FileText, House, LayoutDashboard, LogOut, Menu, MessageSquare, PackageSearch, Plus, Route, ScrollText, Settings2, ShieldCheck, ShoppingBag, ShoppingCart, Truck, UserRound, UsersRound, WalletCards, Warehouse, X, type LucideIcon } from "lucide-react";
+import { BarChart3, Boxes, ChevronDown, ClipboardCheck, Clock3, Sparkles, Factory, FileText, House, LayoutDashboard, LogOut, Menu, MessageSquare, PackageSearch, Route, ScrollText, Settings2, ShieldCheck, ShoppingBag, ShoppingCart, Truck, UserRound, UsersRound, WalletCards, Warehouse, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -48,8 +48,8 @@ const navigation: Record<Surface, readonly NavigationItem[]> = {
     { href: "/admin/suppliers/pricing", label: "Giá mua", icon: WalletCards, permissionsAny: ["purchasing.price.read", "purchasing.price.manage"], group: "purchasing" },
     { href: "/admin/products", label: "Vật tư", icon: Boxes, permission: "catalog.read", managementPermission: "catalog.manage", managementHref: "/admin/products/manage", group: "inventory" },
     { href: "/admin/products/pricing", label: "Giá bán", icon: WalletCards, permission: "pricing.read", group: "inventory" },
-    { href: "/admin/kho", label: "Kho", icon: Warehouse, permission: "inventory.read", group: "inventory" },
-    { href: "/admin/inventory", label: "Tồn kho", icon: Warehouse, permission: "inventory.read", managementPermission: "roles.manage", managementHref: "/admin/inventory/warehouses", group: "inventory" },
+    // V42 (Owner 17/12/2026): one "Kho" entry; the detailed "Tồn kho" is a tab of it (/admin/inventory moves there).
+    { href: "/admin/kho", label: "Kho", icon: Warehouse, permission: "inventory.read", managementPermission: "roles.manage", managementHref: "/admin/inventory/warehouses", activePrefixes: ["/admin/inventory"], group: "inventory" },
     { href: "/admin/stock-counts", label: "Kiểm kho", icon: ClipboardCheck, permission: "inventory.read", group: "inventory" },
     { href: "/admin/dispatch", label: "Điều phối", icon: ClipboardCheck, permission: "delivery.read", managementPermission: "roles.manage", managementHref: "/admin/dispatch/resources", group: "delivery" },
     { href: "/admin/deliveries", label: "Phiếu giao", icon: Truck, permission: "delivery.read", group: "delivery" },
@@ -130,7 +130,6 @@ export function AppShell({ surface, children, permissions, actorName, branchName
   const activeHref = visibleItems.filter((item) => pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`)) || item.activePrefixes?.some(under))
     .sort((left, right) => right.href.length - left.href.length)[0]?.href;
   const initials = actorName?.trim().split(/\s+/).filter(Boolean).slice(-2).map((part) => part[0]?.toLocaleUpperCase("vi-VN")).join("") ?? "";
-  const canCreateOrder = surface === "admin" && Boolean(permissions?.includes("orders.create"));
   const tabs = surface === "admin" ? bottomTabs.filter((tab) => tab.permissionsAny.some((permission) => permissions?.includes(permission))) : [];
   const tabActive = (tab: (typeof bottomTabs)[number]) => tab.exact ? pathname === tab.href : tab.activePrefixes.some(under);
 
@@ -252,7 +251,7 @@ export function AppShell({ surface, children, permissions, actorName, branchName
               {visibleItems.filter((item) => !item.group && item.href !== "/admin").map((item) => renderLink(item))}
             </>}
           </div>
-          {canCreateOrder && <Link className="button button-commerce menu-cta" href="/admin/orders/new" onClick={navigated}><Plus aria-hidden="true" size={17} strokeWidth={2.4} />Tạo đơn bán</Link>}
+          {/* V42 (Owner 17/12/2026): no "Tạo đơn" in the menu bar; it is on Hôm nay and at the top of Đơn bán. */}
           {/* D59: on a phone the drawer carries "Giao diện" too (UXUI: chân menu trái), not only the account menu. */}
           <div className="menu-drawer-foot"><AppearanceButton /></div>
         </div>

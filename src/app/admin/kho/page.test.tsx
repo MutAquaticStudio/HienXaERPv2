@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ access: vi.fn(), columns: "", filters: [] as string[], lines: [] as { stock_count_id: string; material_id: string; reason: string | null }[] }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/modules/inventory/actions", () => ({ openStockCountAction: vi.fn() }));
+vi.mock("@/components/inventory/inventory-detail", () => ({ InventoryDetail: () => <div data-testid="inventory-detail" /> }));
 vi.mock("@/lib/access/context", () => ({ requireInternalPermission: mocks.access }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabase: vi.fn(async () => ({
@@ -67,7 +68,7 @@ it("shows what is left to sell, out of stock and running low first, with the val
   // 100 in stock, 10 waiting for delivery, 20 promised to orders.
   expect(within(rows[2]).getByText("70")).toBeInTheDocument();
   expect(within(rows[2]).getByText("Trong kho 100 bao · đã giữ cho đơn 30 bao")).toBeInTheDocument();
-  expect(within(rows[2]).getByRole("link")).toHaveAttribute("href", "/admin/inventory?card=b&material=b");
+  expect(within(rows[2]).getByRole("link")).toHaveAttribute("href", "/admin/kho?tab=ton-kho&card=b&material=b");
   expect(screen.getByRole("link", { name: "Hàng về" })).toHaveAttribute("href", "/admin/kho/hang-ve");
   expect(screen.getByRole("button", { name: "Đếm kho" })).toBeInTheDocument();
 });
@@ -107,4 +108,17 @@ it("filters the materials never counted", async () => {
   expect(screen.getAllByRole("listitem").map((row) => within(row).getByRole("link").textContent)).toEqual([
     expect.stringContaining("Cát đen"), expect.stringContaining("Gạch đặc"),
   ]);
+});
+
+// V42 (Owner 17/12/2026): one "Kho" screen with two tabs; the detailed "Tồn kho" is the second.
+it("shows the Kho and Tồn kho tabs and opens the detailed stock in the second", async () => {
+  render(await SimpleStockPage({ searchParams: Promise.resolve({}) }));
+  const tabs = screen.getByRole("navigation", { name: "Màn kho" });
+  expect(within(tabs).getByRole("link", { name: "Kho" })).toHaveAttribute("aria-current", "page");
+  expect(within(tabs).getByRole("link", { name: "Tồn kho" })).toHaveAttribute("href", "/admin/kho?tab=ton-kho");
+  expect(screen.queryByRole("link", { name: "Xem chi tiết" })).not.toBeInTheDocument();
+  cleanup();
+  render(await SimpleStockPage({ searchParams: Promise.resolve({ tab: "ton-kho" }) }));
+  expect(within(screen.getByRole("navigation", { name: "Màn kho" })).getByRole("link", { name: "Tồn kho" })).toHaveAttribute("aria-current", "page");
+  expect(screen.getByTestId("inventory-detail")).toBeInTheDocument();
 });
