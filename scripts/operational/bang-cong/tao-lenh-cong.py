@@ -97,7 +97,7 @@ def main(argv):
             if qty is None or rate is None or not uom:
                 problem = "thiếu số lượng / đơn giá / ĐVT công"
                 break
-            shares.append({"employee_id": EMPLOYEES[name], "uom": uom, "quantity": str((qty * pct / 100).normalize()),
+            shares.append({"employee_id": EMPLOYEES[name], "uom": uom, "quantity": format((qty * pct / 100).normalize(), "f"),
                            "rate_vnd": int(rate), "amount_vnd": int(amount.to_integral_value())})
             totals[name] += amount
         if problem:
@@ -106,12 +106,26 @@ def main(argv):
         label = wtype.split(" · ")[0].strip() or wtype
         entries.append({"row": tt, "date": day.isoformat(), "type": label[:200], "shares": shares})
 
-    body = json.dumps(entries, ensure_ascii=False, separators=(",", ":"))
-    op = uuid.UUID(hashlib.md5(f"bang-cong:{tab}:{body}".encode()).hexdigest())
+    # Gọn để gửi qua execute_sql: loại công, ĐVT, người hưởng thành số thứ tự; SQL tự dựng lại đúng mảng `entries`.
+    types, uoms, emps = [], [], sorted(set(EMPLOYEES.values()))
+    def ix(items, value):
+        if value not in items:
+            items.append(value)
+        return items.index(value)
+    rows = [[e["row"], e["date"], ix(types, e["type"]),
+             [[emps.index(x["employee_id"]), ix(uoms, x["uom"]), x["quantity"], x["rate_vnd"], x["amount_vnd"]] for x in e["shares"]]]
+            for e in entries]
+    dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
+    op = uuid.UUID(hashlib.md5(f"bang-cong:{tab}:{dump(rows)}:{dump(types)}:{dump(uoms)}".encode()).hexdigest())
     print("begin;")
     print(f"select set_config('request.jwt.claim.sub','{OWNER}',true), "
           f"set_config('request.jwt.claims','{{\"sub\":\"{OWNER}\",\"role\":\"authenticated\"}}',true), set_config('role','authenticated',true);")
-    print(f"select public.record_sales_book_work('{BRANCH}', '{tab}', $cong${body}$cong$::jsonb, '{op}') as ket_qua;")
+    print(f"with k as (select $t${dump(types)}$t$::jsonb as t, $u${dump(uoms)}$u$::jsonb as u, '{dump(emps)}'::jsonb as e),\n"
+          f"r as (select x from jsonb_array_elements($r${dump(rows)}$r$::jsonb) x)\n"
+          f"select public.record_sales_book_work('{BRANCH}', '{tab}', (select coalesce(jsonb_agg(jsonb_build_object('row', x->0, 'date', x->1, "
+          f"'type', k.t->((x->>2)::int), 'shares', (select coalesce(jsonb_agg(jsonb_build_object('employee_id', k.e->((s->>0)::int), "
+          f"'uom', k.u->((s->>1)::int), 'quantity', s->2, 'rate_vnd', s->3, 'amount_vnd', s->4)), '[]'::jsonb) from jsonb_array_elements(x->3) s))), "
+          f"'[]'::jsonb) from r, k), '{op}') as ket_qua;")
     print("commit;")
     sys.stderr.write(f"{len(entries)} dòng gửi đi ({sum(1 for e in entries if not e['shares'])} không tính công), {later} dòng để sau\n")
     for name, amount in sorted(totals.items()):

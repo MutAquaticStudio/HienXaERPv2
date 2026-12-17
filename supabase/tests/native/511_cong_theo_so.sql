@@ -104,6 +104,11 @@ begin
   select * into line from public.payroll_lines where payroll_period_id = period and employee_id = driver;
   assert line.bonus_vnd = 8000, format('before the book: by the rate %s', row_to_json(line));
 
+  -- 0. A day with a book (any row) pays that day's deliveries by the book only, even an order that has no sổ marker of its own.
+  res := public.record_sales_book_work(branch, '12.26', jsonb_build_array(jsonb_build_object('row', 99, 'date', today, 'type', 'Không tính công', 'shares', '[]'::jsonb)), gen_random_uuid());
+  perform public.recalculate_payroll(period, (select version from public.payroll_periods where id = period), gen_random_uuid());
+  assert coalesce((select bonus_vnd from public.payroll_lines where payroll_period_id = period and employee_id = driver), 0) = 0, 'day covered by the book';
+
   -- 1. Only compensation managers record; bad input is refused.
   perform pg_temp.act_as('10000000-0000-4000-8000-000000000003');
   begin perform public.record_sales_book_work(branch, '12.26', '[]', gen_random_uuid()); failed := null;
@@ -153,7 +158,7 @@ begin
   assert (select bonus_vnd from public.payroll_lines where payroll_period_id = period and employee_id = driver) = 8200, 'driver gets the whole row';
   assert coalesce((select bonus_vnd from public.payroll_lines where payroll_period_id = period and employee_id = helper), 0) = 0, 'helper no longer paid';
 
-  -- 4. A row marked "Không tính công" stops the rate pay of that row.
+  -- 4. A row marked "Không tính công" pays nobody.
   res := public.record_sales_book_work(branch, '12.26', jsonb_build_array(jsonb_build_object('row', 5, 'date', today, 'type', 'Không tính công', 'shares', '[]'::jsonb)), gen_random_uuid());
   perform public.recalculate_payroll(period, (select version from public.payroll_periods where id = period), gen_random_uuid());
   assert coalesce((select bonus_vnd from public.payroll_lines where payroll_period_id = period and employee_id = driver), 0) = 0, 'no pay for the row';
@@ -172,7 +177,7 @@ begin
   perform pg_temp.act_as('10000000-0000-4000-8000-000000000002');
   assert (select count(*) from public.sales_book_work_rows) = 0 and (select count(*) from public.sales_book_work_shares) = 0, 'other branch sees nothing';
   perform pg_temp.act_as(owner_login);
-  assert (select count(*) from public.sales_book_work_rows where branch_id = branch) = 2, 'manager sees the rows';
+  assert (select count(*) from public.sales_book_work_rows where branch_id = branch) = 3, 'manager sees the rows';
   begin delete from public.sales_book_work_shares; failed := null;
   exception when others then failed := sqlerrm; end;
   assert failed like 'permission denied%', format('no direct writes %s', failed);
