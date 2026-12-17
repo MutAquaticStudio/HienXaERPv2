@@ -1,5 +1,5 @@
-import { expect, it } from "vitest";
-import { arrivalWord, groupPayablesBySupplier, ordersNeedingSupply, sortWaiting, supplierDebtTotals } from "./buying-home";
+import { describe, expect, it } from "vitest";
+import { arrivalWord, groupPayablesBySupplier, ordersNeedingSupply, overdueSuppliers, purchaseArrival, sortWaiting, splitSupplierName, supplierDebtTotals } from "./buying-home";
 
 const payable = (id: string, supplier: string, amount: string, due: string, state = "OPEN") =>
   ({ id, supplier_id: supplier, supplier_name: supplier === "s1" ? "Văn An" : "Thép Hòa Phát", source_label: "PO", due_date: due, outstanding_amount_vnd: amount, state });
@@ -34,4 +34,25 @@ it("says when a purchase arrives and puts late ones first", () => {
   expect(arrivalWord("2026-12-20T03:00:00Z", "2026-12-15")).toBe("Hẹn 20/12");
   const row = (id: string, expected: string | null) => ({ id, purchase_order_number: id, supplier_name_snapshot: "", destination_type: "WAREHOUSE", destination_name_snapshot: "", state: "CONFIRMED", expected_at: expected });
   expect(sortWaiting([row("c", null), row("b", "2026-12-20"), row("a", "2026-12-10")]).map((item) => item.id)).toEqual(["a", "b", "c"]);
+});
+
+describe("màn rộng Mua hàng", () => {
+  it("tách ghi chú trong ngoặc ở cuối tên nhà cung cấp, không đụng tên khác", () => {
+    expect(splitSupplierName("Văn An (sắt, giao thẳng cho khách)")).toEqual({ main: "Văn An", note: "sắt, giao thẳng cho khách" });
+    expect(splitSupplierName("Hải")).toEqual({ main: "Hải", note: null });
+    expect(splitSupplierName("(chỉ ghi chú)")).toEqual({ main: "(chỉ ghi chú)", note: null });
+    expect(splitSupplierName("Cty (A) Bình")).toEqual({ main: "Cty (A) Bình", note: null });
+  });
+  it("đếm nhà cung cấp quá hạn và lâu nhất bao nhiêu ngày; trạng thái đơn mua", () => {
+    const debts = groupPayablesBySupplier([
+      { id: "1", supplier_id: "s1", supplier_name: "A", source_label: "x", due_date: "2026-11-01", outstanding_amount_vnd: "100", state: "OVERDUE" },
+      { id: "2", supplier_id: "s2", supplier_name: "B", source_label: "x", due_date: "2026-12-10", outstanding_amount_vnd: "100", state: "OVERDUE" },
+      { id: "3", supplier_id: "s3", supplier_name: "C", source_label: "x", due_date: "2099-01-01", outstanding_amount_vnd: "100", state: "OPEN" },
+    ], "2026-12-17");
+    expect(overdueSuppliers(debts)).toEqual({ count: 2, oldestDays: 46 });
+    expect(purchaseArrival("CLOSED").label).toBe("Đã về");
+    expect(purchaseArrival("CONFIRMED").label).toBe("Chờ về");
+    expect(purchaseArrival("DRAFT").label).toBe("Chờ về");
+    expect(purchaseArrival("CANCELLED").label).toBe("Đã hủy");
+  });
 });

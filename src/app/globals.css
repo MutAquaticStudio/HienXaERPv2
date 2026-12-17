@@ -2984,6 +2984,41 @@ a.home-figure:hover { background: var(--row-hover); }
   .ledger-compact td:last-child { white-space: normal; min-width: 72px; }
   .ledger-detail-col .pay-customer-head h2 a { color: var(--text); }
 }
+/* Mua hàng màn rộng (Owner 17/12): nợ NCC thành bảng gọn 55% bên trái, bên phải thiếu hàng / chờ về / đơn mua gần đây. */
+.buying-cols, .buying-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
+.buying-name-note { display: block; color: var(--muted); font-size: var(--font-size-caption); font-weight: 400; white-space: normal; }
+.buying-arrival { padding: 2px 8px; border-radius: 999px; font-size: var(--font-size-caption); font-weight: 600; background: var(--warning-soft); color: var(--warning); }
+.buying-arrival.done { background: var(--success-soft); color: var(--success); }
+.buying-arrival.muted { background: var(--surface-sunken); color: var(--muted); }
+@media (min-width: 1024px) {
+  .buying-desk { max-width: 1440px; width: 100%; margin: 0 auto; }
+  .buying-desk > .page-heading { flex-wrap: nowrap; align-items: center; }
+  .buying-desk .buying-actions .button { min-height: 56px; font-size: 17px; }
+  .buying-cols { grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 24px; align-items: start; }
+  .buying-debt { position: sticky; top: 12px; }
+  .buying-debt > h2, .buying-side .buying-section > h2 { margin-top: 0; }
+  .buying-table-wrap { max-height: calc(100dvh - 486px); }
+  .has-bottom-tabs .buying-table-wrap { max-height: calc(100dvh - 486px - 64px - env(safe-area-inset-bottom)); }
+  .buying-table th > span:not(.sr-only) { display: block; padding: 10px 12px; color: var(--muted); }
+  .buying-table td:first-child { width: 30%; white-space: normal; }
+  .buying-supplier { display: block; color: var(--text); font-weight: 600; text-decoration: none; overflow: hidden; text-overflow: ellipsis; }
+  .buying-supplier:hover { color: var(--primary-text); }
+  .buying-row-actions { width: 1%; text-align: right; }
+  .buying-row-actions .button { min-height: 34px; padding: 4px 12px; font-size: var(--font-size-caption); }
+  .buying-row-actions .button + .button { margin-left: 6px; }
+  .buying-side .buying-section:has(> .debts-empty) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .buying-side .buying-section:has(> .debts-empty) > h2 { font-size: var(--font-size-body); }
+  .buying-side .buying-section > .debts-empty { padding: 0; text-align: left; color: var(--muted); }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .buying-table th > span:not(.sr-only) { padding: 10px 8px; }
+  .ledger-table.buying-table td { padding-inline: 8px; }
+  .ledger-table.buying-table td.buying-row-actions { padding-block: 6px; }
+  .ledger-table.buying-table th { white-space: normal; }
+  .buying-table td:first-child { width: auto; }
+  .buying-row-actions .button { display: flex; width: 100%; justify-content: center; }
+  .buying-row-actions .button + .button { margin: 4px 0 0; }
+}
 .pay-done { display: grid; justify-items: center; gap: 4px; padding: 20px 0 6px; text-align: center; }
 .pay-done svg { color: var(--success); }
 .pay-done h1 { margin: 6px 0 0; }
