@@ -14,6 +14,7 @@ export function inventoryMovementLabel(value: string) {
     WAREHOUSE_TRANSFER_RECEIPT: "Nhận chuyển kho",
     WAREHOUSE_TRANSFER_LOSS: "Hao hụt chuyển kho đã duyệt",
     TRANSIT_LOSS: "Hao hụt đang giao",
+    COST_CORRECTION: "Điều chỉnh giá vốn",
   }, value, "Phát sinh kho");
 }
 
