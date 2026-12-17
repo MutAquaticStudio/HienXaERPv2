@@ -137,3 +137,25 @@ it("opens each order from the arrow before its code: goods in the ordered unit, 
   fireEvent.click(screen.getByRole("button", { name: "Thu gọn SO-1" }));
   expect(document.getElementById("order-detail-o1")).toBeNull();
 });
+
+// Owner 17/12/2026: the import's 10 tỷ placeholder is not a limit and the "Nhập từ sổ Demo ver3" trace is not a note.
+it("shows the import placeholder limit as not set and hides the import trace in the note", async () => {
+  m.access.mockResolvedValue({ branchId: "b", permissions: new Set(["customers.read", "customers.manage", "finance.ar.read", "orders.read"]) });
+  m.rpc.mockImplementation((name: string) => name === "customer_credit_summary"
+    ? { data: { credit_limit_vnd: 10000000000, receivable_vnd: 4000000, overdue_vnd: 0, committed_vnd: 0, available_vnd: 9996000000 }, error: null }
+    : name === "customer_portal_accounts" ? { data: [], error: null }
+    : { data: [{ customer_id: "c1", internal_note: "Nhập từ sổ Demo ver3. Không có SĐT" }], error: null });
+  await page();
+  const metrics = screen.getByRole("region", { name: "Chỉ số khách hàng" });
+  expect(within(metrics).getByText("Chưa đặt hạn mức")).toBeInTheDocument();
+  expect(within(metrics).queryByText(/10\.000\.000\.000|9\.996\.000\.000/)).not.toBeInTheDocument();
+  expect(screen.getByText("Không có SĐT")).toBeInTheDocument();
+  expect(screen.queryByText(/Demo ver3/)).not.toBeInTheDocument();
+  cleanup();
+  m.rpc.mockImplementation((name: string) => name === "customer_credit_summary"
+    ? { data: { credit_limit_vnd: 10000000000, receivable_vnd: 0, overdue_vnd: 0, committed_vnd: 0, available_vnd: 10000000000 }, error: null }
+    : name === "customer_portal_accounts" ? { data: [], error: null }
+    : { data: [{ customer_id: "c1", internal_note: "Nhập từ sổ Demo ver3." }], error: null });
+  await page();
+  expect(screen.getByText("Ghi chú nội bộ").nextSibling).toHaveTextContent("Chưa có");
+});

@@ -26,6 +26,7 @@ import { CustomerOrdersTable, type CustomerOrderRow } from "@/components/custome
 import { formatQuantity } from "@/lib/core/quantity";
 import { vehicleName } from "@/modules/catalog/vehicle-label";
 import { listAssignmentEmployees } from "@/modules/delivery/assignment-options";
+import { NO_CREDIT_LIMIT_LABEL, realCreditLimit, visibleInternalNote } from "@/modules/customers/import-traces";
 
 type CustomerProfile = { id: string; code: string; display_name: string; customer_type: string; phone: string | null; email: string | null; address_text: string | null; tax_code: string | null; tier_code: string | null; payment_terms_days: number; active: boolean; source?: string };
 type SiteRow = { id: string; code: string; name: string; address_text: string; receiver_name: string | null; receiver_phone: string | null; access_note: string | null; active: boolean };
@@ -80,6 +81,8 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
   ]);
   const samePhone = ((samePhoneResult.data ?? []) as { id: string; code: string; display_name: string }[]);
   const credit = creditResult.data as CreditSummary | null;
+  // Owner 17/12/2026: the 10 tỷ written by the sales-book import is not a real limit.
+  const hasLimit = !!credit && realCreditLimit(credit.credit_limit_vnd) !== null;
   const orderStats = (orderStatResult.data ?? []) as { total_vnd: string; commercial_state: string; fulfillment_state: string }[];
   const confirmed = orderStats.filter((row) => ["CONFIRMED", "CLOSED"].includes(row.commercial_state));
   const totalSales = confirmed.reduce((sum, row) => sum + BigInt(row.total_vnd), 0n);
@@ -99,7 +102,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
     ? await Promise.all([catalogRecordProps("customers", id, access, supabase), catalogCreateProps("sites", access, supabase)]) : [null, null];
 
   // Only the open tab is read; awaited here so the page streams as one piece.
-  const body = tab === "info" ? await InfoTab({ customer, note: can.manage ? privateRow?.internal_note ?? null : undefined, can, supabase,
+  const body = tab === "info" ? await InfoTab({ customer, note: can.manage ? visibleInternalNote(privateRow?.internal_note) : undefined, can, supabase,
       siteEdit: can.manage ? await catalogChildRecordsProps("sites", "customer_id", id, access, supabase) : null })
     : tab === "orders" ? await OrdersTab({ customerId: id, branchId: access.branchId, supabase, canDeliveries: can.deliveries })
     : tab === "deliveries" ? await DeliveriesTab({ customerId: id, branchId: access.branchId, supabase })
@@ -126,8 +129,8 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
       <article className="card metric-card"><span className="metric-label">Nợ quá hạn</span><strong className={`metric-value${credit && BigInt(String(credit.overdue_vnd)) > 0n ? " text-danger" : ""}`}>{credit ? money(credit.overdue_vnd) : "—"}</strong></article>
       <article className="card metric-card"><span className="metric-label">Tổng bán (đơn đã xác nhận)</span><strong className="metric-value">{can.orders ? money(totalSales) : "—"}</strong></article>
       <article className="card metric-card"><span className="metric-label">Đơn đang giao dở</span><strong className="metric-value">{can.orders ? openOrders : "—"}</strong></article>
-      <article className="card metric-card"><span className="metric-label">Hạn mức còn lại</span><strong className="metric-value">{credit ? credit.available_vnd === null ? "Chưa duyệt" : money(credit.available_vnd) : "—"}</strong>
-        {credit && credit.credit_limit_vnd !== null && <small className="table-subline">Hạn mức {money(credit.credit_limit_vnd)}</small>}</article>
+      <article className="card metric-card"><span className="metric-label">Hạn mức còn lại</span><strong className="metric-value">{!credit ? "—" : !hasLimit || credit.available_vnd === null ? NO_CREDIT_LIMIT_LABEL : money(credit.available_vnd)}</strong>
+        {credit && hasLimit && <small className="table-subline">Hạn mức {money(credit.credit_limit_vnd!)}</small>}</article>
     </section>
     <DetailTabs tabs={tabs} active={tab} label="Nội dung khách hàng" href={(next) => `/admin/customers/${customer.id}?tab=${next}`} />
     {body}
