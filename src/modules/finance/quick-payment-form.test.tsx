@@ -66,3 +66,27 @@ it("pays a supplier the same way: Ghi chi from the cash fund, oldest debt first"
   expect(screen.getByText(/Tự lấy từ Quỹ tiền mặt/)).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Ghi chi" })).toBeEnabled();
 });
+
+it("wide screen extras: a chosen date keeps the clock time, the note is sent as the reference, labels read Thu hết / Lưu phiếu thu", () => {
+  render(<QuickPaymentForm partyId="c1" partyName="Anh Hùng" totalVnd="800000" overdueVnd="0"
+    obligations={[{ id: "o1", sourceLabel: "Phiếu giao 1", dueDate: "2026-12-20", outstandingAmountVnd: "800000" }]}
+    accounts={[{ id: "cash", code: "TM01", name: "Quỹ tiền mặt", kind: "CASH", shownToCustomers: false }]}
+    defaultEffectiveAt="2026-12-17T09:45" operationId="00000000-0000-4000-8000-000000000002" actorScope="u:b" wideExtras />);
+  expect(hidden("effectiveAt")).toBe("2026-12-17T09:45");
+  expect(hidden("reference")).toBe("");
+  expect(screen.getByLabelText("Ngày thu")).toHaveValue("2026-12-17");
+  fireEvent.change(screen.getByLabelText("Ngày thu"), { target: { value: "2026-12-15" } });
+  expect(hidden("effectiveAt")).toBe("2026-12-15T09:45");
+  fireEvent.change(screen.getByLabelText("Ghi chú"), { target: { value: "trả qua người nhà" } });
+  expect(hidden("reference")).toBe("trả qua người nhà");
+  fireEvent.click(screen.getByRole("button", { name: /Thu hết/ }));
+  expect(hidden("amount")).toBe("800000");
+  expect(screen.getByRole("button", { name: /Lưu phiếu thu/ })).toBeEnabled();
+});
+
+it("without the wide extras there is no date, note or reference field (phone and supplier screens unchanged)", () => {
+  renderForm();
+  expect(screen.queryByLabelText("Ngày thu")).not.toBeInTheDocument();
+  expect(document.querySelector("input[name=reference]")).toBeNull();
+  expect(hidden("effectiveAt")).toBe("2026-12-14T10:00");
+});

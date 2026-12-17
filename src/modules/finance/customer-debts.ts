@@ -44,3 +44,18 @@ export function matchesCustomer(name: string, query: string) {
   const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLocaleLowerCase("vi-VN");
   return !query.trim() || fold(name).includes(fold(query.trim()));
 }
+
+/** Bộ lọc màn Thu tiền (màn rộng): tất cả, chỉ khách quá hạn, hoặc xếp nợ nhiều nhất lên trên. */
+export type PayFilter = "tat-ca" | "qua-han" | "no-nhieu";
+export const payFilter = (value: string | undefined): PayFilter => value === "qua-han" || value === "no-nhieu" ? value : "tat-ca";
+
+/** Giữ cách xếp sẵn (quá hạn lâu nhất trên cùng); "Nợ nhiều nhất" xếp theo tổng nợ giảm dần. */
+export function filterDebts(debts: CustomerDebt[], filter: PayFilter, search: string) {
+  const shown = debts.filter((debt) => (filter !== "qua-han" || debt.overdueVnd > 0n) && matchesCustomer(debt.customerName, search));
+  return filter === "no-nhieu" ? [...shown].sort((a, b) => (b.totalVnd > a.totalVnd ? 1 : b.totalVnd < a.totalVnd ? -1 : 0)) : shown;
+}
+
+/** Ngày hẹn trả sớm nhất trong các khoản đã quá hạn (YYYY-MM-DD), null khi không có khoản quá hạn. */
+export function overdueSince(debt: CustomerDebt) {
+  return debt.lines.filter((line) => line.state === "OVERDUE").map((line) => line.due_date.slice(0, 10)).sort()[0] ?? null;
+}

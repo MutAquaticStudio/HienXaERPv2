@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { debtTotals, groupDebtsByCustomer, matchesCustomer, type OpenReceivable } from "./customer-debts";
+import { debtTotals, filterDebts, groupDebtsByCustomer, matchesCustomer, overdueSince, payFilter, type OpenReceivable } from "./customer-debts";
 
 const row = (id: string, customer: string, amount: string, due: string, state = "OPEN"): OpenReceivable => ({
   id, customer_id: customer, customer_name: customer === "c1" ? "Anh Hùng" : customer === "c2" ? "Chị Lan" : "Đức", site_name: null,
@@ -26,5 +26,22 @@ describe("công nợ theo khách", () => {
     expect(matchesCustomer("Anh Đức", "duc")).toBe(true);
     expect(matchesCustomer("Chị Lan", "HUNG")).toBe(false);
     expect(matchesCustomer("Chị Lan", " ")).toBe(true);
+  });
+
+  it("lọc màn Thu tiền: Quá hạn chỉ giữ khách quá hạn, Nợ nhiều nhất xếp theo tổng nợ", () => {
+    const debts = groupDebtsByCustomer([
+      row("1", "c1", "1000000", "2026-11-04", "OVERDUE"),
+      row("2", "c1", "500000", "2026-11-20", "OVERDUE"),
+      row("3", "c2", "9000000", "2026-12-30"),
+      row("4", "c3", "200000", "2026-12-04", "OVERDUE"),
+    ], "2026-12-14");
+    expect(filterDebts(debts, "tat-ca", "").map((debt) => debt.customerName)).toEqual(["Anh Hùng", "Đức", "Chị Lan"]);
+    expect(filterDebts(debts, "qua-han", "").map((debt) => debt.customerName)).toEqual(["Anh Hùng", "Đức"]);
+    expect(filterDebts(debts, "no-nhieu", "").map((debt) => debt.customerName)).toEqual(["Chị Lan", "Anh Hùng", "Đức"]);
+    expect(filterDebts(debts, "no-nhieu", "duc").map((debt) => debt.customerName)).toEqual(["Đức"]);
+    expect(overdueSince(debts[0])).toBe("2026-11-04");
+    expect(overdueSince(debts[2])).toBeNull();
+    expect(payFilter("qua-han")).toBe("qua-han");
+    expect(payFilter("x")).toBe("tat-ca");
   });
 });
