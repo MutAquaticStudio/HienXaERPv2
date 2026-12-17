@@ -63,7 +63,7 @@ export function describeTiers(tiers: SalesTier[] | null | undefined) {
 
 /** D76: one line of a "Theo đơn giá công việc" payslip line — goods delivered or a service done, with the rate it was paid by (or none yet). */
 export type WorkRateItem = {
-  kind: "GOODS" | "SERVICE"; label: string; uom: string; quantity: string; rate_vnd?: string | null; rate_bps?: number | null; amount_vnd?: string | null;
+  kind: "GOODS" | "SERVICE" | "BOOK"; label: string; uom: string; quantity: string; rate_vnd?: string | null; rate_bps?: number | null; amount_vnd?: string | null;
 };
 
 /** "Xi măng · 4 bao × 2.500 đ = 10.000 đ", "Chạc · 2 chuyến = 20% của số tiền tính khách = 450.000 đ", or "Thép · 40 kg" for work with no rate. */
