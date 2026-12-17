@@ -22,6 +22,8 @@ export type TodayFacts = {
   unreconciled?: { count: number } | null;
   openShifts?: { count: number; firstName: string | null; firstDay: string | null } | null;
   lowStock?: { count: number } | null;
+  /** M3 (Owner 17/12/2026): customers with a receivable past its due date (counted per customer, not per line). */
+  overdueDebts?: { count: number; overdueVnd: string; firstCustomer: string | null } | null;
 };
 
 const time = (value: string) => formatBusinessDateTime(value).slice(-5);
@@ -42,6 +44,10 @@ export function todayItems(facts: TodayFacts): TodayItem[] {
   if (shifts?.count) items.push({ key: "shifts", count: shifts.count, title: shifts.count === 1 ? "Thợ chưa ra ca từ hôm trước" : "Ca làm chưa ra ca từ hôm trước",
     detail: [shifts.firstName, shifts.firstDay ? `vào ca ngày ${formatBusinessDate(shifts.firstDay)}` : null].filter(Boolean).join(" · "),
     href: "/admin/attendance", action: "Sửa chấm công", tone: "danger" });
+  const overdue = facts.overdueDebts;
+  if (overdue?.count) items.push({ key: "overdue", count: overdue.count, title: "Khách quá hạn nợ",
+    detail: [overdue.firstCustomer, `Tổng quá hạn ${formatVnd(vnd(overdue.overdueVnd))}`].filter(Boolean).join(" · "),
+    href: "/admin/debts?loc=qua-han", action: "Nhắc nợ", tone: "warning" });
   const bank = facts.bankReview;
   if (bank?.count) items.push({ key: "bank", count: bank.count, title: "Chuyển khoản chưa nhận ra khách",
     detail: [bank.latestAmountVnd ? `+${formatVnd(vnd(bank.latestAmountVnd))}` : null, bank.latestAt ? formatBusinessDate(bank.latestAt) : null].filter(Boolean).join(" · "),
@@ -72,7 +78,7 @@ export async function loadTodayFacts(supabase: Supabase, branchId: string, permi
     if (!enabled) return null;
     try { return await read(); } catch { return null; }
   };
-  const [waitingDeliveries, deliveriesToCheck, bankReview, cashRequests, portalOrders, draftPurchases, unreconciled, openShifts, lowStock] = await Promise.all([
+  const [waitingDeliveries, deliveriesToCheck, bankReview, cashRequests, portalOrders, draftPurchases, unreconciled, openShifts, lowStock, overdueDebts] = await Promise.all([
     settle(can("delivery.read"), async () => {
       const { data, error } = await supabase.rpc("dispatch_day", { target_branch_id: branchId, target_day: today });
       if (error || !data) return null;
@@ -127,6 +133,15 @@ export async function loadTodayFacts(supabase: Supabase, branchId: string, permi
       const { error, count } = await supabase.from("low_stock_alert_read").select("threshold_id", { count: "exact", head: true }).eq("branch_id", branchId);
       return error ? null : { count: count ?? 0 };
     }),
+    settle(can("finance.ar.read"), async () => {
+      // Same rule as "Quá hạn" on Công nợ: an open receivable whose due date is before today.
+      const { data, error } = await supabase.from("receivable_read").select("customer_id, customer_name, due_date, outstanding_amount_vnd::text")
+        .eq("branch_id", branchId).gt("outstanding_amount_vnd", 0).lt("due_date", today).order("due_date").limit(2000);
+      if (error || !data) return null;
+      const rows = data as { customer_id: string; customer_name: string; outstanding_amount_vnd: string }[];
+      const total = rows.reduce((sum, row) => sum + BigInt(row.outstanding_amount_vnd), 0n);
+      return { count: new Set(rows.map((row) => row.customer_id)).size, overdueVnd: total.toString(), firstCustomer: rows[0]?.customer_name ?? null };
+    }),
   ]);
-  return { waitingDeliveries, deliveriesToCheck, bankReview, cashRequests, portalOrders, draftPurchases, unreconciled, openShifts, lowStock };
+  return { waitingDeliveries, deliveriesToCheck, bankReview, cashRequests, portalOrders, draftPurchases, unreconciled, openShifts, lowStock, overdueDebts };
 }

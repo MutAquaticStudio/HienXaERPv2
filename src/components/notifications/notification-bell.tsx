@@ -2,10 +2,10 @@
 
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { formatBusinessDateTime } from "@/lib/core/business-time";
-import { getNotificationFeedAction, markNotificationsReadAction, type NotificationFeed, type NotificationItem } from "@/modules/notifications/actions";
+import { getBellTasksAction, type BellTasks, type NotificationItem } from "@/modules/notifications/actions";
+import { classifyNotification } from "@/modules/notifications/classify";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 
 /** Realtime only says "something new for this branch"; the feed is always read again through the authorised command. */
@@ -35,12 +35,14 @@ function useNotificationSignal(branchId: string, onSignal: () => void) {
 }
 
 export function NotificationList({ items, onOpen }: { items: NotificationItem[]; onOpen?: (item: NotificationItem) => void }) {
-  if (!items.length) return <p className="empty-inline">Chưa có thông báo.</p>;
+  if (!items.length) return <p className="empty-inline">Chưa có tin nào.</p>;
   return <ul className="notification-list">
     {items.map((item) => {
+      const rule = classifyNotification(item.kind);
       const content = <><span className="notification-title">{!item.read && <span className="notification-dot" aria-label="Chưa đọc" />}{item.title}</span>
         {item.body && <span className="notification-body">{item.body}</span>}
-        <time className="notification-time" dateTime={item.created_at}>{formatBusinessDateTime(item.created_at)}</time></>;
+        <span className="notification-meta"><time className="notification-time" dateTime={item.created_at}>{formatBusinessDateTime(item.created_at)}</time>
+          <span className={`notification-tag${rule.group === "action" ? " action" : ""}`}>{rule.group === "action" ? "Việc" : "Tin vặt"}</span></span></>;
       return <li key={item.id} className={item.read ? "notification-item" : "notification-item unread"}>
         {item.link ? <Link href={item.link} onClick={() => onOpen?.(item)}>{content}</Link> : <div>{content}</div>}
       </li>;
@@ -48,13 +50,14 @@ export function NotificationList({ items, onOpen }: { items: NotificationItem[];
   </ul>;
 }
 
+/** M3 (Owner 17/12/2026): the bell shows and counts only work still to do ("Cần chủ làm"), read live from the documents, so done
+ * work drops out by itself. Every stored notification is in Nhật ký (/admin/notifications) and never raises this number. */
 export function NotificationBell({ branchId }: { branchId: string }) {
-  const router = useRouter();
-  const [feed, setFeed] = useState<NotificationFeed | null>(null);
+  const [tasks, setTasks] = useState<BellTasks | null>(null);
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const load = useCallback(() => { void getNotificationFeedAction({ limit: 10 }).then((next) => { if (next) setFeed(next); }); }, []);
+  const load = useCallback(() => { void getBellTasksAction().then((next) => { if (next) setTasks(next); }).catch(() => { /* Keep the last count. */ }); }, []);
   useEffect(() => { load(); }, [load]);
   useNotificationSignal(branchId, load);
 
@@ -71,21 +74,25 @@ export function NotificationBell({ branchId }: { branchId: string }) {
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", close); };
   }, [open]);
 
-  const unread = feed?.unread ?? 0;
-  async function markAll() {
-    if (await markNotificationsReadAction({ ids: null })) { load(); router.refresh(); }
-  }
+  const total = tasks?.total ?? 0;
   return <div className="notification-bell">
     <button ref={button} type="button" className="notification-button" aria-expanded={open} aria-haspopup="dialog"
-      aria-label={unread ? `Thông báo, ${unread} chưa đọc` : "Thông báo"} onClick={() => { setOpen(!open); if (!open) load(); }}>
-      <Bell aria-hidden="true" size={22} />{unread > 0 && <span className="notification-count" aria-hidden="true">{unread > 99 ? "99+" : unread}</span>}
+      aria-label={total ? `Việc cần làm, còn ${total} việc` : "Việc cần làm"} onClick={() => { setOpen(!open); if (!open) load(); }}>
+      <Bell aria-hidden="true" size={22} />{total > 0 && <span className="notification-count" aria-hidden="true">{total > 99 ? "99+" : total}</span>}
     </button>
-    {open && <div ref={panel} className="notification-panel" role="dialog" aria-label="Thông báo">
-      <div className="notification-head"><strong>Thông báo</strong>
-        {unread > 0 && <button type="button" className="link-button" onClick={() => { void markAll(); }}>Đánh dấu đã đọc hết</button>}</div>
-      {feed ? <NotificationList items={feed.items} onOpen={(item) => { setOpen(false); if (!item.read) void markNotificationsReadAction({ ids: [item.id] }).then(load); }} />
-        : <p className="empty-inline">Đang tải...</p>}
-      <Link className="code-link notification-all" href="/admin/notifications" onClick={() => setOpen(false)}>Xem tất cả thông báo</Link>
+    {open && <div ref={panel} className="notification-panel" role="dialog" aria-label="Việc cần làm">
+      <div className="notification-head"><strong>Cần chủ làm</strong>{tasks && total > 0 && <span className="muted">{total} việc</span>}</div>
+      {!tasks ? <p className="empty-inline">Đang tải...</p>
+        : !tasks.items.length ? <p className="empty-inline">Không còn việc nào cần làm. Tin khác xem ở Nhật ký.</p>
+        : <ul className="bell-task-list">
+          {tasks.items.map((item) => <li key={item.key} className="bell-task">
+            <strong className={`today-count tone-${item.tone}`}>{item.count}</strong>
+            <span className="bell-task-text"><span>{item.title}</span>{item.detail && <small>{item.detail}</small>}</span>
+            <Link className="button button-secondary bell-task-go" href={item.href} onClick={() => setOpen(false)}
+              aria-label={`${item.action}: ${item.title}`}>{item.action}</Link>
+          </li>)}
+        </ul>}
+      <Link className="code-link notification-all" href="/admin/notifications" onClick={() => setOpen(false)}>Xem Nhật ký (tin vặt)</Link>
     </div>}
   </div>;
 }
