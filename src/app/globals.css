@@ -182,7 +182,6 @@ button, a, input, select, textarea { outline-offset: 3px; }
 .main-menu .nav-link-nested:hover { color: var(--primary-text); background: var(--surface-soft); }
 .main-menu .nav-link-nested.active { color: var(--primary-text); background: var(--primary-soft); font-weight: 600; }
 .main-menu .nav-link-nested.active > svg { color: var(--primary-text); }
-.menu-cta { flex-shrink: 0; margin-bottom: 6px; white-space: nowrap; }
 /* Wide screens: menu buttons never shrink below their text (they overlapped at 1280–1600 px with the contacts panel
    open). When the blue bar is narrow, group icons go first, then chevrons; as a last resort the items wrap to a second row. */
 @media (min-width: 1180px) {
@@ -228,7 +227,6 @@ button, a, input, select, textarea { outline-offset: 3px; }
   .nav-link-nested, .nav-link-nested > svg { color: inherit; }
   .main-menu .nav-link-nested:hover, .main-menu .nav-link-nested.active { color: #fff; background: var(--navigation-tint); }
   .main-menu .nav-link-nested.active > svg { color: #fff; }
-  .menu-cta { margin: 12px 0 0; }
   .workspace { min-height: calc(100vh - 57px); }
 }
 @media (max-width: 560px) {

@@ -47,12 +47,18 @@ describe("blue menu bar (D29)", () => {
     expect(sales).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("offers \u201cTạo đơn bán\u201d only to staff who may create orders", () => {
-    const { unmount } = render(shell());
-    expect(screen.queryByRole("link", { name: "Tạo đơn bán" })).not.toBeInTheDocument();
-    unmount();
+  // V42 (Owner 17/12/2026): no "Tạo đơn" in the menu bar or the phone drawer; it lives on Hôm nay and at the top of Đơn bán.
+  it("has no \u201cTạo đơn\u201d button in the menu, even for staff who may create orders", () => {
     render(shell([...ownerPermissions, "orders.create"]));
-    expect(screen.getByRole("link", { name: "Tạo đơn bán" })).toHaveAttribute("href", "/admin/orders/new");
+    expect(screen.queryByRole("link", { name: /Tạo đơn/ })).not.toBeInTheDocument();
+  });
+
+  // V42: one "Kho" item; the detailed "Tồn kho" is a tab of it, so it is not a menu item of its own.
+  it("lists Kho once and no separate Tồn kho item", () => {
+    const { container } = render(shell());
+    const links = [...container.querySelectorAll("nav a")];
+    expect(links.filter((link) => link.textContent?.trim() === "Kho").map((link) => link.getAttribute("href"))).toEqual(["/admin/kho"]);
+    expect(links.some((link) => link.textContent?.trim() === "Tồn kho" || link.getAttribute("href") === "/admin/inventory")).toBe(false);
   });
 
   it("keeps appearance and sign-out in the user menu, with the branch", () => {
@@ -79,7 +85,8 @@ describe("blue menu bar (D29)", () => {
     const { container } = render(shell());
     const hrefs = [...container.querySelectorAll("nav a")].map((link) => link.getAttribute("href"));
     // Giao diện gọn: the "Giao hàng" tab opens /admin/giao-hang; "Kho" opens /admin/kho; "Mua hàng" opens /admin/mua-hang.
-    expect(new Set(hrefs).size).toBe(27);
+    // V42: "Tồn kho" (/admin/inventory) is now a tab of Kho, so one destination fewer.
+    expect(new Set(hrefs).size).toBe(26);
     expect(hrefs).toContain("/admin/kho");
     expect(hrefs).toContain("/admin/mua-hang");
     // FB12: Bảng lương under Nhân công.

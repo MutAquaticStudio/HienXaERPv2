@@ -3,6 +3,8 @@ import Link from "next/link";
 import { PackagePlus } from "lucide-react";
 import { ActionNotice } from "@/components/sales/action-notice";
 import { QuickStockCountButton } from "@/components/inventory/quick-stock-count-button";
+import { InventoryDetail, type InventoryQuery } from "@/components/inventory/inventory-detail";
+import { activeTab, DetailTabs, type DetailTab } from "@/components/ui/detail-tabs";
 import { requireInternalPermission } from "@/lib/access/context";
 import { formatVnd, vnd } from "@/lib/core/money";
 import { formatQuantity } from "@/lib/core/quantity";
@@ -10,18 +12,28 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { shortVnd } from "@/modules/dashboard/format";
 import { STOCK_FILTERS, countedMaterials, filterStock, stockFilter, stockRows, stockValue, type StockMaterial, type StockPosition } from "@/modules/inventory/simple-stock";
 
-type Query = { loc?: string; q?: string; notice?: string; error?: string };
+type Query = InventoryQuery & { tab?: string; loc?: string };
+
+/** V42 (Owner 17/12/2026): one "Kho" screen; the former "Tồn kho" page is its second tab. */
+const TABS: DetailTab[] = [{ id: "kho", label: "Kho" }, { id: "ton-kho", label: "Tồn kho" }];
+const tabHref = (id: string) => id === "kho" ? "/admin/kho" : `/admin/kho?tab=${id}`;
 
 /**
  * "Kho" theo giao diện gọn (14/12/2026): tiền hàng tồn (theo giá đang nhập, có thể là giá tạm), số mặt hàng sắp hết / hết,
  * mỗi mặt hàng một dòng với số còn bán được. Nút "Hàng về" chỉ cộng kho (không ghi nợ NCC), "Đếm kho" mở phiếu kiểm.
- * Thẻ kho, ngưỡng, chuyển kho ở "Xem chi tiết".
+ * Thẻ kho, ngưỡng, chuyển kho ở tab "Tồn kho".
  * Owner 16/12/2026: chỉ hàng hóa (dịch vụ không hiện ở đây). Mặt hàng chưa có lần đếm thật nào mang nhãn "Chưa đếm" và
  * không cộng vào Tiền hàng tồn (số đang ghi có thể là số mẫu).
  */
 export default async function SimpleStockPage({ searchParams }: { searchParams: Promise<Query> }) {
   const access = await requireInternalPermission("inventory.read");
   const query = await searchParams;
+  const tab = activeTab(TABS, query.tab);
+  if (tab === "ton-kho") return <div className="page-stack">
+    <header className="page-heading"><div><h1>Kho</h1></div></header>
+    <DetailTabs tabs={TABS} active={tab} href={tabHref} label="Màn kho" />
+    <InventoryDetail access={access} query={query} />
+  </div>;
   const filter = stockFilter(query.loc);
   const search = (query.q ?? "").slice(0, 80);
   const can = { cost: access.permissions.has("inventory.cost.read"), count: access.permissions.has("inventory.count"), adjust: access.permissions.has("inventory.adjust") };
@@ -61,8 +73,8 @@ export default async function SimpleStockPage({ searchParams }: { searchParams: 
   };
 
   return <div className="page-stack debts simple-stock">
-    <header className="page-heading"><div><h1>Kho</h1><p className="lede">Mỗi mặt hàng một dòng: còn bán được bao nhiêu. Hết hàng và sắp hết ở trên cùng.</p></div>
-      <div className="action-cluster"><Link className="button button-secondary" href="/admin/inventory">Xem chi tiết</Link></div></header>
+    <header className="page-heading"><div><h1>Kho</h1><p className="lede">Mỗi mặt hàng một dòng: còn bán được bao nhiêu. Hết hàng và sắp hết ở trên cùng.</p></div></header>
+    <DetailTabs tabs={TABS} active={tab} href={tabHref} label="Màn kho" />
     <ActionNotice notice={query.notice} error={query.error} />
     <div className="debts-totals">
       {value !== null && <div className="simple-stock-value"><small>Tiền hàng tồn</small><strong title={formatVnd(vnd(value.toString()))}>{shortVnd(value)}</strong>
@@ -85,7 +97,7 @@ export default async function SimpleStockPage({ searchParams }: { searchParams: 
     </nav>
     {!visible.length ? <p className="empty-inline debts-empty">{rows.length ? "Không có mặt hàng nào khớp bộ lọc." : "Chưa có mặt hàng nào đang bán."}</p>
       : <ul className="simple-stock-list">{visible.map((row) => <li key={row.id} className={`simple-stock-row ${row.state}`}>
-        <Link href={`/admin/inventory?card=${row.id}&material=${row.id}`}>
+        <Link href={`/admin/kho?tab=ton-kho&card=${row.id}&material=${row.id}`}>
           <span className="simple-stock-name">{row.name}<small className="mono muted">{row.code}{!row.counted && <span className="simple-stock-uncounted">Chưa đếm</span>}</small></span>
           <span className="simple-stock-qty"><strong>{formatQuantity(row.available)}</strong> {row.symbol}
             <small>{row.state === "het" ? "Hết hàng" : row.state === "sap-het" ? "Sắp hết" : "còn bán được"}</small></span>

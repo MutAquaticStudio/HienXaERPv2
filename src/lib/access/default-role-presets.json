@@ -79,7 +79,7 @@
     "code": "builtin_warehouse",
     "name": "Nhân viên kho",
     "landingPermission": "inventory.read",
-    "landingPath": "/admin/inventory",
+    "landingPath": "/admin/kho",
     "permissions": [
       "catalog.read",
       "customers.read",

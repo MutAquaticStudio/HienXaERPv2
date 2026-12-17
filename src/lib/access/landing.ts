@@ -12,7 +12,7 @@ const destinations = [
   ["finance.payment_notice.review", "/admin/payment-notices"],
   ["orders.read", "/admin/orders"],
   ["quotation.read", "/admin/quotations"],
-  ["inventory.read", "/admin/inventory"],
+  ["inventory.read", "/admin/kho"],
   ["customers.read", "/admin/customers"],
   ["suppliers.read", "/admin/suppliers"],
   ["catalog.read", "/admin/products"],

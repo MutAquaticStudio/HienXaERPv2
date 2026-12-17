@@ -41,7 +41,7 @@ it("filters on the left with counts and opens a summary of the lines under a row
   const filters = screen.getByRole("form", { name: "Bộ lọc đơn bán" });
   expect(within(filters).getByRole("radio", { name: /Đang làm việc/ })).toBeChecked();
   expect(within(filters).getByRole("radio", { name: /Nháp/ }).closest("label")).toHaveTextContent("1");
-  expect(screen.getByRole("link", { name: "+ Tạo đơn bán" })).toHaveClass("button-commerce");
+  expect(screen.getByRole("link", { name: "+ Tạo đơn" })).toHaveClass("button-commerce");
   expect(screen.getByRole("link", { name: "Anh Tuấn" })).toHaveAttribute("href", "/admin/orders/o1");
   fireEvent.click(screen.getByRole("button", { name: "Xem nhanh SO-2026-000123" }));
   expect(screen.getByText(/Xi măng PCB40 · 60 bao/)).toBeInTheDocument();
@@ -52,7 +52,7 @@ it("hides the create button from readers and shows an empty state with a reset",
   m.permissions = new Set(["orders.read"]);
   m.tables.sales_orders = [];
   render(await Page({ searchParams: Promise.resolve({ q: "zzz" }) }));
-  expect(screen.queryByRole("link", { name: "+ Tạo đơn bán" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "+ Tạo đơn" })).not.toBeInTheDocument();
   expect(screen.getByRole("status")).toHaveTextContent("Không có đơn bán phù hợp");
   expect(screen.getAllByRole("link", { name: /Xóa/ }).length).toBeGreaterThan(0);
 });

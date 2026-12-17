@@ -9,7 +9,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Back to the inventory view the popup was opened from (only that page, only plain filter parameters). */
 function inventoryTarget(back: FormDataEntryValue | null, outcome: string) {
-  const text = typeof back === "string" && /^\/admin\/inventory(?:\?[\w=&%.-]*)?$/.test(back) ? back : "/admin/inventory";
+  const text = typeof back === "string" && /^\/admin\/kho\?tab=ton-kho(?:&[\w=&%.-]*)?$/.test(back) ? back : "/admin/kho?tab=ton-kho";
   return `${text}${text.includes("?") ? "&" : "?"}${outcome}`;
 }
 
@@ -35,6 +35,6 @@ export async function saveInventoryThresholdAction(formData: FormData) {
 
   if (error) redirect(inventoryTarget(formData.get("back"), "error=threshold-save-failed"));
   revalidatePath("/admin");
-  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/kho");
   redirect(inventoryTarget(formData.get("back"), "notice=threshold-saved"));
 }
