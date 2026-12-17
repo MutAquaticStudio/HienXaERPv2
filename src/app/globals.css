@@ -1204,8 +1204,6 @@ main[tabindex="-1"]:focus { outline: none; }
   .doc-editor-footer:not(.more-open) :is(.discount-field, .order-prepayment) { display: none; }
   .doc-editor-footer .doc-editor-totals { display: grid; gap: 0.4rem; }
 }
-/* An AI bubble over the pinned total would cover "Xác nhận đơn"; the AI stays one tap away in the top bar. */
-body:has(.doc-editor) .ai-bubble { display: none; }
 /* Laptops: party fields side by side, so the lines start higher above the pinned total. */
 @media (min-width: 761px) and (max-width: 1439px) {
   .doc-editor-side { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
@@ -2163,8 +2161,8 @@ a.card:hover, a.card:focus-visible { transform: translateY(-2px); border-color: 
   .messenger-back:hover { background: var(--surface-soft); color: var(--text); }
   .chat-bubble-row { max-width: 88%; }
 }
-.ai-bubble { position: fixed; right: 20px; bottom: 20px; z-index: 60; }
-.ai-bubble-button { display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 50%; background: linear-gradient(135deg, #7c4dff, var(--primary)); color: #fff; box-shadow: 0 8px 24px rgb(16 34 58 / 0.25); cursor: pointer; }
+/* The AI window opens only from the top bar button (no floating button); it stays under the menu drawer and its backdrop. */
+.ai-bubble { position: fixed; right: 20px; bottom: 20px; z-index: 55; }
 .ai-bubble-panel { display: grid; grid-template-rows: auto 1fr; width: min(400px, calc(100vw - 32px)); height: min(600px, calc(100vh - 100px)); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: 0 16px 48px rgb(16 34 58 / 0.25); overflow: hidden; }
 .ai-bubble-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
 .ai-bubble-head strong { flex: 1; }
@@ -2172,7 +2170,7 @@ a.card:hover, a.card:focus-visible { transform: translateY(-2px); border-color: 
 .ai-bubble-panel .ai-chat { min-height: 0; overflow: hidden; }
 .ai-bubble-panel .ai-turns { max-height: none; }
 .ai-bubble-loading { padding: 16px; }
-@media (max-width: 560px) { .ai-bubble { right: 12px; bottom: 12px; } }
+@media (max-width: 560px) { .ai-bubble { right: 12px; bottom: 12px; left: 12px; } .ai-bubble-panel { width: 100%; } }
 .ai-proposals { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .ai-proposals li { padding-top: 12px; border-top: 1px solid var(--border); }
 .ai-proposals li:first-child { padding-top: 0; border-top: 0; }
@@ -2750,7 +2748,9 @@ a.home-figure:hover { background: var(--row-hover); }
   .bottom-tabs a.active { color: var(--primary); font-weight: 700; }
   .bottom-tabs a:focus-visible, .bottom-tabs button:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
   .has-bottom-tabs .workspace { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  /* Above the bottom tabs, never over them: the window ends 12px above the bar. */
   .has-bottom-tabs .ai-bubble { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .has-bottom-tabs .ai-bubble-panel { height: min(600px, calc(100dvh - 160px - env(safe-area-inset-bottom))); }
   .has-bottom-tabs .app-update { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .has-bottom-tabs .chat-windows { bottom: calc(64px + env(safe-area-inset-bottom)); }
   .has-bottom-tabs .mobile-menu { display: none; }
