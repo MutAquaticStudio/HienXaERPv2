@@ -28,6 +28,8 @@ describe("payroll presentation", () => {
     expect(describeWorkRateItem({ kind: "SERVICE", label: "Vận chuyển", uom: "lượt", quantity: "3", rate_bps: 2000, amount_vnd: "90000" }))
       .toBe("Vận chuyển · 3 lượt × 20% số tiền tính khách = 90.000 ₫");
     expect(describeWorkRateItem({ kind: "GOODS", label: "Thép buộc", uom: "kg", quantity: "40" })).toBe("Thép buộc · 40 kg");
+    expect(describeWorkRateItem({ kind: "BOOK", label: "T11 | Xi trên 5 bao", uom: "Bao", quantity: "10", rate_vnd: "2050", amount_vnd: "20500" }))
+      .toBe("T11 | Xi trên 5 bao · 10 Bao × 2.050 ₫ = 20.500 ₫");
     expect(workRateCount([{}, {}])).toBe(" (2 loại hàng / dịch vụ)");
     expect(workRateCount([])).toBe("");
   });
