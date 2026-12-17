@@ -2907,7 +2907,7 @@ a.home-figure:hover { background: var(--row-hover); }
   .pay-customer { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
   .pay-customer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
   .pay-customer-head h2 { margin: 0 0 2px; font-size: 22px; }
-  .pay-customer-head a { color: var(--primary-text); }
+  .pay-customer-head a:not(.button) { color: var(--primary-text); }
   .pay-customer-owed { display: grid; justify-items: end; text-align: right; }
   .pay-customer-owed small { color: var(--muted); }
   .pay-customer-owed strong { font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
@@ -2926,6 +2926,63 @@ a.home-figure:hover { background: var(--row-hover); }
   .quick-pay-field { display: grid; gap: 4px; font-weight: 600; }
   .quick-pay-field input { min-height: 44px; padding: 8px 12px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-weight: 400; }
   .quick-pay-field input:focus { border-color: var(--primary); outline: none; }
+}
+.ledger-row-link { color: inherit; }
+.ledger-cols, .ledger-list-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; min-width: 0; }
+/* Công nợ màn rộng (Owner 17/12): 3 thẻ số liệu, bảng gọn 55% bên trái cuộn riêng, khách đang chọn 45% bên phải. */
+@media (min-width: 1024px) {
+  .ledger-desk { max-width: 1440px; width: 100%; margin: 0 auto; }
+  .ledger-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .ledger-totals > div { padding: 14px 18px; }
+  .ledger-totals small { font-size: var(--font-size-body); }
+  .ledger-totals strong { font-size: 30px; line-height: 1.2; }
+  .ledger-cols { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 24px; align-items: start; }
+  .ledger-list-col { display: grid; gap: 12px; min-width: 0; align-content: start; position: sticky; top: 12px; }
+  .ledger-table-wrap { max-height: calc(100dvh - 520px); min-height: 280px; overflow: auto; overscroll-behavior: contain; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+  .has-bottom-tabs .ledger-table-wrap { max-height: calc(100dvh - 520px - 64px - env(safe-area-inset-bottom)); }
+  .ledger-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .ledger-table th { position: sticky; top: 0; z-index: 1; padding: 0; background: var(--surface-sunken); border-bottom: 1px solid var(--border); text-align: left; font-size: var(--font-size-caption); font-weight: 600; white-space: nowrap; }
+  .ledger-table th a { display: block; padding: 10px 12px; color: var(--muted); text-decoration: none; }
+  .ledger-table th a:hover, .ledger-table th[aria-sort] a { color: var(--text); }
+  .ledger-table th.num, .ledger-table td.num { text-align: right; }
+  .ledger-table td { height: 56px; padding: 0 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .ledger-table tbody tr { position: relative; }
+  .ledger-table tbody tr:hover { background: var(--row-hover); }
+  .ledger-table tbody tr[aria-current="true"] { background: var(--primary-soft); box-shadow: inset 4px 0 0 var(--primary); }
+  .ledger-table td:first-child { max-width: 0; width: 34%; overflow: hidden; text-overflow: ellipsis; }
+  .ledger-row-link { color: var(--text); font-weight: 600; text-decoration: none; }
+  .ledger-row-link::after { content: ""; position: absolute; inset: 0; }
+  .ledger-row-link:focus-visible { outline: none; }
+  .ledger-table tr:has(.ledger-row-link:focus-visible) { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .ledger-table tr[aria-current="true"] .ledger-row-link { color: var(--primary-text); }
+  .ledger-table .ledger-late { color: var(--danger); font-weight: 600; }
+  .ledger-detail-col { display: grid; gap: 14px; min-width: 0; align-content: start; padding: 20px 22px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); min-height: 320px; }
+  .ledger-detail-empty { padding: 96px 16px; color: var(--muted); text-align: center; }
+  .ledger-detail-col h2 a { color: var(--text); text-decoration: none; }
+  .ledger-detail-col .pay-customer-head .button { flex: none; }
+  .ledger-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  .ledger-facts > div { padding: 10px 12px; border-radius: var(--radius); background: var(--surface-sunken); }
+  .ledger-facts dt { color: var(--muted); font-size: var(--font-size-caption); }
+  .ledger-facts dd { margin: 0; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ledger-facts .overdue dd { color: var(--danger); }
+  .debt-remind-inline { margin: 0; padding-top: 0; border-top: 0; }
+  .ledger-detail-col .quick-pay { max-width: none; }
+  .ledger-detail-col .quick-pay-debt { display: none; }
+  .ledger-detail-col .quick-pay-foot { background: var(--surface); }
+  .ledger-split > .ledger-compact { grid-column: 1; grid-row: 1; min-width: 0; }
+  .ledger-split > .ledger-party { grid-column: 2; grid-row: 1; }
+  .ledger-compact .table-wrap { max-height: calc(100dvh - 580px); min-height: 280px; overflow: auto; overscroll-behavior: contain; }
+  .ledger-compact thead th { position: sticky; top: 0; z-index: 1; background: var(--surface-sunken); }
+  .ledger-compact td { height: 56px; padding-block: 6px; vertical-align: middle; }
+  .ledger-compact .wide-hide { display: none; }
+  .ledger-compact tbody tr { position: relative; }
+  .ledger-compact tbody tr[aria-current="true"] { background: var(--primary-soft); box-shadow: inset 4px 0 0 var(--primary); }
+  .ledger-compact td .code-link { position: relative; z-index: 1; }
+  .ledger-party > * { min-width: 0; }
+  .ledger-compact th, .ledger-compact td { padding-inline: 10px; }
+  .ledger-compact td:first-child { white-space: normal; min-width: 140px; }
+  .ledger-compact td:last-child { white-space: normal; min-width: 72px; }
+  .ledger-detail-col .pay-customer-head h2 a { color: var(--text); }
 }
 .pay-done { display: grid; justify-items: center; gap: 4px; padding: 20px 0 6px; text-align: center; }
 .pay-done svg { color: var(--success); }

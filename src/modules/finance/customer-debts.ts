@@ -59,3 +59,25 @@ export function filterDebts(debts: CustomerDebt[], filter: PayFilter, search: st
 export function overdueSince(debt: CustomerDebt) {
   return debt.lines.filter((line) => line.state === "OVERDUE").map((line) => line.due_date.slice(0, 10)).sort()[0] ?? null;
 }
+
+/** Cột xếp của bảng Công nợ (màn rộng). Không chọn cột thì giữ cách xếp sẵn: quá hạn lâu nhất trên cùng. */
+export type DebtSortKey = "ten" | "no" | "qua-han" | "lau-nhat" | "khoan";
+export type DebtSort = { key: DebtSortKey; dir: "asc" | "desc" } | null;
+const SORT_KEYS: DebtSortKey[] = ["ten", "no", "qua-han", "lau-nhat", "khoan"];
+export function debtSort(key: string | undefined, dir: string | undefined): DebtSort {
+  if (!SORT_KEYS.includes(key as DebtSortKey)) return null;
+  return { key: key as DebtSortKey, dir: dir === "asc" ? "asc" : dir === "desc" ? "desc" : key === "ten" ? "asc" : "desc" };
+}
+const compareBig = (a: bigint, b: bigint) => a > b ? 1 : a < b ? -1 : 0;
+export function sortDebts(debts: CustomerDebt[], sort: DebtSort) {
+  if (!sort) return debts;
+  const sign = sort.dir === "asc" ? 1 : -1;
+  const by: Record<DebtSortKey, (a: CustomerDebt, b: CustomerDebt) => number> = {
+    ten: (a, b) => a.customerName.localeCompare(b.customerName, "vi"),
+    no: (a, b) => compareBig(a.totalVnd, b.totalVnd),
+    "qua-han": (a, b) => compareBig(a.overdueVnd, b.overdueVnd),
+    "lau-nhat": (a, b) => a.oldestOverdueDays - b.oldestOverdueDays,
+    khoan: (a, b) => a.lines.length - b.lines.length,
+  };
+  return [...debts].sort((a, b) => sign * by[sort.key](a, b) || a.customerName.localeCompare(b.customerName, "vi"));
+}

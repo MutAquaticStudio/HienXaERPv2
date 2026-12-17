@@ -20,12 +20,23 @@ export function businessDayRange(now = new Date()) {
  * Màn "Hôm nay": bán (đơn đã xác nhận trong ngày), đã thu (phiếu thu của khách trong ngày, trừ phiếu đã hủy)
  * và tổng khách đang nợ. Mỗi số chỉ đọc khi người dùng có quyền; đọc lỗi thì để null (hiện "—"), không hiện 0.
  */
+/** Tiền khách trả trong [start, end): phiếu thu của khách, bỏ phiếu đã đảo. Đọc lỗi thì null. */
+async function loadReceivedBetween(supabase: Supabase, branchId: string, start: string, end: string, limit: number): Promise<bigint | null> {
+  const { data, error } = await supabase.from("payments").select("id, amount_vnd::text, reversal_of_payment_id, customer_id").eq("branch_id", branchId)
+    .eq("direction", "RECEIPT").not("customer_id", "is", null).gte("effective_at", start).lt("effective_at", end).limit(limit);
+  return error ? null : sumTodayReceipts((data ?? []) as { id: string; amount_vnd: string; reversal_of_payment_id: string | null }[]);
+}
+
 /** "Đã thu hôm nay": phiếu thu của khách trong ngày làm việc (dùng chung cho Hôm nay và Thu tiền). Đọc lỗi thì null. */
 export async function loadTodayReceived(supabase: Supabase, branchId: string, now = new Date()): Promise<bigint | null> {
   const { start, end } = businessDayRange(now);
-  const { data, error } = await supabase.from("payments").select("id, amount_vnd::text, reversal_of_payment_id, customer_id").eq("branch_id", branchId)
-    .eq("direction", "RECEIPT").not("customer_id", "is", null).gte("effective_at", start).lt("effective_at", end).limit(2000);
-  return error ? null : sumTodayReceipts((data ?? []) as { id: string; amount_vnd: string; reversal_of_payment_id: string | null }[]);
+  return loadReceivedBetween(supabase, branchId, start, end, 2000);
+}
+
+/** "Đã thu tháng này" (Công nợ màn rộng): cùng cách cộng với "Đã thu hôm nay", từ ngày 1 của tháng đến hết hôm nay. */
+export async function loadMonthReceived(supabase: Supabase, branchId: string, now = new Date()): Promise<bigint | null> {
+  const { day, end } = businessDayRange(now);
+  return loadReceivedBetween(supabase, branchId, `${day.slice(0, 7)}-01T00:00:00+07:00`, end, 20000);
 }
 
 export async function loadTodayNumbers(supabase: Supabase, branchId: string, permissions: ReadonlySet<string>, now = new Date()): Promise<TodayNumbers> {

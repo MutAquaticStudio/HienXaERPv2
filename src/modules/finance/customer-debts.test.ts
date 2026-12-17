@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { debtTotals, filterDebts, groupDebtsByCustomer, matchesCustomer, overdueSince, payFilter, type OpenReceivable } from "./customer-debts";
+import { debtSort, debtTotals, filterDebts, groupDebtsByCustomer, matchesCustomer, overdueSince, payFilter, sortDebts, type OpenReceivable } from "./customer-debts";
 
 const row = (id: string, customer: string, amount: string, due: string, state = "OPEN"): OpenReceivable => ({
   id, customer_id: customer, customer_name: customer === "c1" ? "Anh Hùng" : customer === "c2" ? "Chị Lan" : "Đức", site_name: null,
@@ -43,5 +43,27 @@ describe("công nợ theo khách", () => {
     expect(overdueSince(debts[2])).toBeNull();
     expect(payFilter("qua-han")).toBe("qua-han");
     expect(payFilter("x")).toBe("tat-ca");
+  });
+});
+
+describe("xếp bảng Công nợ", () => {
+  const debts = groupDebtsByCustomer([
+    row("1", "c1", "1000000", "2026-11-04", "OVERDUE"),
+    row("2", "c2", "9000000", "2026-12-30"),
+    row("3", "c2", "100000", "2026-12-31"),
+    row("4", "c3", "200000", "2026-12-04", "OVERDUE"),
+  ], "2026-12-14");
+  it("không chọn cột thì giữ cách xếp sẵn", () => {
+    expect(sortDebts(debts, debtSort(undefined, undefined))).toBe(debts);
+    expect(debtSort("x", "asc")).toBeNull();
+  });
+  it("xếp theo từng cột, tên mặc định tăng dần, số mặc định giảm dần", () => {
+    const names = (sort: ReturnType<typeof debtSort>) => sortDebts(debts, sort).map((debt) => debt.customerName);
+    expect(names(debtSort("no", undefined))).toEqual(["Chị Lan", "Anh Hùng", "Đức"]);
+    expect(names(debtSort("no", "asc"))).toEqual(["Đức", "Anh Hùng", "Chị Lan"]);
+    expect(names(debtSort("qua-han", undefined))).toEqual(["Anh Hùng", "Đức", "Chị Lan"]);
+    expect(names(debtSort("lau-nhat", "asc"))).toEqual(["Chị Lan", "Đức", "Anh Hùng"]);
+    expect(names(debtSort("khoan", undefined))[0]).toBe("Chị Lan");
+    expect(names(debtSort("ten", undefined))).toEqual(["Anh Hùng", "Chị Lan", "Đức"]);
   });
 });

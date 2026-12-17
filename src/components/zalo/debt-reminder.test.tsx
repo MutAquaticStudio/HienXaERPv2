@@ -32,3 +32,15 @@ it("says how to reach a customer without a Zalo number", () => {
   expect(screen.getByText(/chưa có số di động dùng Zalo/)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Chép kèm danh sách đơn" })).not.toBeInTheDocument();
 });
+
+it("inline (wide Công nợ): the preview is always shown with only Chép tin and Mở Zalo khách, no Nhắc button", async () => {
+  const writeText = vi.fn(async () => undefined);
+  Object.assign(navigator, { clipboard: { writeText } });
+  render(<DebtReminder inline text="Tin xem trước" zaloUrl="https://zalo.me/0912345678" />);
+  expect(screen.queryByRole("button", { name: "Nhắc" })).not.toBeInTheDocument();
+  expect(screen.getByText("Tin xem trước")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Mở Zalo khách" })).toHaveAttribute("href", "https://zalo.me/0912345678");
+  fireEvent.click(screen.getByRole("button", { name: "Chép tin" }));
+  await screen.findByText(/Đã chép tin\./);
+  expect(writeText).toHaveBeenCalledWith("Tin xem trước");
+});
