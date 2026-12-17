@@ -3,6 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ access: vi.fn(), redirect: vi.fn((path: string) => { throw new Error(`REDIRECT ${path}`); }), rows: [] as unknown[] }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/modules/dashboard/home", () => ({ loadMonthReceived: vi.fn(async () => 42_500_000n) }));
+vi.mock("@/modules/finance/quick-payment-form", () => ({ QuickPaymentForm: (props: { partyName: string; doneHref?: string }) => <div data-testid="pay-form" data-done={props.doneHref}>Ô thu tiền {props.partyName}</div> }));
 vi.mock("@/lib/access/context", () => ({ requireInternalAccess: mocks.access, requireInternalPermission: vi.fn(async () => { throw new Error("FORBIDDEN"); }) }));
 vi.mock("@/lib/company/profile", () => ({ loadCompanyProfile: vi.fn(async () => ({ legal_name: "VLXD Hiền Xa" })) }));
 vi.mock("@/components/zalo/debt-reminder", () => ({ DebtReminder: ({ text, listText, zaloUrl, children }: { text: string; listText: string | null; zaloUrl: string | null; children: React.ReactNode }) =>
@@ -59,7 +62,8 @@ it("filters to overdue customers and by name", async () => {
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
   cleanup();
   render(await DebtsPage({ searchParams: Promise.resolve({ q: "lan" }) }));
-  expect(screen.getAllByRole("link", { name: "Chị Lan" })).toHaveLength(1);
+  expect(within(document.querySelector(".debts-list") as HTMLElement).getAllByRole("link", { name: "Chị Lan" })).toHaveLength(1);
+  expect(screen.getAllByRole("row")).toHaveLength(2);
 });
 
 it("hides Thu tiền without the right to record payments, and sends payable-only staff to payables", async () => {
@@ -76,4 +80,37 @@ it("keeps the payable tab and refuses staff with neither right", async () => {
   await expect(DebtsPage({ searchParams: Promise.resolve({ tab: "phai-tra" }) })).rejects.toThrow("REDIRECT /admin/payables");
   mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["orders.read"]) });
   await expect(DebtsPage({ searchParams: Promise.resolve({}) })).rejects.toThrow("FORBIDDEN");
+});
+
+it("wide screen: month total, a sortable compact table, and the picked customer with the reminder preview", async () => {
+  render(await DebtsPage({ searchParams: Promise.resolve({ customer: "11111111-1111-4111-8111-111111111111" }) }));
+  expect(screen.getByText("Đã thu tháng này").nextSibling).toHaveTextContent("42,5 triệu");
+  const rows = screen.getAllByRole("row");
+  expect(within(rows[0]).getByRole("link", { name: "Đang nợ" })).toHaveAttribute("href", "/admin/debts?customer=11111111-1111-4111-8111-111111111111&sort=no&dir=desc");
+  expect(rows[1]).toHaveTextContent("Anh Hùng");
+  expect(rows[1]).toHaveTextContent("12,4 triệu");
+  expect(within(rows[2]).getByRole("link", { name: "Chị Lan" })).toHaveAttribute("href", "/admin/debts?customer=c2");
+  expect(screen.getByText("Khách này không còn nợ.")).toBeInTheDocument();
+});
+
+it("sorting by Đang nợ puts the biggest debt first; a picked customer shows lines, the reminder and the Thu tiền button", async () => {
+  mocks.rows = mocks.rows.map((row) => ({ ...(row as object), customer_id: (row as { customer_id: string }).customer_id === "c1" ? "11111111-1111-4111-8111-111111111111" : (row as { customer_id: string }).customer_id }));
+  render(await DebtsPage({ searchParams: Promise.resolve({ customer: "11111111-1111-4111-8111-111111111111", sort: "no", dir: "desc" }) }));
+  const rows = screen.getAllByRole("row");
+  expect(rows[1]).toHaveTextContent("Anh Hùng");
+  expect(rows[1]).toHaveAttribute("aria-current", "true");
+  expect(within(rows[0]).getByRole("columnheader", { name: /Đang nợ/ })).toHaveAttribute("aria-sort", "descending");
+  const detail = screen.getByRole("region", { name: "Khách đang chọn" });
+  expect(within(detail).getByRole("link", { name: "Xem tất cả (2)" })).toHaveAttribute("href", "/admin/receivables?customer=11111111-1111-4111-8111-111111111111");
+  expect(within(detail).getByTestId("tin")).toHaveTextContent("Tổng cộng: 12.400.000 đ");
+  expect(within(detail).getByRole("link", { name: "Thu tiền" })).toHaveAttribute("href", "/admin/debts?customer=11111111-1111-4111-8111-111111111111&sort=no&dir=desc&thu=1");
+  cleanup();
+  render(await DebtsPage({ searchParams: Promise.resolve({ customer: "11111111-1111-4111-8111-111111111111", thu: "1" }) }));
+  const form = within(screen.getByRole("region", { name: "Khách đang chọn" })).getByTestId("pay-form");
+  expect(form).toHaveAttribute("data-done", "/admin/debts/thu-tien?customer=11111111-1111-4111-8111-111111111111");
+});
+
+it("with nobody picked the right column asks to pick a customer", async () => {
+  render(await DebtsPage({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByText("Chọn một khách bên trái để xem và nhắc nợ")).toBeInTheDocument();
 });
