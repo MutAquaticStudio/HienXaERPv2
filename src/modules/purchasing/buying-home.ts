@@ -78,3 +78,23 @@ export function arrivalWord(expectedAt: string | null, today: string) {
 export function sortWaiting(rows: WaitingPurchase[]) {
   return [...rows].sort((a, b) => (a.expected_at ?? "9999").localeCompare(b.expected_at ?? "9999") || a.purchase_order_number.localeCompare(b.purchase_order_number));
 }
+
+/**
+ * Tên nhà cung cấp có ghi chú trong ngoặc ở cuối ("Văn An (sắt, giao thẳng cho khách)"): tách để hiện tên chính to, ghi chú
+ * nhỏ bên dưới. Chỉ đổi cách hiện, tên trong dữ liệu giữ nguyên.
+ */
+export function splitSupplierName(name: string): { main: string; note: string | null } {
+  const match = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(name.trim());
+  return match && match[1].trim() ? { main: match[1].trim(), note: match[2].trim() } : { main: name.trim(), note: null };
+}
+
+/** Nhà cung cấp đang quá hạn và số ngày quá hạn lâu nhất (dòng nhỏ dưới thẻ Quá hạn). */
+export function overdueSuppliers(debts: SupplierDebt[]) {
+  const late = debts.filter((debt) => debt.overdueVnd > 0n);
+  return { count: late.length, oldestDays: late.reduce((max, debt) => Math.max(max, debt.oldestOverdueDays), 0) };
+}
+
+/** Khối "Đơn mua gần đây": đơn đã về / chờ về / đã hủy theo trạng thái đơn mua. */
+export function purchaseArrival(state: string) {
+  return state === "CLOSED" ? { label: "Đã về", tone: "done" } : state === "CANCELLED" ? { label: "Đã hủy", tone: "muted" } : { label: "Chờ về", tone: "waiting" };
+}
