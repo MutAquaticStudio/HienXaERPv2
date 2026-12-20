@@ -57,10 +57,12 @@ export default async function TodayWorkforcePage() {
     (id) => !!agendaSummary(agenda.get(id)));
   const counts = todayCounts(rows);
 
-  return <div className="page-stack debts today-team">
+  return <div className="page-stack debts today-team desk-page">
     <header className="page-heading"><div><h1>Nhân công hôm nay</h1>
       <p className="lede">{weekdayLabel(day)}, {formatBusinessDate(day)} · ai đang làm, ai chưa vào ca, ai nghỉ.</p></div></header>
 
+    {/* Màn rộng (Owner 20/12): ca quên ra ca, 4 ô số và lối tắt bên trái; người làm thành lưới 2 cột bên phải. Điện thoại như cũ. */}
+    <div className="today-team-body">
     {forgotten && forgotten.count > 0 && <section className="today-forgotten" aria-label="Ca quên ra ca">
       <div><h2>{forgotten.count} ca quên ra ca từ hôm trước</h2>
         <ul>{forgotten.rows.map((row, index) => <li key={`${row.workDate}-${index}`}>{row.name ?? "Nhân viên"} · vào ca ngày {formatBusinessDate(row.workDate)}</li>)}</ul>
@@ -94,10 +96,11 @@ export default async function TodayWorkforcePage() {
         </details>}
       </li>)}</ul>}
 
-    {!shifts.length && <p className="muted">Chưa có ca làm việc, nên chưa biết ai có lịch hôm nay. Tạo ca và xếp lịch ở <Link href="/admin/attendance?tab=shifts">Chấm công</Link>.</p>}
+    {!shifts.length && <p className="muted today-team-note">Chưa có ca làm việc, nên chưa biết ai có lịch hôm nay. Tạo ca và xếp lịch ở <Link href="/admin/attendance?tab=shifts">Chấm công</Link>.</p>}
     <nav className="simple-stock-actions today-team-links" aria-label="Nhân công">
       <Link className="button button-secondary" href="/admin/nhan-cong/cham-cong">Chấm công tháng</Link>
       <Link className="button button-secondary" href="/admin/attendance?tab=schedule">Xếp lịch tuần</Link>
     </nav>
+    </div>
   </div>;
 }

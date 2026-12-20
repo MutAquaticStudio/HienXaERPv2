@@ -144,10 +144,13 @@ export default async function DeliveryDetailPage({ params, searchParams }: { par
     || (["PLANNED", "ASSIGNED"].includes(state) && access.permissions.has("delivery.exception"));
   const handoffForm = <form action={handoffDeliveryAction}><input type="hidden" name="deliveryId" value={delivery.id} /><input type="hidden" name="version" value={delivery.version} /><input type="hidden" name="operationId" value={randomUUID()} /><input type="hidden" name="salesOrderId" value={delivery.sales_order_id} /><p className="muted">Ghi đúng lượng đã lấy theo từng dòng. Phần chưa lấy được giải phóng giữ chỗ để giao đợt sau.</p>{lines.map(item => <div className="field" key={item.id}><input type="hidden" name="deliveryLineId" value={item.id} /><label htmlFor={"loaded-" + item.id}>Thực lấy · {item.material_name_snapshot} ({item.base_uom_symbol}) · kế hoạch {formatQuantity(String(item.planned_base_quantity))}{sold(item, String(item.planned_base_quantity))}</label><input id={"loaded-" + item.id} name="loadedQuantity" defaultValue={item.planned_base_quantity} inputMode="decimal" required /></div>)}<button className="button button-primary action-full" type="submit">{isDirect ? "NCC bắt đầu giao" : "Bàn giao hàng lên xe"}</button></form>;
 
-  return <div className="page-stack delivery-detail">
+  return <div className="page-stack delivery-detail desk-page">
     <header className="page-heading"><div><Breadcrumb parent={{ href: "/admin/deliveries", label: "Phiếu giao" }} /><h1 className="mono">{delivery.delivery_number}</h1></div>
       <div className="inline-actions"><ButtonLink href={`/api/deliveries/${delivery.id}/note/pdf`} variant="secondary">Tải phiếu giao</ButtonLink><ButtonLink href="/admin/deliveries" variant="secondary">Về danh sách</ButtonLink></div></header>
     <ActionNotice notice={query.notice} error={query.error} />
+    {/* Màn rộng (Owner 20/12): trái là thông tin phiếu và người giao; phải là hàng giao, ảnh, việc khác, lịch sử. Điện thoại một cột như cũ. */}
+    <div className="delivery-cols">
+    <div className="delivery-col">
     <section className="card card-pad delivery-head" aria-label="Thông tin phiếu giao">
       <p className="delivery-head-customer">{delivery.customer_name_snapshot}</p>
       <p className="delivery-head-status"><span className={`simple-delivery-status ${status.tone}`}>{statusText}</span>{late && <span className="simple-delivery-late">{late.text}</span>}</p>
@@ -196,7 +199,9 @@ export default async function DeliveryDetailPage({ params, searchParams }: { par
     </section>
 
     <DeliveryWorkItemBridge deliveryId={id} />
+    </div>
 
+    <div className="delivery-col">
     <section className="card card-pad delivery-goods" aria-labelledby="delivery-goods-title">
       <div className="section-head flush"><h2 id="delivery-goods-title">Hàng giao và ảnh</h2><Link className="code-link" href={`/admin/orders/${delivery.sales_order_id}`}>Mở đơn bán</Link></div>
       {lines.length ? <table className="delivery-goods-table"><thead><tr><th>Tên hàng</th><th className="numeric">Số lượng</th><th>Đơn vị</th><th>Ghi chú</th></tr></thead>
@@ -248,6 +253,8 @@ export default async function DeliveryDetailPage({ params, searchParams }: { par
       <ol className="timeline"><li>Tạo phiếu từ nguồn hàng đã phân<small>Không tự xác nhận giao.</small></li>{(assignmentResult.data ?? []).map((assignment) => <li key={assignment.id}>{assignment.superseded_at ? "Đã thay phân công" : "Phân công hiện tại"}<small>Lần {assignment.assignment_version} · {assignment.external_carrier_name ?? "Người/xe nội bộ"}{assignment.assigned_at ? ` · ${formatBusinessDateTime(assignment.assigned_at)}` : ""}</small></li>)}{result && <li>Hiện trường gửi {deliveryStateLabel(result.result_kind)}<small>{formatBusinessDateTime(result.submitted_at)}</small></li>}{verification && <li>Đã ghi nhận giao hàng<small>Công nợ, doanh thu và giá vốn được ghi nhận theo kết quả đã xác minh.</small></li>}</ol>
       <ReturnCaseHistory cases={cases} />
     </details>
+    </div>
+    </div>
   </div>;
 }
 

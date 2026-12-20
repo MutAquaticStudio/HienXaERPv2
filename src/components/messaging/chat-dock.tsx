@@ -176,7 +176,9 @@ export function ContactsButton({ className = "utility-ai" }: { className?: strin
     window.addEventListener(CONTACTS_STATE_EVENT, listener);
     return () => window.removeEventListener(CONTACTS_STATE_EVENT, listener);
   }, []);
-  if (!state.available) return null;
+  // Owner 20/12: the button's place is kept from the first paint (an invisible copy) so the top bar does not jump when the
+  // contact bar announces itself; narrow screens, where there is no contact bar, do not keep the place (CSS).
+  if (!state.available) return <span className={`contacts-button contacts-slot ${className}`} aria-hidden="true"><BookUser size={17} /><span>Danh bạ</span></span>;
   return <button type="button" className={`contacts-button ${className}`} aria-expanded={state.open} aria-controls="chat-dock"
     aria-label={state.unread ? `Danh bạ, ${state.unread} tin chưa đọc` : "Danh bạ"} onClick={() => window.dispatchEvent(new Event(TOGGLE_CONTACTS_EVENT))}>
     <BookUser aria-hidden="true" size={17} /><span>Danh bạ</span>{state.unread > 0 && !state.open && <span className="contacts-button-dot" aria-hidden="true">{state.unread}</span>}

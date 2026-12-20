@@ -42,8 +42,9 @@ beforeEach(() => {
 
 it("lists one card per customer, overdue first, with Nhắc and Thu tiền", async () => {
   render(await DebtsPage({ searchParams: Promise.resolve({}) }));
-  const cards = screen.getAllByRole("listitem");
+  const cards = within(document.querySelector(".debts-list") as HTMLElement).getAllByRole("listitem");
   expect(cards).toHaveLength(2);
+  expect(cards[0]).toHaveAttribute("data-row-href", "/admin/customers/c1");
   expect(within(cards[0]).getByRole("link", { name: "Anh Hùng" })).toHaveAttribute("href", "/admin/customers/c1");
   expect(within(cards[0]).getByText(/Quá hạn 12\.400\.000/)).toBeInTheDocument();
   expect(within(cards[0]).getByRole("link", { name: "Mở Zalo khách" })).toHaveAttribute("href", "https://zalo.me/0912345678");
@@ -59,7 +60,7 @@ it("lists one card per customer, overdue first, with Nhắc and Thu tiền", asy
 
 it("filters to overdue customers and by name", async () => {
   render(await DebtsPage({ searchParams: Promise.resolve({ loc: "qua-han" }) }));
-  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(within(document.querySelector(".debts-list") as HTMLElement).getAllByRole("listitem")).toHaveLength(1);
   cleanup();
   render(await DebtsPage({ searchParams: Promise.resolve({ q: "lan" }) }));
   expect(within(document.querySelector(".debts-list") as HTMLElement).getAllByRole("link", { name: "Chị Lan" })).toHaveLength(1);
@@ -110,7 +111,12 @@ it("sorting by Đang nợ puts the biggest debt first; a picked customer shows l
   expect(form).toHaveAttribute("data-done", "/admin/debts/thu-tien?customer=11111111-1111-4111-8111-111111111111");
 });
 
-it("with nobody picked the right column asks to pick a customer", async () => {
+it("with nobody picked the right column shows the first customer of the list (Owner 20/12)", async () => {
   render(await DebtsPage({ searchParams: Promise.resolve({}) }));
-  expect(screen.getByText("Chọn một khách bên trái để xem và nhắc nợ")).toBeInTheDocument();
+  const detail = screen.getByRole("region", { name: "Khách đang chọn" });
+  expect(within(detail).getByRole("heading", { name: "Anh Hùng" })).toBeInTheDocument();
+  expect(within(detail).getByRole("link", { name: "Thu tiền" }).getAttribute("href")).toContain("customer=c1");
+  const firstRow = screen.getAllByRole("row")[1];
+  expect(firstRow).toHaveAttribute("aria-current", "true");
+  expect(firstRow.getAttribute("data-row-href")).toContain("customer=c1");
 });

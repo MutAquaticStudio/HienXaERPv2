@@ -98,7 +98,11 @@ it("lists goods only and leaves materials never really counted out of the money"
   expect(screen.getByText("chỉ tính hàng đã đếm · 2 mặt hàng chưa đếm")).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "Đếm kho" })).toHaveLength(1);
   expect(screen.getByRole("link", { name: "Chưa đếm 2" })).toHaveAttribute("href", "/admin/kho?loc=chua-dem");
-  expect(screen.getAllByText("Chưa đếm", { selector: ".simple-stock-uncounted" })).toHaveLength(2);
+  expect(within(document.querySelector(".simple-stock-list") as HTMLElement).getAllByText("Chưa đếm", { selector: ".simple-stock-uncounted" })).toHaveLength(2);
+  // Màn rộng (Owner 20/12): the same goods as a compact table, the whole row opens the stock card.
+  const table = within(document.querySelector(".stock-table") as HTMLElement);
+  expect(table.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Tên hàng", "Còn bán được", "Đơn vị", "Trạng thái"]);
+  expect(table.getAllByRole("row").slice(1).every((row) => row.getAttribute("data-row-href")?.startsWith("/admin/kho?tab=ton-kho&card="))).toBe(true);
 });
 
 it("filters the materials never counted", async () => {

@@ -9,6 +9,7 @@ import { GlobalSearch } from "@/components/search/global-search";
 import { AiBubble } from "@/modules/ai/ai-bubble";
 import { OPEN_AI_EVENT } from "@/modules/ai/events";
 import { ChatDock, ContactsButton } from "@/components/messaging/chat-dock";
+import { RowClick } from "@/components/lists/row-click";
 import { AppearanceButton } from "@/components/settings/appearance-button";
 import { BranchSwitcher, BranchSwitchList, type BranchChoice } from "@/components/branch-switcher";
 import { UatBrowserTiming } from "@/components/uat-browser-timing";
@@ -260,6 +261,7 @@ export function AppShell({ surface, children, permissions, actorName, branchName
       <div className="workspace" inert={open}>
         <main className="content" id="main-content" tabIndex={-1}>{children}{surface === "admin" && <UatBrowserTiming />}</main>
         <ChatDock surface={surface} />
+        <RowClick />
         {surface === "admin" && permissions?.includes("ai.use") && <AiBubble />}
       </div>
       {tabs.length > 0 && <nav className="bottom-tabs" aria-label="Thanh việc chính" inert={open}>

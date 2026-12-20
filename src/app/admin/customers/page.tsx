@@ -102,7 +102,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             const href = `/admin/customers/${customer.id}`;
             const limit = limits.get(customer.id);
             const debt = debts.get(customer.id) ?? 0n;
-            return <tr key={customer.id}>
+            return <tr key={customer.id} data-row-href={href}>
               {canManage && <td className="row-select"><BulkRowCheckbox id={customer.id} label={`${customer.code} ${customer.display_name}`} /></td>}
               <td data-label="Mã"><Link className="mono code-link" href={href} tabIndex={-1}>{customer.code}</Link></td>
               <td className="row-title" data-label="Tên khách hàng"><Link className="code-link row-link" href={href}>{customer.display_name}</Link><small className="table-subline">{customer.customer_type === "INDIVIDUAL" ? "Cá nhân" : "Doanh nghiệp"}</small></td>
