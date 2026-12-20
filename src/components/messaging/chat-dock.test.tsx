@@ -101,7 +101,9 @@ it("stays out of the Tin nhắn page and of narrow screens", async () => {
   mocks.path = "/admin"; mocks.wide = false;
   expect(render(<ChatDock surface="admin" />).container).toBeEmptyDOMElement();
   expect(mocks.dock).not.toHaveBeenCalled();
-  expect(render(<ContactsButton />).container).toBeEmptyDOMElement();
+  const slot = render(<ContactsButton />);
+  expect(slot.queryByRole("button")).toBeNull();
+  expect(slot.container.querySelector(".contacts-slot")).toHaveAttribute("aria-hidden", "true");
 });
 
 it("keeps many chats open: up to three windows, the others as chat heads", async () => {

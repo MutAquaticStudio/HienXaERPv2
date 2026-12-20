@@ -48,7 +48,7 @@ export default async function SimpleDeliveriesPage({ searchParams }: { searchPar
   const canAssign = access.permissions.has("delivery.assign");
   const canVerify = access.permissions.has("delivery.verify");
 
-  return <div className="page-stack simple-deliveries">
+  return <div className="page-stack simple-deliveries desk-page">
     <header className="page-heading"><div><h1>Giao hàng</h1><p className="lede">Xác nhận đơn là có phiếu. Tài xế bấm “Đã giao” là nợ tự ghi; chỉ phiếu báo thiếu / hỏng cần bạn kiểm tra.</p></div>
       <div className="action-cluster"><Link className="button button-secondary" href="/admin/dispatch">Điều phối chi tiết</Link></div></header>
     <nav className="debts-chips" aria-label="Trạng thái giao hàng">
@@ -57,10 +57,10 @@ export default async function SimpleDeliveriesPage({ searchParams }: { searchPar
           : <>{` ${counts[index].count ?? 0}`}{lateCounts[index].count ? <>{" · "}<span className="simple-delivery-flag">{lateCounts[index].count} trễ</span></> : null}</>}</Link>)}
     </nav>
     {!rows.length ? <p className="empty-inline debts-empty">{tab === "cho" ? "Không có phiếu nào chờ giao." : tab === "dang" ? "Không có phiếu nào đang giao." : "Chưa có phiếu nào đã giao."}</p>
-      : <ul className="debts-list">{rows.map((row) => {
+      : <ul className="debts-list simple-delivery-list">{rows.map((row) => {
         const status = deliveryStatus(row, names);
         const late = tab === "da" ? null : lateness(row.scheduled_at, now);
-        return <li key={row.id} className={`debt-card simple-delivery${status.check ? " needs-check" : ""}${late ? " is-late" : ""}`}>
+        return <li key={row.id} className={`debt-card simple-delivery${status.check ? " needs-check" : ""}${late ? " is-late" : ""}`} data-row-href={`/admin/deliveries/${row.id}`}>
           <div className="debt-card-head"><Link href={`/admin/deliveries/${row.id}`}>{row.customer_name_snapshot}</Link><small className="mono muted">{row.delivery_number}</small></div>
           {late && <p className="simple-delivery-late">{late.text}</p>}
           {row.site_name_snapshot && <p className="simple-delivery-site">{row.site_name_snapshot}</p>}

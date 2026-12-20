@@ -67,15 +67,18 @@ export default async function SimpleStockPage({ searchParams }: { searchParams: 
   const counts = { "tat-ca": rows.length, "sap-het": rows.filter((row) => row.state === "sap-het").length, het: rows.filter((row) => row.state === "het").length, "chua-dem": rows.filter((row) => !row.counted).length };
   const value = can.cost ? stockValue(positions, new Set(materials.filter((row) => row.counted).map((row) => row.id))) : null;
   const countButtonInTotals = value !== null && counts["chua-dem"] > 0 && can.count && can.adjust && warehouses.length > 0;
+  const stockHref = (id: string) => `/admin/kho?tab=ton-kho&card=${id}&material=${id}`;
   const href = (patch: { loc?: string; q?: string }) => {
     const params = new URLSearchParams(Object.entries({ loc: filter === "tat-ca" ? undefined : filter, q: search || undefined, ...patch }).filter((entry): entry is [string, string] => !!entry[1]));
     return params.size ? `/admin/kho?${params}` : "/admin/kho";
   };
 
-  return <div className="page-stack debts simple-stock">
+  return <div className="page-stack debts simple-stock desk-page">
     <header className="page-heading"><div><h1>Kho</h1><p className="lede">Mỗi mặt hàng một dòng: còn bán được bao nhiêu. Hết hàng và sắp hết ở trên cùng.</p></div></header>
     <DetailTabs tabs={TABS} active={tab} href={tabHref} label="Màn kho" />
     <ActionNotice notice={query.notice} error={query.error} />
+    {/* Màn rộng (Owner 20/12): hai ô số liệu và nút Hàng về nằm một hàng ngang; điện thoại như cũ. */}
+    <div className="simple-stock-top">
     <div className="debts-totals">
       {value !== null && <div className="simple-stock-value"><small>Tiền hàng tồn</small><strong title={formatVnd(vnd(value.toString()))}>{shortVnd(value)}</strong>
         <span>{counts["chua-dem"] > 0 ? `chỉ tính hàng đã đếm · ${counts["chua-dem"]} mặt hàng chưa đếm` : "theo giá nhập đang ghi"}</span>
@@ -86,6 +89,7 @@ export default async function SimpleStockPage({ searchParams }: { searchParams: 
       <Link className="button button-primary" href="/admin/kho/hang-ve"><PackagePlus aria-hidden size={18} />Hàng về</Link>
       {warehouses.length > 0 && !countButtonInTotals && <QuickStockCountButton warehouses={warehouses} />}
     </div>}
+    </div>
     <form className="debts-search" action="/admin/kho" role="search">
       {filter !== "tat-ca" && <input type="hidden" name="loc" value={filter} />}
       <label className="sr-only" htmlFor="stock-q">Tìm mặt hàng</label>
@@ -96,13 +100,26 @@ export default async function SimpleStockPage({ searchParams }: { searchParams: 
       {STOCK_FILTERS.map((item) => <Link key={item.id} href={href({ loc: item.id === "tat-ca" ? "" : item.id })} aria-current={item.id === filter ? "true" : undefined}>{item.label} {counts[item.id]}</Link>)}
     </nav>
     {!visible.length ? <p className="empty-inline debts-empty">{rows.length ? "Không có mặt hàng nào khớp bộ lọc." : "Chưa có mặt hàng nào đang bán."}</p>
-      : <ul className="simple-stock-list">{visible.map((row) => <li key={row.id} className={`simple-stock-row ${row.state}`}>
-        <Link href={`/admin/kho?tab=ton-kho&card=${row.id}&material=${row.id}`}>
+      : <>
+      <ul className="simple-stock-list phone-only">{visible.map((row) => <li key={row.id} className={`simple-stock-row ${row.state}`} data-row-href={stockHref(row.id)}>
+        <Link href={stockHref(row.id)}>
           <span className="simple-stock-name">{row.name}<small className="mono muted">{row.code}{!row.counted && <span className="simple-stock-uncounted">Chưa đếm</span>}</small></span>
           <span className="simple-stock-qty"><strong>{formatQuantity(row.available)}</strong> {row.symbol}
             <small>{row.state === "het" ? "Hết hàng" : row.state === "sap-het" ? "Sắp hết" : "còn bán được"}</small></span>
         </Link>
         {!new Decimal(row.held).isZero() && <p className="simple-stock-note muted">Trong kho {formatQuantity(row.onHand)} {row.symbol} · đã giữ cho đơn {formatQuantity(row.held)} {row.symbol}</p>}
-      </li>)}</ul>}
+      </li>)}</ul>
+      {/* Màn rộng (Owner 20/12): bảng gọn, mỗi mặt hàng một dòng thấp, bấm cả dòng mở thẻ kho. */}
+      <div className="stock-table-wrap wide-only"><table className="ledger-table stock-table">
+        <thead><tr><th scope="col"><span>Tên hàng</span></th><th scope="col" className="num"><span>Còn bán được</span></th><th scope="col"><span>Đơn vị</span></th><th scope="col"><span>Trạng thái</span></th></tr></thead>
+        <tbody>{visible.map((row) => <tr key={row.id} className={`stock-row ${row.state}`} data-row-href={stockHref(row.id)}>
+          <td><Link className="ledger-row-link" href={stockHref(row.id)}>{row.name}</Link><small className="mono muted stock-code">{row.code}</small>
+            {!new Decimal(row.held).isZero() && <small className="muted stock-held">Trong kho {formatQuantity(row.onHand)} · đã giữ cho đơn {formatQuantity(row.held)}</small>}</td>
+          <td className="num stock-qty">{formatQuantity(row.available)}</td>
+          <td>{row.symbol}</td>
+          <td className="stock-state">{row.state === "het" ? "Hết hàng" : row.state === "sap-het" ? "Sắp hết" : "Còn hàng"}{!row.counted && <span className="simple-stock-uncounted">Chưa đếm</span>}</td>
+        </tr>)}</tbody>
+      </table></div>
+      </>}
   </div>;
 }

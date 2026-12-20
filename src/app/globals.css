@@ -3504,3 +3504,58 @@ p.quick-reorder { margin: 0 0 12px; }
   .delivery-goods-note { grid-column: 1 / -1; }
   .delivery-goods-note:empty { display: none; }
 }
+
+/* Bố cục máy tính chung (Owner 20/12/2026): từ 1024px nội dung dùng hết bề ngang (tối đa 1400px, canh giữa); điện thoại giữ nguyên.
+   Dòng/thẻ có data-row-href bấm ở đâu cũng mở (RowClick); nút và liên kết bên trong vẫn bấm riêng. */
+[data-row-href] { cursor: pointer; }
+/* Nút "Danh bạ": giữ sẵn chỗ từ đầu để đầu trang không nhảy; màn hẹp không có danh bạ nên không giữ chỗ. */
+.contacts-slot { visibility: hidden; pointer-events: none; }
+@media (max-width: 1279.98px) { .contacts-slot { display: none; } }
+/* Các khối gom lại cho màn rộng; trên điện thoại chúng "trong suốt", thứ tự và khoảng cách như cũ. */
+.simple-stock-top, .today-team-body, .delivery-cols, .delivery-col { display: contents; }
+@media (min-width: 1024px) {
+  .page-stack.desk-page { max-width: 1400px; width: 100%; margin-inline: auto; }
+
+  /* Kho: hai ô số liệu và nút Hàng về một hàng ngang; danh sách thành bảng gọn. */
+  .simple-stock-top { display: flex; align-items: stretch; gap: 12px; }
+  .simple-stock-top > .debts-totals { flex: 1; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .simple-stock-top > .simple-stock-actions { display: flex; gap: 10px; }
+  .simple-stock-top > .simple-stock-actions > *, .simple-stock-top > .simple-stock-actions .button { height: 100%; }
+  .simple-stock-top > .simple-stock-actions .button { min-height: 56px; padding-inline: 22px; white-space: nowrap; }
+  .stock-table-wrap { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: clip; }
+  .stock-table th > span { display: block; padding: 10px 12px; color: var(--muted); }
+  .ledger-table.stock-table td { height: 44px; }
+  .stock-table td:first-child { width: 52%; }
+  .stock-code, .stock-held { margin-left: 10px; font-size: var(--font-size-caption); }
+  .stock-qty { font-weight: 700; }
+  .stock-row.het :is(.stock-qty, .stock-state) { color: var(--danger); }
+  .stock-row.sap-het :is(.stock-qty, .stock-state) { color: var(--warning); }
+
+  /* Giao hàng: thẻ thấp, lưới 2 cột (một màn thấy trên 8 phiếu); nút việc cần làm nằm bên phải thẻ. */
+  .simple-delivery-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .simple-delivery { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-content: start; padding: 10px 14px; border-radius: var(--radius); }
+  .simple-delivery:hover { background: var(--row-hover); }
+  .simple-delivery > * { grid-column: 1; }
+  .simple-delivery > .debt-card-actions { grid-column: 2; grid-row: 1 / span 6; align-self: center; margin: 0; }
+  .simple-delivery > .debt-card-actions .button { min-height: 40px; padding-inline: 14px; white-space: nowrap; }
+  .simple-delivery .debt-card-head { font-size: var(--font-size-body); }
+  .simple-delivery-site, .simple-delivery-goods { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .simple-delivery-status, .simple-delivery-late { margin-top: 4px; }
+
+  /* Nhân công hôm nay: ca quên ra ca, 4 ô số, lối tắt bên trái; người làm lưới 2 cột bên phải. */
+  .today-team-body { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 0 24px; align-items: start; grid-auto-flow: row dense; }
+  .today-team-body > * { grid-column: 1; margin: 0 0 16px; min-width: 0; }
+  .today-team-body > :is(.today-team-list, .debts-empty, .today-team-note) { grid-column: 2; }
+  .today-team-body > .today-team-list { grid-row: 1 / span 20; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; margin: 0; }
+  .today-team-body > .today-forgotten { grid-template-columns: minmax(0, 1fr); }
+  .today-team-body > .today-team-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .today-team-body > .today-team-links { grid-template-columns: minmax(0, 1fr); }
+
+  /* Chi tiết phiếu giao: trái thông tin phiếu và người giao; phải hàng giao, ảnh, việc khác, lịch sử. */
+  .delivery-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 22px; align-items: start; }
+  .delivery-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-content: start; min-width: 0; }
+
+  /* Công nợ: bảng khách cao hết màn thay cho ô cuộn nhỏ. */
+  .ledger-desk .ledger-table-wrap { max-height: calc(100dvh - 300px); min-height: 420px; }
+  .has-bottom-tabs .ledger-desk .ledger-table-wrap { max-height: calc(100dvh - 300px - 64px - env(safe-area-inset-bottom)); }
+}

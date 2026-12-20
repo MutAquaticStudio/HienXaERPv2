@@ -130,7 +130,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           <ExpandableRows columns={8} rows={rows.map((order) => {
             const href = `/admin/orders/${order.id}`;
             const orderLines = lines.filter((line) => line.sales_order_id === order.id);
-            return { id: order.id, label: order.order_number, className: order.commercial_state === "CANCELLED" ? "row-muted" : undefined,
+            return { id: order.id, label: order.order_number, href, className: order.commercial_state === "CANCELLED" ? "row-muted" : undefined,
               cells: <>
                 <td className="mono orders-col-code" data-label="Mã đơn"><Link className="code-link" href={href} tabIndex={-1}>{order.order_number}</Link>{sellerName(order.sales_owner_employee_id) && <small className="table-subline seller-subline">NV: {sellerName(order.sales_owner_employee_id)}</small>}</td>
                 <td className="row-title orders-col-customer" data-label="Khách hàng"><Link className="code-link row-link" href={href}>{order.customer_name_snapshot}</Link><small className="table-subline">{order.site_name_snapshot}</small></td>

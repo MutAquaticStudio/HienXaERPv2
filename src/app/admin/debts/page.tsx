@@ -62,7 +62,10 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
   const search = (query.q ?? "").slice(0, 80);
   const visible = all.filter((debt) => (!overdueOnly || debt.overdueVnd > 0n) && matchesCustomer(debt.customerName, search));
 
-  const picked = customerId ? all.find((debt) => debt.customerId === customerId) ?? null : null;
+  const rowsShown = sortDebts(visible, sort);
+  // Màn rộng (Owner 20/12): mở trang chưa chọn ai thì khung bên phải hiện khách đầu danh sách. Điện thoại không có khung này.
+  const pickedId = customerId ?? rowsShown[0]?.customerId ?? null;
+  const picked = pickedId ? all.find((debt) => debt.customerId === pickedId) ?? null : null;
   const ids = [...new Set([...visible.map((debt) => debt.customerId), ...(picked ? [picked.customerId] : [])])];
   const customerResult = ids.length ? await supabase.from("customers").select("id, code, phone").in("id", ids) : { data: [] };
   const customers = new Map(((customerResult.data ?? []) as { id: string; code: string; phone: string | null }[]).map((row) => [row.id, row]));
@@ -87,9 +90,8 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
     return { text: debtReminderMessage(value),
       listText: debt.lines.some((line) => line.source_type !== "OPENING_BALANCE") ? debtReminderMessage(value, { withOrders: true }) : null };
   };
-  const rowsShown = sortDebts(visible, sort);
 
-  return <div className="page-stack debts ledger-desk">
+  return <div className="page-stack debts ledger-desk desk-page">
     <header className="page-heading"><div><h1>Công nợ</h1><p className="lede">Mỗi khách một dòng, đã cộng sẵn. Khách quá hạn lâu nhất ở trên cùng.</p></div></header>
     <DebtTabs active="/admin/debts" permissions={access.permissions} />
     <div className="debts-totals ledger-totals">
@@ -116,7 +118,7 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
       : <><ul className="debts-list phone-only">{visible.map((debt) => {
         const customer = customers.get(debt.customerId);
         const { text, listText } = message(debt);
-        return <li key={debt.customerId} className="debt-card">
+        return <li key={debt.customerId} className="debt-card" data-row-href={`/admin/customers/${debt.customerId}`}>
           <div className="debt-card-head">
             <Link href={`/admin/customers/${debt.customerId}`}>{debt.customerName}</Link>
             <strong title={formatVnd(vnd(debt.totalVnd.toString()))}>{formatVnd(vnd(debt.totalVnd.toString()))}</strong>
@@ -137,7 +139,8 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
           return <th key={column.key} className={column.numeric ? "num" : undefined} aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}>
             <Link scroll={false} href={href({ ...filters, customer: keep.customer, sort: column.key, dir: next })}>{column.label}{on && <span aria-hidden="true">{sort.dir === "asc" ? " ▲" : " ▼"}</span>}</Link></th>;
         })}</tr></thead>
-        <tbody>{rowsShown.map((debt) => <tr key={debt.customerId} aria-current={debt.customerId === customerId ? "true" : undefined}>
+        <tbody>{rowsShown.map((debt) => <tr key={debt.customerId} aria-current={debt.customerId === pickedId ? "true" : undefined}
+          data-row-href={href({ ...filters, customer: debt.customerId, sort: keep.sort, dir: keep.dir })}>
           <td><Link scroll={false} className="ledger-row-link" href={href({ ...filters, customer: debt.customerId, sort: keep.sort, dir: keep.dir })}>{debt.customerName}</Link></td>
           <td className="num">{shortVnd(debt.totalVnd)}</td>
           <td className="num ledger-late">{debt.overdueVnd > 0n ? shortVnd(debt.overdueVnd) : "—"}</td>
@@ -157,7 +160,7 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
           <div className="pay-customer-head">
             <div><h2><Link href={`/admin/customers/${picked.customerId}`}>{picked.customerName}</Link></h2>
               {customer?.phone ? <a href={`tel:${customer.phone}`}>{customer.phone}</a> : <span className="muted">Chưa có số điện thoại</span>}</div>
-            {canPost && !paying && <Link className="button button-primary" scroll={false} href={href({ ...filters, ...keep, thu: "1" })}><BanknoteArrowDown aria-hidden size={18} />Thu tiền</Link>}
+            {canPost && !paying && <Link className="button button-primary" scroll={false} href={href({ ...filters, ...keep, customer: picked.customerId, thu: "1" })}><BanknoteArrowDown aria-hidden size={18} />Thu tiền</Link>}
           </div>
           <dl className="ledger-facts">
             <div><dt>Đang nợ</dt><dd>{formatVnd(vnd(picked.totalVnd.toString()))}</dd></div>
