@@ -113,3 +113,19 @@ export function DateField({ id, name, label, defaultValue = "", onChange, withTi
     <input type="hidden" name={name} value={value} />
   </div>;
 }
+
+/**
+ * Ô giờ luôn hiện kiểu 24 giờ ("15:46"), không theo ngôn ngữ máy (ô giờ của trình duyệt có thể hiện SA/CH, AM/PM).
+ * Gõ được "8", "830", "8h30"; rời ô thì tự viết lại "08:30". Giá trị gửi đi giữ kiểu ô giờ cũ: "HH:mm".
+ */
+export function ClockInput({ id, name, defaultValue = "", required = false }: { id: string; name: string; defaultValue?: string; required?: boolean }) {
+  const [text, setText] = useState(defaultValue);
+  const [error, setError] = useState(false);
+  const parsed = parseDisplayTime(text);
+  return <>
+    <input id={id} className="clock-input" type="text" inputMode="numeric" autoComplete="off" placeholder="giờ:phút" maxLength={5} value={text}
+      required={required} aria-invalid={error || undefined} onChange={(event) => { setText(event.target.value); setError(false); }}
+      onBlur={(event) => { const value = parseDisplayTime(event.target.value); if (value === null) setError(true); else setText(value); }} />
+    <input type="hidden" name={name} value={parsed ?? text} />
+  </>;
+}

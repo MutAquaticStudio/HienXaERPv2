@@ -89,8 +89,21 @@ it("shows who has it with a small 'Đổi người' once assigned", async () => 
   expect(screen.queryByText(/^Trễ/)).not.toBeInTheDocument();
   const task = screen.getByRole("region", { name: "Việc cần làm" });
   expect(within(task).getByText("Trường", { selector: "strong" })).toBeInTheDocument();
-  expect(within(task).getByText("Xe Xe cn nhỏ")).toBeInTheDocument();
+  expect(within(task).getByText("Xe cn nhỏ")).toBeInTheDocument();
+  expect(within(task).getByText(/Bạn không cần thao tác thêm/)).toBeInTheDocument();
   expect(within(task).getByText("Đổi người")).toBeInTheDocument();
+});
+
+it("a late note asks to call the driver instead of saying nothing is needed, and links back to Giao hàng", async () => {
+  mocks.delivery = { ...base, execution_state: "ASSIGNED", employee_id: "e1", vehicle_id: "v1", scheduled_at: "2026-12-13T01:00:00Z" };
+  mocks.assignments = [{ superseded_at: null, external_carrier_phone: "0912 000 111" }];
+  await page();
+  const task = screen.getByRole("region", { name: "Việc cần làm" });
+  expect(within(task).getByText("Phiếu đã trễ 3 ngày. Gọi Trường hỏi lại.")).toBeInTheDocument();
+  expect(within(task).queryByText(/Bạn không cần thao tác thêm/)).not.toBeInTheDocument();
+  expect(within(task).getAllByRole("link", { name: "Gọi tài xế" }).length).toBeGreaterThan(0);
+  expect(screen.getByRole("link", { name: "Về danh sách" })).toHaveAttribute("href", "/admin/giao-hang");
+  expect(screen.getByRole("link", { name: "Phiếu giao" })).toHaveAttribute("href", "/admin/giao-hang");
 });
 
 it("lists goods in four columns with the unit sold, and keeps the history folded", async () => {

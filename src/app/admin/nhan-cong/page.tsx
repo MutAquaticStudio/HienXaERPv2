@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireInternalPermission } from "@/lib/access/context";
 import { formatBusinessDate, shiftBusinessDay } from "@/lib/core/business-time";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { agendaByPerson, agendaSummary, dayStart, type AgendaDelivery, type AgendaItem, type AgendaJob } from "@/modules/attendance/agenda";
+import { agendaByPerson, agendaSummary, dayStart, dueFilter, OPEN_DELIVERY_STATES, OPEN_JOB_STATES, type AgendaDelivery, type AgendaItem, type AgendaJob } from "@/modules/attendance/agenda";
 import type { ShiftOption } from "@/modules/attendance/forms";
 import { loadForgottenShifts } from "@/modules/attendance/forgotten-shifts";
 import { formatClock, weekdayLabel } from "@/modules/attendance/presentation";
@@ -34,6 +34,7 @@ export default async function TodayWorkforcePage() {
   const supabase = await createServerSupabase();
   const tomorrow = new Date(dayStart(shiftBusinessDay(day, 1))).toISOString();
   const since = new Date(dayStart(shiftBusinessDay(day, -LATE_WINDOW_DAYS))).toISOString();
+  const todayStart = new Date(dayStart(day)).toISOString();
   const none = Promise.resolve({ data: [], error: null });
   const [peopleResult, shiftResult, recordResult, planResult, workResult, deliveryResult, jobResult, forgotten] = await Promise.all([
     listFieldStaff(supabase, access.branchId),
@@ -43,9 +44,11 @@ export default async function TodayWorkforcePage() {
     canWork ? supabase.from("workforce_read").select("id, current_work").eq("branch_id", access.branchId).eq("active", true).not("current_work", "is", null)
       : Promise.resolve({ data: [], error: null }),
     canDelivery ? supabase.from("delivery_read").select("id, delivery_number, customer_name_snapshot, scheduled_at, execution_state, employee_id")
-      .eq("branch_id", access.branchId).not("employee_id", "is", null).neq("execution_state", "CANCELLED").gte("scheduled_at", since).lt("scheduled_at", tomorrow).limit(2000) : none,
+      .eq("branch_id", access.branchId).not("employee_id", "is", null).neq("execution_state", "CANCELLED").gte("scheduled_at", since).lt("scheduled_at", tomorrow)
+      .or(dueFilter(OPEN_DELIVERY_STATES, "scheduled_at", todayStart)).order("scheduled_at").limit(1000) : none,
     canService ? supabase.from("service_job_read").select("id, job_number, customer_name, service_type, scheduled_start, execution_state, employee_id")
-      .eq("branch_id", access.branchId).not("employee_id", "is", null).neq("execution_state", "CANCELLED").gte("scheduled_start", since).lt("scheduled_start", tomorrow).limit(2000) : none,
+      .eq("branch_id", access.branchId).not("employee_id", "is", null).neq("execution_state", "CANCELLED").gte("scheduled_start", since).lt("scheduled_start", tomorrow)
+      .or(dueFilter(OPEN_JOB_STATES, "scheduled_start", todayStart)).order("scheduled_start").limit(1000) : none,
     loadForgottenShifts(supabase, access.branchId, day, FORGOTTEN_SHOWN),
   ]);
   if ([peopleResult, shiftResult, recordResult, planResult, workResult, deliveryResult, jobResult].some((result) => result.error)) throw new Error("Không tải được nhân công hôm nay.");
@@ -91,7 +94,8 @@ export default async function TodayWorkforcePage() {
         {agendaSummary(agenda.get(row.person.id)) && <details className="today-agenda">
           <summary>{agendaSummary(agenda.get(row.person.id))}</summary>
           <ul>{[...agenda.get(row.person.id)!.deliveries, ...agenda.get(row.person.id)!.jobs].map((item) => <li key={item.id}>
-            <Link href={item.href}><span className="mono">{item.number}</span>{item.title && ` · ${item.title}`}
+            <Link href={item.href}><span className="today-agenda-who">{item.customer || "Khách lẻ"}{item.title && ` · ${item.title}`}</span>
+              <small className="mono today-agenda-number">{item.number}</small>
               <small className={item.late ? "late" : undefined}>{when(item)}</small></Link></li>)}</ul>
         </details>}
       </li>)}</ul>}

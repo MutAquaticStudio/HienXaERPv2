@@ -26,7 +26,7 @@ import { loadOrderPriceBookAction } from "@/modules/sales/order-price-book-actio
 import { bookReason, isBookPrice, pricedUom, type OrderPriceBook } from "@/modules/sales/order-price-book";
 import { searchSalesCustomersAction, searchSalesSitesAction } from "@/modules/sales/form-lookup-actions";
 import type { SalesFormOptions } from "@/modules/sales/form-options";
-import { defaultPrepaymentAccount, PREPAYMENT_METHODS, prepaymentMethodLabels, type PrepaymentMethod, type PrepaymentOptions } from "@/modules/sales/prepayment";
+import { defaultPrepaymentAccount, prepaymentAccountLabel, PREPAYMENT_METHODS, prepaymentMethodLabels, type PrepaymentMethod, type PrepaymentOptions } from "@/modules/sales/prepayment";
 import { MoneyInput } from "@/components/ui/money-input";
 import { DateField } from "@/components/ui/date-field";
 import { formatBusinessDateShort } from "@/lib/core/business-time";
@@ -197,6 +197,12 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
   const [focusSeq, setFocusSeq] = useState(0);
   const searchRef = useRef<MaterialSearchHandle>(null);
   const siteRef = useRef<EntityComboboxHandle>(null);
+  const customerRef = useRef<EntityComboboxHandle>(null);
+  const startCustomerId = useRef(startCustomer?.id ?? null);
+  // Máy tính (Owner 21/12): mở màn là gõ tên khách ngay. Điện thoại không tự mở bàn phím.
+  useEffect(() => {
+    if (!existing && !startCustomerId.current && window.matchMedia?.("(min-width: 1024px)").matches) customerRef.current?.focus();
+  }, [existing]);
   const formId = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const footerRef = useRef<HTMLDivElement>(null);
@@ -421,7 +427,7 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
     </section>
 
     <div className="doc-editor-rail"><aside className="card card-pad doc-editor-side" aria-label="Thông tin đơn">
-      <EntityCombobox label="Khách hàng" name="customerId" value={customer} options={customerChoices} readOnly={!!existing} placeholder="Tìm khách theo mã hoặc tên"
+      <EntityCombobox ref={customerRef} label="Khách hàng" name="customerId" value={customer} options={customerChoices} readOnly={!!existing} placeholder="Tìm khách theo mã hoặc tên"
         onSearch={async (term) => { const found = (await searchSalesCustomersAction(kind, term)).map((item) => ({ id: item.id, label: item.name })); setCustomerChoices((current) => [...current, ...found.filter((item) => !current.some((row) => row.id === item.id))]); return found; }}
         onSelect={selectCustomer}
         action={!existing && canManageCustomers ? <button type="button" className="quick-create-trigger" onClick={() => setQuickMode("customer")}>+ Thêm khách</button> : undefined} />
@@ -474,7 +480,7 @@ export function CommercialDocumentForm({ kind, options, operationId, confirmOper
             onChange={(event) => { const method = event.target.value as PrepaymentMethod; setPrepaidMethod(method); setPrepaidAccountId(defaultPrepaymentAccount(prepayment!.accounts, method)?.id ?? ""); }}>
             {PREPAYMENT_METHODS.map((method) => <option key={method} value={method}>{prepaymentMethodLabels[method]}</option>)}</select></div>
           <div className="field"><label htmlFor="prepayment-account">Vào quỹ</label><select id="prepayment-account" name="prepaymentAccountId" value={prepaidAccountId} disabled={pending} onChange={(event) => setPrepaidAccountId(event.target.value)}>
-            {prepayment!.accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</select></div>
+            {prepayment!.accounts.map((account) => <option key={account.id} value={account.id}>{prepaymentAccountLabel(account, prepayment!.accounts)}</option>)}</select></div>
           <input type="hidden" name="prepaymentAt" value={prepayment!.at} />
           {remainingVnd !== null && <p className="muted">Còn phải trả {formatVnd(vnd(remainingVnd))}. Ghi vào Sổ quỹ là khoản khách ứng trước; trừ vào công nợ khi giao hàng.</p>}
         </> : <p className="muted">Chưa có tài khoản tiền. Tạo ở Sổ quỹ để ghi tiền khách trả trước.</p>}

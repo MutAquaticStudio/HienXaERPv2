@@ -6,6 +6,7 @@ import { ListFilterGroup, countText } from "@/components/lists/list-filter-group
 import Link from "next/link";
 import { AutoFilterForm } from "@/components/ui/auto-filter-form";
 import { ButtonLink } from "@/components/ui/button-link";
+import { FilterDateField } from "@/components/ui/filter-date-field";
 import { ListPager } from "@/components/ui/list-pager";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ActionNotice } from "@/components/sales/action-notice";
@@ -102,10 +103,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
             <option value="">Tất cả</option><option value="me">Đơn của tôi</option>
             {sellers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
-          <label>Ngày tạo từ<input type="date" name="createdFrom" defaultValue={dates.createdFrom} /></label>
-          <label>Ngày tạo đến<input type="date" name="createdTo" defaultValue={dates.createdTo} /></label>
-          <label>Ngày giao từ<input type="date" name="deliveryFrom" defaultValue={dates.deliveryFrom} /></label>
-          <label>Ngày giao đến<input type="date" name="deliveryTo" defaultValue={dates.deliveryTo} /></label>
+          <FilterDateField name="createdFrom" label="Ngày tạo từ" defaultValue={dates.createdFrom} />
+          <FilterDateField name="createdTo" label="Ngày tạo đến" defaultValue={dates.createdTo} />
+          <FilterDateField name="deliveryFrom" label="Ngày giao từ" defaultValue={dates.deliveryFrom} />
+          <FilterDateField name="deliveryTo" label="Ngày giao đến" defaultValue={dates.deliveryTo} />
         </OrderFilterSheet>
         <ListFilterGroup key={list.state} legend="Trạng thái đơn" name="state" value={list.state}
           options={STATES.map((state, index) => ({ ...state, count: countText(counts[index].data) }))} />
@@ -135,7 +136,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <td className="mono orders-col-code" data-label="Mã đơn"><Link className="code-link" href={href} tabIndex={-1}>{order.order_number}</Link>{sellerName(order.sales_owner_employee_id) && <small className="table-subline seller-subline">NV: {sellerName(order.sales_owner_employee_id)}</small>}</td>
                 <td className="row-title orders-col-customer" data-label="Khách hàng"><Link className="code-link row-link" href={href}>{order.customer_name_snapshot}</Link><small className="table-subline">{order.site_name_snapshot}</small></td>
                 <td className="numeric mono" data-label="Giá trị">{formatVnd(vnd(order.total_vnd))}</td>
-                <td data-label="Trạng thái"><StatusBadge tone={salesStateTone(order.commercial_state)}>{salesStateLabel(order.commercial_state)}</StatusBadge></td>
+                <td data-label="Trạng thái">{order.commercial_state !== "CONFIRMED" && <StatusBadge tone={salesStateTone(order.commercial_state)}>{salesStateLabel(order.commercial_state)}</StatusBadge>}</td>
                 <td className="orders-col-progress" data-label="Tình trạng">Giao: {salesDeliveryStateLabel(order.fulfillment_state).toLowerCase()}<small className="table-subline">{salesStateLabel(order.payment_state)}</small></td>
                 <td data-label="Ngày tạo">{day(order.created_at)}</td>
                 <td data-label="Ngày giao">{order.requested_delivery_at ? day(order.requested_delivery_at) : <span className="muted">Chưa hẹn</span>}</td>

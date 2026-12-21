@@ -6,8 +6,17 @@ export type AgendaDelivery = { id: string; delivery_number: string; customer_nam
   execution_state: string; employee_id: string | null };
 export type AgendaJob = { id: string; job_number: string; customer_name: string | null; service_type: string | null; scheduled_start: string | null;
   execution_state: string; employee_id: string | null };
-export type AgendaItem = { id: string; href: string; number: string; title: string; at: string; late: boolean };
+/** `customer` comes first on the list, `number` small after it (Owner 21/12); `title` is the kind of job, empty for a delivery. */
+export type AgendaItem = { id: string; href: string; number: string; customer: string; title: string; at: string; late: boolean };
 export type Agenda = { deliveries: AgendaItem[]; jobs: AgendaItem[] };
+
+/**
+ * What the page must load so the count is right: everything due today, plus older ones still open. Loading the whole
+ * 60-day window instead hit the 1000-row cap of the API and silently dropped late deliveries (Owner 21/12: Trường had
+ * 4 phiếu giao but the line said 2).
+ */
+export const dueFilter = (open: readonly string[], column: string, todayStartIso: string) =>
+  `execution_state.in.(${open.join(",")}),${column}.gte."${todayStartIso}"`;
 
 /** Not yet delivered: assigned, on the way, at the site. */
 export const OPEN_DELIVERY_STATES = ["ASSIGNED", "DISPATCHED", "ARRIVED"] as const;
@@ -33,13 +42,13 @@ export function agendaByPerson(deliveries: AgendaDelivery[], jobs: AgendaJob[], 
     const when = row.employee_id ? due(row.scheduled_at, row.execution_state, OPEN_DELIVERY_STATES, day) : null;
     if (!when) continue;
     of(row.employee_id!).deliveries.push({ id: row.id, href: `/admin/deliveries/${row.id}`, number: row.delivery_number,
-      title: row.customer_name_snapshot ?? "", at: row.scheduled_at!, late: when.late });
+      customer: row.customer_name_snapshot ?? "", title: "", at: row.scheduled_at!, late: when.late });
   }
   for (const row of jobs) {
     const when = row.employee_id ? due(row.scheduled_start, row.execution_state, OPEN_JOB_STATES, day) : null;
     if (!when) continue;
     of(row.employee_id!).jobs.push({ id: row.id, href: `/admin/service-jobs/${row.id}`, number: row.job_number,
-      title: [row.service_type, row.customer_name].filter(Boolean).join(" · "), at: row.scheduled_start!, late: when.late });
+      customer: row.customer_name ?? "", title: row.service_type ?? "", at: row.scheduled_start!, late: when.late });
   }
   for (const entry of agenda.values()) {
     entry.deliveries.sort((a, b) => a.at.localeCompare(b.at));

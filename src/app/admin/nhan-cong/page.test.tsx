@@ -33,7 +33,7 @@ vi.mock("@/lib/supabase/server", () => ({
         return { data: [{ employee_id: "b", shift_id: "s1" }], error: null };
       };
       chain.select = (value: string) => { columns = value; return chain; };
-      for (const name of ["eq", "order", "is", "not", "neq", "gte", "lt", "limit"]) chain[name] = () => chain;
+      for (const name of ["eq", "order", "is", "not", "neq", "gte", "lt", "limit", "or"]) chain[name] = () => chain;
       chain.then = (resolve: (value: unknown) => void) => resolve(result());
       return chain;
     },
@@ -73,6 +73,12 @@ it("lịch gồm phiếu giao và việc được giao; chỉ người không c�
   expect(within(truong).getByRole("link", { name: /GH-0090/ })).toHaveTextContent("trễ từ 14/12/2026");
   expect(within(truong).getByRole("link", { name: /DV-0007/ })).toHaveAttribute("href", "/admin/service-jobs/j1");
   expect(within(truong).queryByText(/GH-0080/)).toBeNull();
+  // Khách trước, mã phiếu nhỏ phía sau; số ở dòng tóm tắt bằng số dòng bên dưới.
+  const items = [...truong.querySelectorAll(".today-agenda li a")];
+  expect(items).toHaveLength(3);
+  expect(items[0].firstElementChild).toHaveTextContent("Chị Hoa");
+  expect(items[0].children[1]).toHaveTextContent("GH-0090");
+  expect(items[2].firstElementChild).toHaveTextContent("Anh Toản · Máy xúc");
   expect(screen.queryByText("Không có lịch hôm nay.")).toBeNull();
 });
 

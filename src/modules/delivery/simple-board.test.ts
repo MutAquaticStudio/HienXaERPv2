@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryStatus, deliveryTab, goodsByDelivery, lateness, sortWaiting } from "./simple-board";
+import { deliveryStatus, deliveryTab, goodsByDelivery, lateness, lateNote, sortWaiting, vehicleName } from "./simple-board";
 
 const names = new Map([["e1", "anh Tuấn"]]);
 const row = (execution_state: string, extra: Partial<{ result_kind: string | null; external_carrier_name: string | null; employee_id: string | null }> = {}) =>
@@ -44,4 +44,11 @@ describe("Giao hàng gọn", () => {
     expect(goods.get("d1")).toBe("Cát 2,5 m3, Đá 2,5 m3, Sỏi 2,5 m3 +1");
     expect(goods.get("d2")).toBe("Cát 2,5 m3");
   });
+});
+
+it("words a late note and a vehicle without repeating Xe", () => {
+  expect(lateNote("Trễ 3 ngày", "Trường")).toBe("Phiếu đã trễ 3 ngày. Gọi Trường hỏi lại.");
+  expect(vehicleName("Xe điện")).toBe("Xe điện");
+  expect(vehicleName("xe cn to")).toBe("xe cn to");
+  expect(vehicleName("29C-123.45")).toBe("Xe 29C-123.45");
 });

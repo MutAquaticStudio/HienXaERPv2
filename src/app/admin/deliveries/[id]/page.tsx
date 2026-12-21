@@ -23,7 +23,7 @@ import { loadCompanyProfile } from "@/lib/company/profile";
 import { SendToCustomerZalo } from "@/components/zalo/send-to-customer";
 import { deliveryDoneMessage, zaloChatLink } from "@/modules/zalo/customer-messages";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { deliveryStatus, lateness } from "@/modules/delivery/simple-board";
+import { deliveryStatus, lateness, lateNote, vehicleName } from "@/modules/delivery/simple-board";
 import { deliveryAddress, goodsNote } from "@/modules/delivery/detail-view";
 import { directionsHref, telHref } from "@/modules/portal/presentation";
 
@@ -145,8 +145,8 @@ export default async function DeliveryDetailPage({ params, searchParams }: { par
   const handoffForm = <form action={handoffDeliveryAction}><input type="hidden" name="deliveryId" value={delivery.id} /><input type="hidden" name="version" value={delivery.version} /><input type="hidden" name="operationId" value={randomUUID()} /><input type="hidden" name="salesOrderId" value={delivery.sales_order_id} /><p className="muted">Ghi đúng lượng đã lấy theo từng dòng. Phần chưa lấy được giải phóng giữ chỗ để giao đợt sau.</p>{lines.map(item => <div className="field" key={item.id}><input type="hidden" name="deliveryLineId" value={item.id} /><label htmlFor={"loaded-" + item.id}>Thực lấy · {item.material_name_snapshot} ({item.base_uom_symbol}) · kế hoạch {formatQuantity(String(item.planned_base_quantity))}{sold(item, String(item.planned_base_quantity))}</label><input id={"loaded-" + item.id} name="loadedQuantity" defaultValue={item.planned_base_quantity} inputMode="decimal" required /></div>)}<button className="button button-primary action-full" type="submit">{isDirect ? "NCC bắt đầu giao" : "Bàn giao hàng lên xe"}</button></form>;
 
   return <div className="page-stack delivery-detail desk-page">
-    <header className="page-heading"><div><Breadcrumb parent={{ href: "/admin/deliveries", label: "Phiếu giao" }} /><h1 className="mono">{delivery.delivery_number}</h1></div>
-      <div className="inline-actions"><ButtonLink href={`/api/deliveries/${delivery.id}/note/pdf`} variant="secondary">Tải phiếu giao</ButtonLink><ButtonLink href="/admin/deliveries" variant="secondary">Về danh sách</ButtonLink></div></header>
+    <header className="page-heading"><div><Breadcrumb parent={{ href: "/admin/giao-hang", label: "Phiếu giao" }} /><h1 className="mono">{delivery.delivery_number}</h1></div>
+      <div className="inline-actions"><ButtonLink href={`/api/deliveries/${delivery.id}/note/pdf`} variant="secondary">Tải phiếu giao</ButtonLink><ButtonLink href="/admin/giao-hang" variant="secondary">Về danh sách</ButtonLink></div></header>
     <ActionNotice notice={query.notice} error={query.error} />
     {/* Màn rộng (Owner 20/12): trái là thông tin phiếu và người giao; phải là hàng giao, ảnh, việc khác, lịch sử. Điện thoại một cột như cũ. */}
     <div className="delivery-cols">
@@ -173,10 +173,12 @@ export default async function DeliveryDetailPage({ params, searchParams }: { par
         <h2>Người giao</h2>
         <div className="delivery-driver">
           <div><strong>{isDirect ? delivery.external_carrier_name ?? "NCC giao thẳng" : delivery.external_carrier_name ?? driver ?? "Chưa rõ người giao"}</strong>
-            {!isDirect && <span className="muted">{vehicle ? `Xe ${vehicle.plate_number}` : delivery.vehicle_id ? "Có xe" : "Chưa có xe"}</span>}</div>
+            {!isDirect && <span className="muted">{vehicle ? vehicleName(vehicle.plate_number) : delivery.vehicle_id ? "Có xe" : "Chưa có xe"}</span>}</div>
           {carrierPhone && <a className="button button-secondary delivery-head-action" href={telHref(carrierPhone)}><Phone aria-hidden size={18} />Gọi {isDirect ? "NCC" : "tài xế"}</a>}
         </div>
-        {!isDirect && <p className="command-note" role="status">{state === "ASSIGNED"
+        {!isDirect && late && <div className="command-note delivery-late-note" role="status"><p>{lateNote(late.text, driverName)}</p>
+          {carrierPhone && <a className="button button-secondary delivery-head-action" href={telHref(carrierPhone)}><Phone aria-hidden size={18} />Gọi tài xế</a>}</div>}
+        {!isDirect && !late && <p className="command-note" role="status">{state === "ASSIGNED"
           ? `Chờ ${driverName} bấm “Đã lấy hàng lên xe” (kèm ảnh) trên cổng thợ. Bạn không cần thao tác thêm.`
           : `${driverName} đang giao. Thợ bấm “Đã giao” (kèm ảnh) là phiếu tự hoàn tất và ghi công nợ.`}</p>}
         {state === "ASSIGNED" && canAssign && <details className="delivery-change"><summary className="button button-secondary">Đổi người</summary>{assignForm(isDirect ? "Xác nhận phân giao ngoài" : "Phân người và xe")}</details>}

@@ -45,6 +45,16 @@ export function lateness(scheduledAt: string | null, now: Date = new Date()) {
   return { ms: late, text: days >= 1 ? `Trễ ${days} ngày` : `Trễ ${Math.max(1, Math.floor(late / 3_600_000))} giờ` };
 }
 
+/** "Phiếu đã trễ 3 ngày. Gọi Trường hỏi lại." from `lateness().text` ("Trễ 3 ngày"), for a note still waiting on the driver. */
+export function lateNote(lateText: string, driverName: string) {
+  return `Phiếu đã ${lateText.charAt(0).toLowerCase()}${lateText.slice(1)}. Gọi ${driverName} hỏi lại.`;
+}
+
+/** "Xe điện" stays "Xe điện", "29C-123.45" becomes "Xe 29C-123.45": never "Xe Xe điện". */
+export function vehicleName(plate: string) {
+  return /^xe(\s|$)/i.test(plate.trim()) ? plate.trim() : `Xe ${plate.trim()}`;
+}
+
 /** Chờ giao: nobody assigned first, then the late ones (longest late first), then the nearest appointment; no appointment last. */
 export function sortWaiting<T extends { execution_state: string; scheduled_at: string | null }>(rows: T[]) {
   const time = (row: T) => row.scheduled_at ? new Date(row.scheduled_at).getTime() : Number.POSITIVE_INFINITY;

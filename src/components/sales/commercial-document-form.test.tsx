@@ -465,3 +465,16 @@ it("prices the order from another house's list as noted typed prices, and back",
   fireEvent.change(picker, { target: { value: "__own" } });
   await waitFor(() => expect((document.querySelector('input[name="manualPriceVnd"]') as HTMLInputElement).value).toBe(""));
 });
+
+it("puts the cursor in Khách hàng on a wide screen, but not on a phone", () => {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) => ({ matches: query.includes("1024"), media: query })) as unknown as typeof window.matchMedia;
+  try {
+    render(<CommercialDocumentForm {...props} />);
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Khách hàng" }));
+    cleanup();
+    window.matchMedia = ((query: string) => ({ matches: false, media: query })) as unknown as typeof window.matchMedia;
+    render(<CommercialDocumentForm {...props} />);
+    expect(document.activeElement).not.toBe(screen.getByRole("combobox", { name: "Khách hàng" }));
+  } finally { window.matchMedia = original; }
+});

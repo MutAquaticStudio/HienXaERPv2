@@ -95,15 +95,20 @@ it("shows the delivery day beside the creation day, short within this year, \"Ch
   const second = screen.getByRole("link", { name: "KH01" }).closest("tr")!;
   expect(within(second).getByText("30/12/2025")).toBeInTheDocument();
   expect(within(second).getByText("Chưa hẹn")).toBeInTheDocument();
+  // Trạng thái stays empty for a confirmed order; only Nháp / Chờ duyệt / Đã hủy are written.
+  expect(within(second).queryByText("Đã xác nhận")).not.toBeInTheDocument();
 });
 
 it("filters by the creation day and by the delivery day, each from a day to a day, and keeps them in the pager and the form", async () => {
   render(await Page({ searchParams: Promise.resolve({ createdFrom: "2026-11-01", createdTo: "2026-11-13", deliveryFrom: "2026-11-14", deliveryTo: "not-a-date" }) }));
   const filters = screen.getByRole("form", { name: "Bộ lọc đơn bán" });
-  expect(within(filters).getByLabelText("Ngày tạo từ")).toHaveValue("2026-11-01");
-  expect(within(filters).getByLabelText("Ngày tạo đến")).toHaveValue("2026-11-13");
-  expect(within(filters).getByLabelText("Ngày giao từ")).toHaveValue("2026-11-14");
+  // dd/mm/yyyy boxes as on Tạo đơn; the form still sends YYYY-MM-DD.
+  expect(within(filters).getByLabelText("Ngày tạo từ")).toHaveValue("01/11/2026");
+  expect(within(filters).getByLabelText("Ngày tạo đến")).toHaveValue("13/11/2026");
+  expect(within(filters).getByLabelText("Ngày giao từ")).toHaveValue("14/11/2026");
   expect(within(filters).getByLabelText("Ngày giao đến")).toHaveValue("");
+  expect(filters.querySelector('input[name="createdFrom"]')).toHaveValue("2026-11-01");
+  expect(filters.querySelector('input[type="date"][name]')).toBeNull();
   const orders = m.ranges.filter((range) => range[0] === "sales_orders");
   expect(orders).toContainEqual(["sales_orders", "gte", "created_at", "2026-10-31T17:00:00.000Z"]);
   expect(orders).toContainEqual(["sales_orders", "lt", "created_at", "2026-11-13T17:00:00.000Z"]);
@@ -140,7 +145,7 @@ it("folds the seller and the four days behind a \"Lọc\" button that counts the
   fireEvent.click(toggle);
   const sheet = screen.getByRole("dialog", { name: "Lọc đơn bán" });
   expect(within(sheet).getByRole("combobox", { name: "NV bán hàng" })).toHaveValue("me");
-  expect(within(sheet).getByLabelText("Ngày tạo từ")).toHaveValue("2026-11-01");
+  expect(within(sheet).getByLabelText("Ngày tạo từ")).toHaveValue("01/11/2026");
   expect(within(sheet).getByRole("link", { name: "Xóa bộ lọc" })).toHaveAttribute("href", "/admin/orders");
   fireEvent.click(within(sheet).getByRole("button", { name: "Xong" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

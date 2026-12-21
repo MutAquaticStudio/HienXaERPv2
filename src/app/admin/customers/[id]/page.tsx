@@ -115,7 +115,7 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
       <p className="lede">{customer.phone ?? "Chưa có điện thoại"} · {customer.address_text ?? "Chưa có địa chỉ chính"} · {customer.tier_code ? `Nhóm giá ${(groupResult.data as { name: string } | null)?.name ?? customer.tier_code}` : "Giá chung"}</p></div>
       <div className="form-actions">
         {can.createOrder && customer.active && <Link className="button button-primary" href={`/admin/orders/new?customer=${customer.id}`}>Tạo đơn</Link>}
-        {canPostPayment && <Link className="button button-secondary" href={`/admin/receivables?customer=${customer.id}`}>Ghi thu</Link>}
+        {canPostPayment && <Link className="button button-secondary" href={`/admin/debts/thu-tien?customer=${customer.id}`}>Ghi thu</Link>}
         {can.service && customer.active && <Link className="button button-secondary" href={`/admin/service-jobs?customerId=${customer.id}`}>Tạo dịch vụ</Link>}
         {can.createQuote && <Link className="button button-secondary" href={`/admin/quotations/new?customer=${customer.id}`}>Tạo báo giá</Link>}
         {editProps && <CatalogEditButton {...editProps} label="Sửa" />}
@@ -265,7 +265,7 @@ async function DebtsTab({ customerId, branchId, supabase, canPostPayment, custom
   return <div className="page-stack">
     <section className="card list-main"><div className="section-head"><h2>Khoản phải thu</h2><div className="inline-actions">
       <Link className="code-link" href={`/api/customers/${customerId}/debt-statement/pdf`}>Tải bảng đối chiếu công nợ</Link>
-      {canPostPayment && <Link className="button button-secondary button-compact" href={`/admin/receivables?customer=${customerId}`}>Ghi thu</Link>}</div></div>
+      {canPostPayment && <Link className="button button-secondary button-compact" href={`/admin/debts/thu-tien?customer=${customerId}`}>Ghi thu</Link>}</div></div>
       {receivables.length ? <div className="table-wrap"><table>
         <thead><tr><th scope="col">Nguồn</th><th scope="col">Công trình</th><th scope="col">Đến hạn</th><th scope="col" className="numeric">Số gốc</th><th scope="col" className="numeric">Còn phải thu</th><th scope="col">Trạng thái</th></tr></thead>
         <tbody>{receivables.map((row) => <tr key={row.id}>
