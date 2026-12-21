@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { agendaByPerson, agendaSummary, type AgendaDelivery, type AgendaJob } from "./agenda";
+import { agendaByPerson, agendaSummary, dueFilter, type AgendaDelivery, type AgendaJob } from "./agenda";
 
 const delivery = (id: string, at: string | null, state: string, employee: string | null = "t"): AgendaDelivery =>
   ({ id, delivery_number: id.toUpperCase(), customer_name_snapshot: "Khách", scheduled_at: at, execution_state: state, employee_id: employee });
@@ -21,6 +21,13 @@ it("counts today's deliveries and jobs, and late ones not yet done, per person",
   expect(truong.deliveries.map((item) => [item.number, item.late])).toEqual([["D3", true], ["D2", false], ["D1", false]]);
   expect(truong.jobs.map((item) => [item.number, item.late])).toEqual([["J2", true], ["J1", false]]);
   expect(agendaSummary(truong)).toBe("3 phiếu giao · 2 việc");
+  expect(truong.deliveries[0]).toMatchObject({ customer: "Khách", title: "" });
+  expect(truong.jobs[0]).toMatchObject({ customer: "Khách", title: "Máy xúc" });
   expect(agendaSummary(undefined)).toBe("");
   expect(agendaSummary({ deliveries: [], jobs: truong.jobs })).toBe("2 việc");
+});
+
+it("loads only what is due today or still open, so old finished deliveries cannot crowd out late ones", () => {
+  expect(dueFilter(["ASSIGNED", "DISPATCHED"], "scheduled_at", "2026-12-20T17:00:00.000Z"))
+    .toBe('execution_state.in.(ASSIGNED,DISPATCHED),scheduled_at.gte."2026-12-20T17:00:00.000Z"');
 });

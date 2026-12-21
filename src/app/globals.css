@@ -3178,6 +3178,8 @@ p.quick-reorder { margin: 0 0 12px; }
 .today-agenda a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; min-height: 44px; padding: 10px 0; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
 .today-agenda a small { margin-left: auto; color: var(--muted); font-size: var(--font-size-caption); white-space: nowrap; }
 .today-agenda a small.late { color: var(--danger); font-weight: 600; }
+.today-agenda a small.today-agenda-number { margin-left: 0; }
+.today-agenda-who { font-weight: 600; }
 .today-forgotten { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--danger); border-radius: var(--radius); background: var(--danger-soft); }
 .today-forgotten h2 { margin: 0 0 6px; color: var(--danger); font-size: var(--font-size-section); }
 .today-forgotten ul { display: grid; gap: 2px; margin: 0; padding-left: 18px; }

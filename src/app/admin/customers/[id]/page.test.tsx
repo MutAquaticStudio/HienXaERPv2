@@ -74,7 +74,7 @@ it("shows debt, sales and credit at a glance and opens on the profile and sites 
   const siteRow = screen.getByText("Nhà xưởng Bắc Ninh").closest("tr")!;
   expect(within(siteRow).getByRole("button", { name: "Sửa" })).toBeInTheDocument();
   expect(within(siteRow).queryByRole("link", { name: "Sửa" })).not.toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Ghi thu" })).toHaveAttribute("href", "/admin/receivables?customer=c1");
+  expect(screen.getByRole("link", { name: "Ghi thu" })).toHaveAttribute("href", "/admin/debts/thu-tien?customer=c1");
   expect(m.calls.some((call) => call.table === "receivable_read")).toBe(false);
 });
 

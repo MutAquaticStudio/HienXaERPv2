@@ -15,7 +15,7 @@ import { STOCK_FILTERS, countedMaterials, filterStock, stockFilter, stockRows, s
 type Query = InventoryQuery & { tab?: string; loc?: string };
 
 /** V42 (Owner 17/12/2026): one "Kho" screen; the former "Tồn kho" page is its second tab. */
-const TABS: DetailTab[] = [{ id: "kho", label: "Kho" }, { id: "ton-kho", label: "Tồn kho" }];
+const TABS: DetailTab[] = [{ id: "kho", label: "Còn bán được" }, { id: "ton-kho", label: "Sổ tồn chi tiết" }];
 const tabHref = (id: string) => id === "kho" ? "/admin/kho" : `/admin/kho?tab=${id}`;
 
 /**

@@ -16,6 +16,15 @@ export function defaultPrepaymentAccount(accounts: PrepaymentAccount[], method: 
   return accounts.find((account) => account.kind === kind) ?? accounts[0];
 }
 
+/**
+ * How a fund reads in "Vào quỹ" (Owner 21/12): "Tiền mặt" / "Ngân hàng" by its kind, without the "đầu kỳ" of its stored name.
+ * Display only: the stored name is untouched. When two funds share a kind, their own names are kept so they stay apart.
+ */
+export function prepaymentAccountLabel(account: PrepaymentAccount, accounts: PrepaymentAccount[]) {
+  const word = account.kind === "CASH" ? "Tiền mặt" : "Ngân hàng";
+  return accounts.filter((other) => other.kind === account.kind).length === 1 ? word : account.name;
+}
+
 export type PrepaymentReceipt = { id: string; payment_number: string; method: string | null; amount_vnd: string; posting_state: string; reversal_of_payment_id: string | null };
 
 /** What the order page shows: the posted (not reversed) prepayment receipts, their total and what the customer still owes. */

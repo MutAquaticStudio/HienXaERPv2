@@ -1,6 +1,7 @@
 "use client";
 
 import { CommandForm } from "@/components/ui/command-form";
+import { ClockInput } from "@/components/ui/date-field";
 import { saveAttendanceAction } from "@/modules/attendance/actions";
 import { AttendanceCellForm, type ShiftOption } from "@/modules/attendance/forms";
 import type { TodayLine } from "@/modules/attendance/today";
@@ -24,7 +25,7 @@ export function TodayLineActions({ employeeId, name, day, line, now, shifts }: {
     <CommandForm action={saveAttendanceAction} submit="Chấm vào" className="today-quick">
       {hidden}<input type="hidden" name="status" value="WORKED" />
       <label className="sr-only" htmlFor={`in-${key}`}>Giờ vào của {name}</label>
-      <input id={`in-${key}`} type="time" name="clockIn" defaultValue={now} required />
+      <ClockInput id={`in-${key}`} name="clockIn" defaultValue={now} required />
     </CommandForm>
     <details className="att-more"><summary>Ghi nghỉ</summary>
       <CommandForm action={saveAttendanceAction} submit="Lưu nghỉ" className="today-quick today-leave">
@@ -41,7 +42,7 @@ export function TodayLineActions({ employeeId, name, day, line, now, shifts }: {
       {hidden}<input type="hidden" name="status" value="WORKED" /><input type="hidden" name="clockIn" value={line.clockIn} />
       <input type="hidden" name="note" value={line.note} />
       <label className="sr-only" htmlFor={`out-${key}`}>Giờ ra của {name}</label>
-      <input id={`out-${key}`} type="time" name="clockOut" defaultValue={now} required />
+      <ClockInput id={`out-${key}`} name="clockOut" defaultValue={now} required />
     </CommandForm>
   </div>;
   return <details className="att-more today-edit"><summary>Sửa</summary>

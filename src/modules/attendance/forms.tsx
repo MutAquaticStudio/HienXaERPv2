@@ -4,6 +4,7 @@
 import { useRef, useState } from "react";
 
 import { CommandForm, useCommand } from "@/components/ui/command-form";
+import { ClockInput } from "@/components/ui/date-field";
 import {
   cancelShiftAssignmentAction, clockAttendanceAction, closeAttendancePeriodAction, reopenAttendancePeriodAction,
   saveAttendanceAction, saveAttendanceSettingsAction, saveWorkShiftAction, scheduleShiftsAction,
@@ -118,8 +119,8 @@ export function AttendanceCellForm({ draft, shifts, onSaved }: { draft: Attendan
         {ATTENDANCE_STATUSES.map((item) => <option key={item} value={item}>{attendanceStatusLabel(item)}</option>)}
       </select></div>
       {status === "WORKED" && <>
-        <div className="field"><label htmlFor={`in-${key}`}>Giờ vào</label><input id={`in-${key}`} type="time" name="clockIn" defaultValue={draft.clockIn} required /></div>
-        <div className="field"><label htmlFor={`out-${key}`}>Giờ ra</label><input id={`out-${key}`} type="time" name="clockOut" defaultValue={draft.clockOut} /></div>
+        <div className="field"><label htmlFor={`in-${key}`}>Giờ vào</label><ClockInput id={`in-${key}`} name="clockIn" defaultValue={draft.clockIn} required /></div>
+        <div className="field"><label htmlFor={`out-${key}`}>Giờ ra</label><ClockInput id={`out-${key}`} name="clockOut" defaultValue={draft.clockOut} /></div>
       </>}
       <div className="field field-full"><label htmlFor={`note-${key}`}>Ghi chú</label><input id={`note-${key}`} name="note" defaultValue={draft.note} maxLength={300} /></div>
     </div>
