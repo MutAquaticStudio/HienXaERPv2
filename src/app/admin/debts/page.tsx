@@ -1,3 +1,4 @@
+import { ContactButtons } from "@/components/contact/contact-buttons";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -159,7 +160,8 @@ export default async function DebtsPage({ searchParams }: { searchParams: Promis
         return <>
           <div className="pay-customer-head">
             <div><h2><Link href={`/admin/customers/${picked.customerId}`}>{picked.customerName}</Link></h2>
-              {customer?.phone ? <a href={`tel:${customer.phone}`}>{customer.phone}</a> : <span className="muted">Chưa có số điện thoại</span>}</div>
+              {customer?.phone ? <span>{customer.phone}</span> : <span className="muted">Chưa có số điện thoại</span>}
+              <ContactButtons phone={customer?.phone} who={picked.customerName} className="pay-customer-contact" /></div>
             {canPost && !paying && <Link className="button button-primary" scroll={false} href={href({ ...filters, ...keep, customer: picked.customerId, thu: "1" })}><BanknoteArrowDown aria-hidden size={18} />Thu tiền</Link>}
           </div>
           <dl className="ledger-facts">

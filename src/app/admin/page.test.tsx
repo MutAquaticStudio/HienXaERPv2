@@ -61,11 +61,12 @@ it("shows a dash, not zero, when a number could not be read", async () => {
   expect(screen.getByText("Chưa tải được")).toBeInTheDocument();
 });
 
-it("shows today's deliveries with a late flag and the latest orders (wide screens)", async () => {
+it("shows today's deliveries with a late flag and the latest orders, on phones too, right under Cần bạn xử lý", async () => {
   mocks.access.mockResolvedValue({ branchId: "b", permissions: new Set(["dashboard.read", "orders.read", "delivery.read"]) });
   mocks.deliveries.mockResolvedValue([
-    { id: "d1", customer: "Anh Hòa 125", time: "15/12 08:00", carrier: "Đại", late: "Trễ 2 ngày" },
-    { id: "d2", customer: "Chị Lan", time: "14:30", carrier: "Chưa phân người", late: null },
+    { id: "d1", customer: "Anh Hòa 125", time: "15/12 08:00", carrier: "Đại", late: "Trễ 2 ngày", carrierPhone: "0912 345 678" },
+    { id: "d2", customer: "Chị Lan", time: "14:30", carrier: "Chưa phân người", late: null, carrierPhone: null },
+    { id: "d3", customer: "Anh Nam", time: "16/12 09:00", carrier: "Trường", late: "Trễ 1 ngày", carrierPhone: null },
   ]);
   mocks.orders.mockResolvedValue([{ id: "o1", order_number: "SO-1", customer_name_snapshot: "Anh Hòa 125", total_vnd: "1670000", created_at: "2026-12-17T02:05:00Z" }]);
   await renderAll();
@@ -73,9 +74,18 @@ it("shows today's deliveries with a late flag and the latest orders (wide screen
   expect(within(deliveries).getByRole("link", { name: "Xem tất cả" })).toHaveAttribute("href", "/admin/giao-hang");
   expect(within(deliveries).getByText("Trễ 2 ngày")).toBeInTheDocument();
   expect(within(deliveries).getByText("Chưa phân người")).toBeInTheDocument();
+  // A late note has a small call button for its driver when the note has the driver's number; none without one.
+  expect(within(deliveries).getByRole("link", { name: "Gọi Đại (0912 345 678)" })).toHaveAttribute("href", "tel:0912345678");
+  expect(within(deliveries).getAllByRole("link", { name: /^Gọi/ })).toHaveLength(1);
+  expect(deliveries.className).not.toContain("home-wide-only");
   const orders = screen.getByRole("region", { name: "Đơn mới nhất" });
   expect(within(orders).getByRole("link", { name: "Mở đơn SO-1 của Anh Hòa 125" })).toHaveAttribute("href", "/admin/orders/o1");
   expect(within(orders).getByText(/1\.670\.000/)).toBeInTheDocument();
+  expect(orders.className).not.toContain("home-wide-only");
+  // In the page order: to-do, deliveries, latest orders; the numbers are moved below them on narrow screens.
+  const titles = [...document.querySelectorAll("h2")].map((heading) => heading.textContent);
+  expect(titles.indexOf("Giao hàng hôm nay")).toBe(titles.indexOf("Cần bạn xử lý") + 1);
+  expect(document.querySelector(".home-later #home-numbers-title")).not.toBeNull();
 });
 
 it("says so in one line when there is nothing today, and hides blocks the person may not see", async () => {

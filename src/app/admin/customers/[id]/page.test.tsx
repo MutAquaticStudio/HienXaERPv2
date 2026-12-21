@@ -159,3 +159,16 @@ it("shows the import placeholder limit as not set and hides the import trace in 
   await page();
   expect(screen.getByText("Ghi chú nội bộ").nextSibling).toHaveTextContent("Chưa có");
 });
+
+it("calls or opens Zalo with the customer from beside the phone number, and hides both without a usable number", async () => {
+  m.access.mockResolvedValue({ branchId: "b", permissions: new Set(["customers.read"]) });
+  m.tables.customers = [{ ...customer, phone: "0912 345 678" }];
+  await page();
+  const heading = screen.getByRole("heading", { level: 1 }).closest(".page-heading") as HTMLElement;
+  expect(within(heading).getByRole("link", { name: "Gọi Công ty Xây dựng An Phát (0912 345 678)" })).toHaveAttribute("href", "tel:0912345678");
+  expect(within(heading).getByRole("link", { name: "Zalo Công ty Xây dựng An Phát (0912 345 678)" })).toHaveAttribute("href", "https://zalo.me/0912345678");
+  cleanup();
+  m.tables.customers = [{ ...customer, phone: null }];
+  await page();
+  expect(screen.queryByRole("link", { name: /^(Gọi|Zalo) Công ty/ })).toBeNull();
+});

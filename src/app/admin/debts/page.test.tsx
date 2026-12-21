@@ -120,3 +120,19 @@ it("with nobody picked the right column shows the first customer of the list (Ow
   expect(firstRow).toHaveAttribute("aria-current", "true");
   expect(firstRow.getAttribute("data-row-href")).toContain("customer=c1");
 });
+
+it("the picked customer has one-tap Gọi and Zalo beside the reminder; a customer without a phone gets neither", async () => {
+  render(await DebtsPage({ searchParams: Promise.resolve({}) }));
+  let detail = screen.getByRole("region", { name: "Khách đang chọn" });
+  expect(within(detail).getByRole("link", { name: "Gọi Anh Hùng (0912345678)" })).toHaveAttribute("href", "tel:0912345678");
+  expect(within(detail).getByRole("link", { name: "Zalo Anh Hùng (0912345678)" })).toHaveAttribute("href", "https://zalo.me/0912345678");
+  cleanup();
+  const lan = "22222222-2222-4222-8222-222222222222";
+  mocks.rows = mocks.rows.map((row) => (row as { customer_id: string }).customer_id === "c2" ? { ...(row as object), customer_id: lan } : row);
+  render(await DebtsPage({ searchParams: Promise.resolve({ customer: lan }) }));
+  detail = screen.getByRole("region", { name: "Khách đang chọn" });
+  expect(within(detail).getByRole("heading", { name: "Chị Lan" })).toBeInTheDocument();
+  expect(within(detail).queryByRole("link", { name: /^Gọi/ })).toBeNull();
+  expect(within(detail).queryByRole("link", { name: /^Zalo/ })).toBeNull();
+  expect(within(detail).getByText("Chưa có số điện thoại")).toBeInTheDocument();
+});

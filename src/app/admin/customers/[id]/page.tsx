@@ -4,6 +4,7 @@ import { deliveryStateLabel, deliveryStateTone } from "@/modules/delivery/presen
 import { financeStateLabel, financeSourceLabel } from "@/modules/finance/presentation";
 import { priceSourceLabel } from "@/modules/pricing/presentation";
 import Link from "next/link";
+import { ContactButtons } from "@/components/contact/contact-buttons";
 import { activeTab, DetailTabs, type DetailTab } from "@/components/ui/detail-tabs";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireInternalPermission } from "@/lib/access/context";
@@ -112,7 +113,8 @@ export default async function CustomerDetailPage({ params, searchParams }: PageP
 
   return <div className="page-stack">
     <header className="page-heading"><div><Breadcrumb parent={{ href: "/admin/customers", label: "Khách hàng" }} current={customer.code} /><h1>{customer.display_name}{selfRegistered && <span className="scope-chip heading-chip">Tự đăng ký</span>}</h1>
-      <p className="lede">{customer.phone ?? "Chưa có điện thoại"} · {customer.address_text ?? "Chưa có địa chỉ chính"} · {customer.tier_code ? `Nhóm giá ${(groupResult.data as { name: string } | null)?.name ?? customer.tier_code}` : "Giá chung"}</p></div>
+      <p className="lede">{customer.phone ?? "Chưa có điện thoại"} · {customer.address_text ?? "Chưa có địa chỉ chính"} · {customer.tier_code ? `Nhóm giá ${(groupResult.data as { name: string } | null)?.name ?? customer.tier_code}` : "Giá chung"}</p>
+      <ContactButtons phone={customer.phone} who={customer.display_name} className="heading-contact" /></div>
       <div className="form-actions">
         {can.createOrder && customer.active && <Link className="button button-primary" href={`/admin/orders/new?customer=${customer.id}`}>Tạo đơn</Link>}
         {canPostPayment && <Link className="button button-secondary" href={`/admin/debts/thu-tien?customer=${customer.id}`}>Ghi thu</Link>}

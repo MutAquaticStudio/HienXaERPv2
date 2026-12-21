@@ -9,7 +9,7 @@ import { OpenReturnCaseForm } from "@/components/delivery/open-return-case-form"
 import Decimal from "decimal.js";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { Navigation, Phone } from "lucide-react";
+import { Navigation } from "lucide-react";
 import { notFound } from "next/navigation";
 import { ActionNotice } from "@/components/sales/action-notice";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -23,9 +23,10 @@ import { loadCompanyProfile } from "@/lib/company/profile";
 import { SendToCustomerZalo } from "@/components/zalo/send-to-customer";
 import { deliveryDoneMessage, zaloChatLink } from "@/modules/zalo/customer-messages";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
+import { ContactButtons } from "@/components/contact/contact-buttons";
 import { deliveryStatus, lateness, lateNote, vehicleName } from "@/modules/delivery/simple-board";
 import { deliveryAddress, goodsNote } from "@/modules/delivery/detail-view";
-import { directionsHref, telHref } from "@/modules/portal/presentation";
+import { directionsHref } from "@/modules/portal/presentation";
 
 type Delivery = { id: string; sales_order_id: string; customer_id: string; delivery_number: string; execution_state: string; result_kind: string | null; customer_name_snapshot: string; site_name_snapshot: string; delivery_address_snapshot: string; receiver_name_snapshot: string | null; receiver_phone_snapshot: string | null; scheduled_at: string | null; scheduled_end_at: string | null; version: number; employee_id: string | null; vehicle_id: string | null; external_carrier_name: string | null };
 type DeliveryLine = { id: string; sales_order_line_id: string; material_name_snapshot: string; source_mode: string; warehouse_id: string | null; planned_base_quantity: string; loaded_base_quantity: string | null; actual_base_quantity: string; accepted_base_quantity: string; billable_base_quantity: string; base_uom_symbol: string };
@@ -159,7 +160,7 @@ export default async function DeliveryDetailPage({ params, searchParams }: { par
           {address.thin && <small className="muted">Mới có địa chỉ chung. Bổ sung số nhà, ngõ, đường ở <Link className="code-link" href={`/admin/customers/${delivery.customer_id}`}>công trình của khách</Link>.</small>}</dd>
           {address.text && <a className="button button-secondary delivery-head-action" href={directionsHref(address.text)} target="_blank" rel="noreferrer"><Navigation aria-hidden size={18} />Chỉ đường</a>}</div>
         <div className="delivery-head-fact"><dt>Người nhận</dt><dd>{delivery.receiver_name_snapshot?.trim() || "Chưa có tên"}{receiverPhone ? <span className="mono delivery-head-sub">{receiverPhone}</span> : <span className="muted delivery-head-sub">Chưa có số</span>}</dd>
-          {receiverPhone && <a className="button button-secondary delivery-head-action" href={telHref(receiverPhone)}><Phone aria-hidden size={18} />Gọi</a>}</div>
+          <ContactButtons phone={receiverPhone} who={delivery.receiver_name_snapshot?.trim() || "người nhận"} className="delivery-head-action" /></div>
         <div className="delivery-head-fact"><dt>Giờ hẹn giao</dt><dd>{delivery.scheduled_at ? formatBusinessDateTime(delivery.scheduled_at) : "Chưa hẹn"}</dd></div>
       </dl>
       {splitFrom && <p className="command-note" role="status">Tách từ phiếu <Link className="code-link" href={`/admin/deliveries/${splitFrom.id}`}>{splitFrom.delivery_number}</Link>.</p>}
@@ -174,10 +175,10 @@ export default async function DeliveryDetailPage({ params, searchParams }: { par
         <div className="delivery-driver">
           <div><strong>{isDirect ? delivery.external_carrier_name ?? "NCC giao thẳng" : delivery.external_carrier_name ?? driver ?? "Chưa rõ người giao"}</strong>
             {!isDirect && <span className="muted">{vehicle ? vehicleName(vehicle.plate_number) : delivery.vehicle_id ? "Có xe" : "Chưa có xe"}</span>}</div>
-          {carrierPhone && <a className="button button-secondary delivery-head-action" href={telHref(carrierPhone)}><Phone aria-hidden size={18} />Gọi {isDirect ? "NCC" : "tài xế"}</a>}
+          <ContactButtons phone={carrierPhone} who={isDirect ? "NCC" : "tài xế"} className="delivery-head-action" />
         </div>
         {!isDirect && late && <div className="command-note delivery-late-note" role="status"><p>{lateNote(late.text, driverName)}</p>
-          {carrierPhone && <a className="button button-secondary delivery-head-action" href={telHref(carrierPhone)}><Phone aria-hidden size={18} />Gọi tài xế</a>}</div>}
+          <ContactButtons phone={carrierPhone} callLabel="Gọi tài xế" withZalo={false} className="delivery-head-action" /></div>}
         {!isDirect && !late && <p className="command-note" role="status">{state === "ASSIGNED"
           ? `Chờ ${driverName} bấm “Đã lấy hàng lên xe” (kèm ảnh) trên cổng thợ. Bạn không cần thao tác thêm.`
           : `${driverName} đang giao. Thợ bấm “Đã giao” (kèm ảnh) là phiếu tự hoàn tất và ghi công nợ.`}</p>}
