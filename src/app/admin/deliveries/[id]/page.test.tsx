@@ -67,7 +67,8 @@ it("starts with who, where, whom to call and when, in the new words", async () =
   expect(within(head).getByText("Công trình Đại Mỗ (ngõ 91/20), Hà Nội")).toBeInTheDocument();
   expect(within(head).getByRole("link", { name: "Chỉ đường" })).toHaveAttribute("href", expect.stringContaining("google.com/maps"));
   expect(within(head).getByText("Chưa có tên")).toBeInTheDocument();
-  expect(within(head).getByRole("link", { name: "Gọi" })).toHaveAttribute("href", "tel:0914123456");
+  expect(within(head).getByRole("link", { name: /^Gọi .*\(0914123456\)$/ })).toHaveAttribute("href", "tel:0914123456");
+  expect(within(head).getByRole("link", { name: /^Zalo .*\(0914123456\)$/ })).toHaveAttribute("href", "https://zalo.me/0914123456");
   expect(within(head).queryByText(/Chưa có 0914/)).not.toBeInTheDocument();
 });
 
@@ -101,7 +102,8 @@ it("a late note asks to call the driver instead of saying nothing is needed, and
   const task = screen.getByRole("region", { name: "Việc cần làm" });
   expect(within(task).getByText("Phiếu đã trễ 3 ngày. Gọi Trường hỏi lại.")).toBeInTheDocument();
   expect(within(task).queryByText(/Bạn không cần thao tác thêm/)).not.toBeInTheDocument();
-  expect(within(task).getAllByRole("link", { name: "Gọi tài xế" }).length).toBeGreaterThan(0);
+  expect(within(task).getAllByRole("link", { name: /^Gọi tài xế/ }).length).toBe(2);
+  expect(within(task).getByRole("link", { name: "Zalo tài xế (0912 000 111)" })).toHaveAttribute("href", "https://zalo.me/0912000111");
   expect(screen.getByRole("link", { name: "Về danh sách" })).toHaveAttribute("href", "/admin/giao-hang");
   expect(screen.getByRole("link", { name: "Phiếu giao" })).toHaveAttribute("href", "/admin/giao-hang");
 });

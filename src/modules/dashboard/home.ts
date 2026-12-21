@@ -74,7 +74,12 @@ export async function loadTodayDeliveries(supabase: Supabase, branchId: string, 
   const names = ids.length ? await supabase.from("employees").select("id, display_name").in("id", ids)
     .then(({ data: people }) => new Map(((people ?? []) as { id: string; display_name: string }[]).map((person) => [person.id, person.display_name])))
     : new Map<string, string>();
-  return homeDeliveries(rows, names, now);
+  const phones = rows.length ? await supabase.from("delivery_assignments").select("delivery_id, external_carrier_phone")
+    .in("delivery_id", rows.map((row) => row.id)).is("superseded_at", null).not("external_carrier_phone", "is", null)
+    .then(({ data: assigned }) => new Map(((assigned ?? []) as { delivery_id: string; external_carrier_phone: string }[])
+      .map((row) => [row.delivery_id, row.external_carrier_phone])))
+    : new Map<string, string>();
+  return homeDeliveries(rows, names, now, phones);
 }
 
 /** Khối "Đơn mới nhất" (màn rộng): 5 đơn tạo gần nhất. Không có quyền xem đơn thì undefined; đọc lỗi thì null. */

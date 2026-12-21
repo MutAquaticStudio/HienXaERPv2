@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { BanknoteArrowDown, ChartColumn, MessageCircle, Plus } from "lucide-react";
+import { ContactButtons } from "@/components/contact/contact-buttons";
 import { TodayList } from "@/components/dashboard/today-list";
 import { requireInternalPermission } from "@/lib/access/context";
 import { formatVnd, vnd } from "@/lib/core/money";
@@ -48,11 +49,14 @@ async function TodayFigures({ access }: { access: Access }) {
   </section>;
 }
 
-/** Màn rộng (Owner 17/12): phiếu hẹn giao hôm nay và phiếu trễ, tối đa 5 dòng. Điện thoại không hiện khối này. */
+/**
+ * Phiếu hẹn giao hôm nay và phiếu trễ, tối đa 5 dòng (màn rộng 17/12; điện thoại thêm 21/12, ngay dưới "Cần bạn xử lý").
+ * Phiếu trễ có cờ đỏ và nút Gọi người giao khi phiếu có số của họ. Bấm cả dòng mở Giao hàng.
+ */
 async function TodayDeliveries({ access }: { access: Access }) {
   const items = await loadTodayDeliveries(await createServerSupabase(), access.branchId, access.permissions);
   if (items === undefined) return null;
-  return <section className="home-wide-only" aria-labelledby="home-deliveries-title">
+  return <section className="home-deliveries" aria-labelledby="home-deliveries-title">
     <div className="home-section-head">
       <h2 className="home-section-title" id="home-deliveries-title">Giao hàng hôm nay</h2>
       <Link className="home-see-all" href="/admin/giao-hang">Xem tất cả</Link>
@@ -60,20 +64,20 @@ async function TodayDeliveries({ access }: { access: Access }) {
     <div className="home-panel">
       {items === null ? <p className="home-panel-empty">Chưa tải được phiếu giao.</p>
         : !items.length ? <p className="home-panel-empty">Hôm nay chưa có phiếu giao</p>
-        : <ul className="home-rows">{items.map((item) => <li key={item.id}>
-          <Link href="/admin/giao-hang" className="home-row">
-            <span className="home-row-main"><strong>{item.customer}</strong><small>{item.carrier}</small></span>
-            <span className="home-row-side">{item.late ? <span className="home-late">{item.late}</span> : null}<span>{item.time}</span></span>
-          </Link></li>)}</ul>}
+        : <ul className="home-rows">{items.map((item) => <li key={item.id} className="home-row" data-row-href="/admin/giao-hang">
+            <span className="home-row-main"><Link href="/admin/giao-hang" className="home-row-link"><strong>{item.customer}</strong></Link><small>{item.carrier}</small></span>
+            <span className="home-row-side">{item.late ? <span className="home-late">{item.late}</span> : null}<span>{item.time}</span>
+              {item.late && <ContactButtons phone={item.carrierPhone} who={item.carrier} callLabel={`Gọi ${item.carrier}`} className="home-row-call" withZalo={false} />}</span>
+          </li>)}</ul>}
     </div>
   </section>;
 }
 
-/** Màn rộng (Owner 17/12): 5 đơn tạo gần nhất, bấm mở đơn. Điện thoại không hiện khối này. */
+/** 5 đơn tạo gần nhất, bấm mở đơn (màn rộng 17/12; điện thoại thêm 21/12). */
 async function LatestOrders({ access }: { access: Access }) {
   const orders = await loadLatestOrders(await createServerSupabase(), access.branchId, access.permissions);
   if (orders === undefined) return null;
-  return <section className="home-wide-only" aria-labelledby="home-orders-title">
+  return <section className="home-latest" aria-labelledby="home-orders-title">
     <h2 className="home-section-title" id="home-orders-title">Đơn mới nhất</h2>
     <div className="home-panel">
       {orders === null ? <p className="home-panel-empty">Chưa tải được đơn.</p>
@@ -107,7 +111,8 @@ export default async function AdminHome() {
         <Icon aria-hidden size={28} strokeWidth={2.2} />{label}
       </Link>)}
     </nav>}
-    {/* Màn rộng từ 1024px (Owner 17/12): hai cột 60/40; điện thoại và máy tính bảng một cột như cũ. */}
+    {/* Màn rộng từ 1024px (Owner 17/12): hai cột 60/40. Dưới 1024px một cột (Owner 21/12): Cần bạn xử lý, Giao hàng
+        hôm nay, Đơn mới nhất, rồi Số liệu hôm nay. */}
     <div className="home-columns">
       <div className="home-column">
         <section aria-labelledby="home-todo-title">
@@ -116,12 +121,12 @@ export default async function AdminHome() {
             <Suspense fallback={<p className="muted home-loading">Đang tải việc cần xử lý...</p>}><TodayTodo access={access} /></Suspense>
           </div>
         </section>
-        <Suspense fallback={<p className="muted home-loading home-wide-only">Đang tải phiếu giao...</p>}><TodayDeliveries access={access} /></Suspense>
+        <Suspense fallback={<p className="muted home-loading home-deliveries">Đang tải phiếu giao...</p>}><TodayDeliveries access={access} /></Suspense>
       </div>
       <div className="home-column">
-        <Suspense fallback={<p className="muted home-loading">Đang tải số liệu hôm nay...</p>}><TodayFigures access={access} /></Suspense>
-        <Suspense fallback={<p className="muted home-loading home-wide-only">Đang tải đơn mới nhất...</p>}><LatestOrders access={access} /></Suspense>
-        <p className="home-more"><Link href="/admin/overview"><ChartColumn aria-hidden size={18} />Xem tổng quan chi tiết (biểu đồ, lợi nhuận, quỹ tiền)</Link></p>
+        <div className="home-later"><Suspense fallback={<p className="muted home-loading">Đang tải số liệu hôm nay...</p>}><TodayFigures access={access} /></Suspense></div>
+        <Suspense fallback={<p className="muted home-loading home-latest">Đang tải đơn mới nhất...</p>}><LatestOrders access={access} /></Suspense>
+        <p className="home-more home-later"><Link href="/admin/overview"><ChartColumn aria-hidden size={18} />Xem tổng quan chi tiết (biểu đồ, lợi nhuận, quỹ tiền)</Link></p>
       </div>
     </div>
   </div>;

@@ -14,8 +14,9 @@ it("names the carrier and flags late deliveries", () => {
     { id: "a", customer_name_snapshot: "Anh Hòa", scheduled_at: "2026-12-15T01:00:00Z", employee_id: "e1", external_carrier_name: null },
     { id: "b", customer_name_snapshot: "Chị Lan", scheduled_at: "2026-12-17T07:30:00Z", employee_id: null, external_carrier_name: null },
     { id: "c", customer_name_snapshot: "Văn An", scheduled_at: null, employee_id: null, external_carrier_name: "NCC Văn An" },
-  ], names, now);
-  expect(rows[0]).toEqual({ id: "a", customer: "Anh Hòa", time: "15/12 08:00", carrier: "Đại", late: "Trễ 2 ngày" });
+  ], names, now, new Map([["a", "0912345678"]]));
+  expect(rows[0]).toEqual({ id: "a", customer: "Anh Hòa", time: "15/12 08:00", carrier: "Đại", late: "Trễ 2 ngày", carrierPhone: "0912345678" });
+  expect(rows[1].carrierPhone).toBeNull();
   expect(rows[1]).toMatchObject({ time: "14:30", carrier: "Chưa phân người", late: null });
   expect(rows[2]).toMatchObject({ time: "Chưa hẹn giờ", carrier: "NCC Văn An", late: null });
 });
