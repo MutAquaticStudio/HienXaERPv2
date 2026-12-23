@@ -67,6 +67,9 @@ export type WorkerEarning = {
   state?: string;
   amount_vnd?: string;
   occurred_at?: string;
+  /** Công tạm tính lines (bookWorkEarnings): who / what, and quantity × rate. */
+  title?: string;
+  detail?: string;
 };
 
 export type WorkerPortalSnapshot = {

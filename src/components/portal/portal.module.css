@@ -1398,7 +1398,7 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .largeShell .earningTiles small { font-size: 0.95rem; }
 .largeShell .earningTiles b { font-size: 1.05rem; white-space: nowrap; }
 .earningNote { font-size: 0.8125rem; }
-.earningTiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.earningTiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .earningTiles > span { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: rgb(255 255 255 / 8%); min-width: 0; }
 .earningTiles small { font-size: 0.6875rem; color: var(--portal-on-inverse-muted); }
 .earningTiles b { font-size: 0.875rem; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
@@ -1755,6 +1755,11 @@ a.card:active { transform: scale(0.985); }
 .choiceTrack label:has(input[value="lg"]) { font-size: 1.0625rem; }
 
 /* Owner 03/12: "Thu nhập theo ngày" on the worker earnings page. */
+.dayPicker { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 8px 0; }
+.dayPicker label { font-size: 0.875rem; font-weight: 600; }
+.dayPicker input { min-height: 44px; min-width: 0; padding: 0 10px; border: 1px solid var(--portal-border); border-radius: 10px; background: var(--portal-surface); color: inherit; font: inherit; }
+.dayPicker button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--portal-primary-fill); color: var(--portal-on-primary); font: inherit; font-weight: 700; }
+.dayPicker input:focus-visible, .dayPicker button:focus-visible { outline: 2px solid var(--portal-primary-fill); outline-offset: 2px; }
 .dayResult { display: grid; gap: 4px; padding: 12px; margin-bottom: 8px; border-radius: 12px; background: var(--portal-surface-soft); }
 .dayResult p { margin: 0; font-size: 0.8125rem; color: var(--portal-muted); }
 .dayResult > strong { font-size: 1.25rem; }

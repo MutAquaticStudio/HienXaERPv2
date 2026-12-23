@@ -1,10 +1,14 @@
 import { addDays, attendanceMark, formatMinutes, weekdayLabel, type AttendanceCell } from "@/modules/attendance/presentation";
+import { formatQuantity } from "@/lib/core/quantity";
+import { formatPortalMoney } from "./money";
 import type { WorkerEarning } from "./types";
 
 /** Pay that depends on time worked (salary, per day / shift / hour). */
 const TIME_PAY = new Set(["SALARY", "FIXED_MONTHLY", "PER_DAY", "PER_SHIFT", "PER_HOUR"]);
 /** Pay per delivery trip. */
 const TRIP_PAY = new Set(["PER_TRIP", "DELIVERY_PIECEWORK"]);
+/** Công theo bảng công / ghi công bổ sung, not yet in a payslip (Owner 23/12/2026). */
+export const BOOK_WORK = "BOOK_WORK";
 
 const toBig = (value?: string) => (value && /^-?\d+$/.test(value) ? BigInt(value) : 0n);
 
@@ -13,15 +17,40 @@ const toBig = (value?: string) => (value && /^-?\d+$/.test(value) ? BigInt(value
  * the rest (bonus, commission, other jobs). Amounts are whole đồng as strings; nothing is rounded.
  */
 export function monthEarnings(earnings: readonly WorkerEarning[], month: string) {
-  let time = 0n, trips = 0n, other = 0n, tripCount = 0;
+  let time = 0n, trips = 0n, work = 0n, other = 0n, tripCount = 0, workCount = 0;
   const items = earnings.filter((item) => businessMonth(item.occurred_at) === month);
   for (const item of items) {
     const amount = toBig(item.amount_vnd);
-    if (TIME_PAY.has(item.type ?? "")) time += amount;
+    if (item.type === BOOK_WORK) { work += amount; workCount += 1; }
+    else if (TIME_PAY.has(item.type ?? "")) time += amount;
     else if (TRIP_PAY.has(item.type ?? "")) { trips += amount; tripCount += 1; }
     else other += amount;
   }
-  return { items, total: String(time + trips + other), time: String(time), trips: String(trips), tripCount, other: String(other) };
+  return { items, total: String(time + trips + work + other), time: String(time), trips: String(trips), tripCount, work: String(work), workCount, other: String(other) };
+}
+
+/** One share of công theo bảng công (source SO, a sales book row) or ghi công bổ sung (GHI_CONG) — `worker_book_work`. */
+export type BookWork = {
+  id: string; date: string; source: "SO" | "GHI_CONG"; row?: number; code?: string; type: string;
+  uom: string; quantity: string; rate_vnd: string; amount_vnd: string; customer?: string; item?: string;
+};
+
+/**
+ * Công tạm tính as day earnings (Owner 23/12/2026: "vào app thợ mà chưa thấy nẩy tiền công hàng ngày"): each share becomes one line
+ * of its work day, named by customer and goods (sales book) or by the job (ghi công), with quantity × rate.
+ */
+export function bookWorkEarnings(rows: readonly BookWork[]): WorkerEarning[] {
+  return rows.filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.date)).map((row) => {
+    const measure = `${formatQuantity(row.quantity)} ${row.uom}${toBig(row.rate_vnd) > 0n ? ` × ${formatPortalMoney(row.rate_vnd)}` : ""}`;
+    const sales = row.source === "SO";
+    return {
+      id: `cong-${row.id}`, type: BOOK_WORK, amount_vnd: row.amount_vnd,
+      // Noon in Hà Nội, so the work day never slips to another business day.
+      occurred_at: `${row.date}T05:00:00Z`,
+      title: sales ? (row.customer ?? `Dòng sổ ${row.row ?? ""}`.trim()) : row.type,
+      detail: [sales ? (row.item ?? row.type) : null, measure, sales ? null : row.code ? `mã ${row.code}` : null].filter(Boolean).join(" · "),
+    };
+  });
 }
 
 /** "YYYY-MM" of an instant in business time (Asia/Ho_Chi_Minh). */
@@ -77,12 +106,12 @@ export function businessDay(at?: string) {
   return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(date);
 }
 
-export type DayEarning = { date: string; total: string; time: string; trips: string; tripCount: number; other: string; items: WorkerEarning[] };
+export type DayEarning = { date: string; total: string; time: string; trips: string; tripCount: number; work: string; workCount: number; other: string; items: WorkerEarning[] };
 
 /** Earnings of one business day, split like the month card (whole đồng, nothing rounded). */
 export function dayEarning(earnings: readonly WorkerEarning[], date: string): DayEarning {
   const month = monthEarnings(earnings.filter((item) => businessDay(item.occurred_at) === date), date.slice(0, 7));
-  return { date, total: month.total, time: month.time, trips: month.trips, tripCount: month.tripCount, other: month.other, items: month.items };
+  return { date, total: month.total, time: month.time, trips: month.trips, tripCount: month.tripCount, work: month.work, workCount: month.workCount, other: month.other, items: month.items };
 }
 
 /** Day-by-day list for a month, newest day first; days without earnings are left out. */

@@ -2,6 +2,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const tables: Record<string, unknown[]> = {};
+const rpcCalls: Array<{ name: string; args: unknown }> = [];
+let bookWork: unknown[] = [];
 vi.mock("@/lib/access/context", () => ({ requireInternalAccess: async () => ({ employeeId: "e1", branchId: "b1" }) }));
 vi.mock("@/modules/portal/actions", () => ({
   getWorkerPortalSnapshot: async () => ({ employee: { display_name: "Tuấn" }, earnings: [
@@ -13,6 +15,10 @@ vi.mock("@/modules/portal/actions", () => ({
 }));
 vi.mock("@/lib/supabase/server", () => ({
   createServerSupabase: async () => ({
+    rpc: async (name: string, args: { target_month: string }) => {
+      rpcCalls.push({ name, args });
+      return { data: bookWork.filter((row) => (row as { date: string }).date.startsWith(args.target_month.slice(0, 7))), error: null };
+    },
     from: (table: string) => {
       const chain: Record<string, unknown> = {};
       for (const name of ["select", "eq", "gte", "lte", "is", "in", "limit"]) chain[name] = () => chain;
@@ -24,6 +30,8 @@ vi.mock("@/lib/supabase/server", () => ({
 import WorkEarningsPage from "./page";
 
 beforeEach(() => {
+  bookWork = [];
+  rpcCalls.length = 0;
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-29T05:00:00Z"));
   tables.attendance_records = [
@@ -116,4 +124,40 @@ it("steps to an earlier month with the previous-month button (Owner 03/12)", asy
   cleanup();
   render(await WorkEarningsPage({ searchParams: Promise.resolve({ thang: "2027-01" }) }));
   expect(screen.getByText("Tháng 10/2026 · tạm tính")).toBeTruthy();
+});
+
+it("counts công theo bảng công and ghi công day by day before payroll closes (Owner 23/12/2026)", async () => {
+  bookWork = [
+    { id: "w1", date: "2026-10-27", source: "SO", row: 532, type: "Giao hàng", uom: "Chuyến", quantity: "1", rate_vnd: "30000", amount_vnd: "30000",
+      customer: "Yên Con Bà Hiền", item: "Cát đen" },
+    { id: "w2", date: "2026-10-27", source: "GHI_CONG", code: "XUC-7", type: "Máy xúc", uom: "Giờ", quantity: "2.5", rate_vnd: "120000", amount_vnd: "300000" },
+    { id: "w3", date: "2026-09-30", source: "SO", row: 12, type: "Giao hàng", uom: "Chuyến", quantity: "1", rate_vnd: "0", amount_vnd: "40000" },
+  ];
+  render(await WorkEarningsPage());
+  expect(rpcCalls).toEqual([{ name: "worker_book_work", args: { target_month: "2026-10-01" } }]);
+  const card = screen.getByRole("region", { name: "Dự kiến nhận tháng này" });
+  expect(within(card).getByText("Công theo bảng công · 2").nextElementSibling?.textContent).toMatch(/330\.000/);
+  expect(within(card).getByText("Tháng này").nextElementSibling?.textContent).toMatch(/7\.080\.000/);
+  const section = screen.getByRole("region", { name: "Thu nhập theo ngày" });
+  expect(within(section).getAllByRole("group")).toHaveLength(4);
+  expect(within(section).getByText("2 việc")).toBeTruthy();
+  expect(within(section).getByText("Yên Con Bà Hiền")).toBeTruthy();
+  expect(within(section).getByText(/Cát đen · 1 Chuyến × 30\.000/)).toBeTruthy();
+  expect(within(section).getByText(/2,5 Giờ × 120\.000 ₫ · mã XUC-7/)).toBeTruthy();
+});
+
+it("picks any earlier day from a calendar, also in another month (Owner 23/12/2026)", async () => {
+  bookWork = [{ id: "w3", date: "2026-09-30", source: "SO", row: 12, type: "Giao hàng", uom: "Chuyến", quantity: "1", rate_vnd: "0", amount_vnd: "40000" }];
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "2026-09-30" }) }));
+  const picker = screen.getByLabelText("Chọn ngày") as HTMLInputElement;
+  expect(picker.type).toBe("date");
+  expect(picker.max).toBe("2026-10-29");
+  expect(picker.defaultValue).toBe("2026-09-30");
+  expect(screen.getByRole("button", { name: "Xem" })).toBeTruthy();
+  expect(rpcCalls.map((call) => (call.args as { target_month: string }).target_month)).toEqual(["2026-10-01", "2026-09-01"]);
+  expect(screen.getByText("Dòng sổ 12")).toBeTruthy();
+  expect(screen.getAllByText(/40\.000/).length).toBeGreaterThan(0);
+  cleanup();
+  render(await WorkEarningsPage({ searchParams: Promise.resolve({ ngay: "2026-11-02" }) }));
+  expect((screen.getByLabelText("Chọn ngày") as HTMLInputElement).defaultValue).toBe("2026-10-29");
 });
