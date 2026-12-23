@@ -53,7 +53,7 @@ Owner (14/11/2026): *"Từ hôm nay vào 7h30 sáng mỗi ngày vào sheet 11.26
 | Dịch vụ (tên + ĐVT trùng một loại dịch vụ) | Việc dịch vụ → giao người → làm → nộp → xác nhận, tiền = thành tiền sổ, hạn nợ +14 ngày. |
 | Khách | Theo tên (duy nhất) → theo SĐT (duy nhất) → tạo khách mới `KH###` (hạn nợ 14 ngày) + công trình CT1. |
 | Kho không đủ | Một phiếu kiểm kho bù đúng phần thiếu, giá vốn 85% giá bán trung bình, duyệt luôn. |
-| Trùng đơn đã có trong ERP (khách đặt trên cổng / nhập tay: cùng khách, hàng, ĐVT, số lượng, ±1 ngày) | **Giữ lại**, văn phòng chọn giữ một bên. |
+| Có thể trùng đơn đã có trong ERP (khách đặt trên cổng / nhập tay): cùng khách, cùng vật tư, ±1 ngày, phần app còn hiệu lực (đã giao trừ hàng trả + đang giao + phần đơn còn mở) **lớn hơn tổng** phần sổ đã nhập (kể cả dòng đã nhận trong lần chạy này). So tổng theo đơn vị gốc vì sổ hay ghi tách chuyến: khách đặt 3 xe, sổ ghi 1 xe + 2 xe (Owner 23/12/2026) | **Giữ lại**, văn phòng chọn giữ một bên. Hủy phần trùng trên đơn app (trả hàng → giảm công nợ) thì lần sau dòng sổ tự vào. |
 | Không rõ người giao, chưa có loại dịch vụ / đơn vị / quy đổi, trùng tên khách, lỗi khi tạo | **Giữ lại** và báo; ngày mai tự thử lại. |
 
 Mỗi dòng được tạo trong một giao dịch con: dòng lỗi chỉ bị giữ lại, các dòng khác vẫn vào. Mã thao tác (operation id) cố định theo

@@ -22,6 +22,7 @@
 --  * Khách: theo tên (duy nhất) → theo SĐT (duy nhất) → không có thì tạo khách mới (KH###, hạn nợ 14 ngày) + công trình CT1.
 --  * Kho thiếu hàng để giao → 1 phiếu kiểm kho bù đúng phần thiếu, giá vốn 85% giá bán trung bình của các dòng đó, duyệt luôn.
 --  * Dòng không chắc chắn (chưa có loại dịch vụ, khách trùng tên, trùng đơn đã có trong ERP…) → GIỮ LẠI, báo cho Owner, không đoán.
+--    Trùng đơn: ngoài trùng đúng số lượng, còn so TỔNG cùng khách + vật tư ±1 ngày vì sổ có thể ghi tách chuyến (Owner 23/12/2026).
 --  * Ngày của chứng từ đặt theo ngày sổ bằng file dong-bo-ngay.sql (chạy sau file này).
 
 create or replace function pg_temp.hx_so_num(s text) returns numeric language sql immutable as $f$
@@ -51,6 +52,7 @@ declare
   x jsonb; p jsonb; plans jsonb := '[]'; held jsonb := '[]'; made jsonb := '[]'; new_customers jsonb := '[]'; new_suppliers jsonb := '[]';
   topups jsonb := '[]'; diffs jsonb := '[]'; later integer := 0; payments integer := 0; done integer := 0;
   tt integer; d date; item text; unit_txt text; uom_sym text; giao text; giao_txt text; cname text; sdt text; marker text; dup text; kind text; why text;
+  app_qty numeric; book_qty numeric;
   qty numeric; price numeric; total numeric; cost numeric; cost_src text; mat uuid; baseuom uuid; uom uuid; num numeric; den numeric; mode text;
   typ public.service_types%rowtype; emp uuid; sup uuid; sup_label text; veh uuid; mach uuid; cust uuid; site uuid; n integer; next_code integer;
   rec record; lines jsonb := '[]'; onhand numeric; avail numeric; cnt uuid; res jsonb; ver integer;
@@ -162,6 +164,39 @@ begin
           and l.material_id = mat and l.ordered_uom_id = uom and l.quantity = qty
           and (coalesce(o.requested_delivery_at, o.created_at) at time zone 'Asia/Ho_Chi_Minh')::date between d - 1 and d + 1;
       if dup is not null then why := format('trùng đơn %s đã có trong ERP (khách đặt trên cổng hoặc nhập tay): văn phòng chọn giữ một bên', dup); end if;
+    end if;
+    -- Thêm (khi chưa trùng đúng số lượng ở trên): sổ hay ghi tách theo chuyến (khách đặt 3 xe trên app,
+    -- sổ ghi 1 xe + 2 xe; Owner 23/12/2026 cho sửa), nên không so từng số lượng mà so TỔNG theo đơn vị gốc: cùng khách, cùng vật tư, ±1 ngày.
+    -- Phần app còn hiệu lực = đã giao (trừ hàng trả) + đang giao + phần đơn còn mở chưa lập phiếu. Phần sổ đã nhập = đơn từ sổ đã có
+    -- + dòng sổ đã nhận trong lần chạy này. App còn nhiều hơn phần sổ đã nhập → dòng này có thể trùng → giữ lại, văn phòng chọn giữ một bên.
+    if why is null and cust is not null and kind in ('GOODS', 'DIRECT') then
+      select coalesce(sum(z.eff), 0), string_agg(distinct z.order_number, ', ' order by z.order_number) filter (where z.eff > 0) into app_qty, dup
+      from (select o.order_number,
+          coalesce((select sum(v.accepted_base_quantity) from public.delivery_lines dl2 join public.deliveries x2 on x2.id = dl2.delivery_id
+              join public.delivery_verification_lines v on v.delivery_line_id = dl2.id
+            where dl2.sales_order_line_id = l.id and x2.execution_state = 'VERIFIED'), 0)
+          - coalesce((select sum(rc.base_quantity) from public.return_cases rc join public.delivery_lines dl2 on dl2.id = rc.delivery_line_id
+            where dl2.sales_order_line_id = l.id and rc.case_kind = 'CUSTOMER_RETURN' and rc.state = 'RETURNED'), 0)
+          + coalesce((select sum(dl2.planned_base_quantity) from public.delivery_lines dl2 join public.deliveries x2 on x2.id = dl2.delivery_id
+            where dl2.sales_order_line_id = l.id and x2.execution_state not in ('VERIFIED', 'CANCELLED')), 0)
+          + case when o.commercial_state = 'CONFIRMED' then greatest(l.quantity * l.conversion_numerator / l.conversion_denominator
+              - coalesce((select sum(dl2.planned_base_quantity) from public.delivery_lines dl2 join public.deliveries x2 on x2.id = dl2.delivery_id
+                where dl2.sales_order_line_id = l.id and x2.execution_state <> 'CANCELLED'), 0), 0) else 0 end as eff
+        from public.sales_orders o join public.sales_order_lines l on l.sales_order_id = o.id
+        where o.customer_id = cust and o.commercial_state <> 'CANCELLED' and coalesce(o.commercial_terms, '') not like 'Sổ %dòng %'
+          and l.material_id = mat
+          and (coalesce(o.requested_delivery_at, o.created_at) at time zone 'Asia/Ho_Chi_Minh')::date between d - 1 and d + 1) z;
+      if app_qty > 0 then
+        select coalesce(sum(l.quantity * l.conversion_numerator / l.conversion_denominator), 0) into book_qty
+          from public.sales_orders o join public.sales_order_lines l on l.sales_order_id = o.id
+          where o.customer_id = cust and o.commercial_state <> 'CANCELLED' and o.commercial_terms like 'Sổ %dòng %' and l.material_id = mat
+            and (coalesce(o.requested_delivery_at, o.created_at) at time zone 'Asia/Ho_Chi_Minh')::date between d - 1 and d + 1;
+        select book_qty + coalesce(sum((e->>'base_qty')::numeric), 0) into book_qty from jsonb_array_elements(plans) e
+          where e->>'cust' = cust::text and e->>'mat' = mat::text and (e->>'ngay')::date between d - 1 and d + 1;
+        if app_qty > book_qty + 0.000001 then
+          why := format('có thể trùng đơn %s trên app (khách đặt trên cổng hoặc nhập tay; sổ có thể ghi tách chuyến): văn phòng chọn giữ một bên', dup);
+        end if;
+      end if;
     end if;
     if why is not null then held := held || jsonb_build_object('tt', tt, 'ngay', to_char(d, 'DD/MM'), 'khach', cname, 'hang', item, 'giao', giao_txt, 'ly_do', why); continue; end if;
     plans := plans || jsonb_build_object('tt', tt, 'ngay', d, 'kind', kind, 'customer', cname, 'phone', sdt, 'address', trim(coalesce(x->>4, '')),
