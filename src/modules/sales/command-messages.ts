@@ -51,7 +51,7 @@ export function commandError(message: string, confirmingOrder = false) {
   if (message.includes("delete_reason_required")) return "Vui lòng nhập lý do xóa đơn (từ 3 đến 300 ký tự).";
   if (message.includes("credit_limit_exceeded")) return "Hạn mức tín dụng không đủ để xác nhận đơn.";
   if (message.includes("credit_limit_not_approved")) return "Khách hàng chưa có hạn mức tín dụng được duyệt.";
-  if (message.includes("overdue_receivable_blocks_credit")) return "Khách hàng có công nợ quá hạn; chưa thể xác nhận đơn.";
+  if (message.includes("overdue_receivable_blocks_credit")) return "Khách hàng có công nợ quá hạn vượt mức cho phép; chưa thể xác nhận đơn.";
   if (message.includes("operation_payload_conflict")) return "Mã thao tác đã được dùng với dữ liệu khác. Hãy tải lại màn hình.";
   // D96 (S5): the draft changed after the screen was loaded.
   if (message.includes("sales_order_confirm_stale_version")) return "Đơn vừa được người khác sửa. Tải lại để xem bản mới.";

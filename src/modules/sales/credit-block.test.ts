@@ -10,4 +10,5 @@ it("recognises the credit refusals of confirm_sales_order", () => {
   expect(parseCreditBlock("overdue")).toBe("overdue");
   expect(parseCreditBlock("<script>")).toBeNull();
   expect(creditBlockText("no-limit")).toContain("chưa có hạn mức");
+  expect(creditBlockText("overdue")).toContain("quá hạn vượt mức cho phép");
 });

@@ -15,6 +15,6 @@ export function parseCreditBlock(value: string | undefined): CreditBlock | null 
 
 export function creditBlockText(block: CreditBlock): string {
   if (block === "no-limit") return "Khách hàng chưa có hạn mức tín dụng được duyệt, nên đơn chưa xác nhận được.";
-  if (block === "overdue") return "Khách hàng đang có công nợ quá hạn, nên đơn chưa xác nhận được.";
+  if (block === "overdue") return "Khách hàng đang có công nợ quá hạn vượt mức cho phép, nên đơn chưa xác nhận được.";
   return "Công nợ của khách cộng giá trị đơn này vượt hạn mức tín dụng, nên đơn chưa xác nhận được.";
 }

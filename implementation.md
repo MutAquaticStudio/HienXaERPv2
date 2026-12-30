@@ -3544,3 +3544,6 @@ Migration `20261210090000_d105_overtime_time_bands.sql` (đã áp Production 12/
 
 ## D106 — Tách chuyến tự điền trên app thợ (12/12/2026)
 Migration `20261212100000_d106_field_split_custom.sql`: `private.field_delivery_lines` thêm `id`; RPC mới `public.field_split_delivery_lines`. Test native 441. Giao diện `src/components/portal/field-split-panel.tsx` (ô số chuyến gõ tự do, điền từng chuyến, chuyến 1 giữ phần còn lại). Đã áp Production 12/12/2026 theo lệnh Owner.
+
+## Nợ quá hạn cho phép đến 100 triệu (30/12/2026)
+Owner: "nâng nợ quá hạn của khách hàng lên 100 triệu". Migration `20261230090000_no_qua_han_cho_phep.sql`: đơn mới chỉ bị chặn khi tổng nợ quá hạn của khách lớn hơn 100.000.000 đ (`private.overdue_credit_allowance_vnd()`), thay mặc định chạy thử của SPEC-CRE-002 (có quá hạn là chặn). Hạn mức tín dụng, ngày đến hạn, nhắc nợ, duyệt vượt không đổi. Test native 514 (370 cập nhật). Chưa áp Production, chưa deploy.
