@@ -56,6 +56,19 @@ it("keeps the popup closed on a normal visit, with a button to open it", async (
   expect(screen.getByRole("dialog", { name: "Duyệt vượt hạn mức tín dụng" })).toBeInTheDocument();
 });
 
+it("lets overdue debt up to the allowance through and explains the block above it", async () => {
+  const within = { ...snapshot, order_amount_vnd: "1000000", overdue_allowance_vnd: "100000000" };
+  m.rpc.preview_sales_order_credit_override = { ...within, overdue_vnd: "100000000" };
+  const { container } = await view();
+  expect(container).toBeEmptyDOMElement();
+  cleanup();
+  m.rpc.preview_sales_order_credit_override = { ...within, overdue_vnd: "100000001" };
+  await view();
+  expect(screen.getByLabelText("Đơn vượt hạn mức tín dụng")).toHaveTextContent("quá hạn vượt mức cho phép");
+  fireEvent.click(screen.getByRole("button", { name: "Duyệt vượt hạn mức" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Công nợ quá hạn (cho phép đến 100.000.000 ₫)");
+});
+
 it("shows nothing when the order is within credit", async () => {
   m.rpc.preview_sales_order_credit_override = { ...snapshot, order_amount_vnd: "1000000" };
   const { container } = await view();

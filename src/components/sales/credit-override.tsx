@@ -11,7 +11,7 @@ import { creditBlockText, type CreditBlock } from "@/modules/sales/credit-block"
 
 type Snapshot = {
   state: string; customer_active: boolean; order_amount_vnd: string;
-  approved_limit_vnd: string | null; exposure_vnd: string; overdue_vnd: string; snapshot_hash: string;
+  approved_limit_vnd: string | null; exposure_vnd: string; overdue_vnd: string; overdue_allowance_vnd?: string; snapshot_hash: string;
 };
 /** FB8: people named by sales_order_credit_people — never login ids. */
 export type CreditPeople = {
@@ -117,13 +117,16 @@ export async function SalesOrderCreditOverride({ orderId, blocked = null }: { or
   const exposure = BigInt(snapshot.exposure_vnd);
   const amount = BigInt(snapshot.order_amount_vnd);
   const after = exposure + amount;
-  const needsOverride = snapshot.approved_limit_vnd === null || BigInt(snapshot.overdue_vnd) > 0n
+  // Owner 30/12/2026: overdue debt stops an order only above the allowance the database reports.
+  const allowance = BigInt(snapshot.overdue_allowance_vnd ?? "0");
+  const overdueBlocks = BigInt(snapshot.overdue_vnd) > allowance;
+  const needsOverride = snapshot.approved_limit_vnd === null || overdueBlocks
     || after > BigInt(snapshot.approved_limit_vnd);
   if (!needsOverride) return null;
   const limit = snapshot.approved_limit_vnd === null ? null : BigInt(snapshot.approved_limit_vnd);
   // The bar is drawn to the larger of the limit and the total after confirming, so the limit mark always fits.
   const scale = limit !== null && limit > after ? limit : after;
-  const reason: CreditBlock = blocked ?? (snapshot.approved_limit_vnd === null ? "no-limit" : BigInt(snapshot.overdue_vnd) > 0n ? "overdue" : "limit");
+  const reason: CreditBlock = blocked ?? (snapshot.approved_limit_vnd === null ? "no-limit" : overdueBlocks ? "overdue" : "limit");
   return <section className="card card-pad credit-override" aria-label="Đơn vượt hạn mức tín dụng">
     <h2 className="credit-heading">Đơn vượt hạn mức tín dụng</h2>
     <p className="muted">{creditBlockText(reason)} Bạn có quyền duyệt vượt hạn mức cho riêng đơn này.</p>
@@ -144,7 +147,7 @@ export async function SalesOrderCreditOverride({ orderId, blocked = null }: { or
         </div>}
         <dl className="credit-summary">
           <div><dt>Hạn mức được duyệt</dt><dd>{snapshot.approved_limit_vnd === null ? money(null) : <MetricNumber value={money(snapshot.approved_limit_vnd)} />}</dd></div>
-          <div><dt>Công nợ quá hạn</dt><dd><MetricNumber value={money(snapshot.overdue_vnd)} /></dd></div>
+          <div><dt>Công nợ quá hạn{allowance > 0n && ` (cho phép đến ${money(allowance.toString())})`}</dt><dd><MetricNumber value={money(snapshot.overdue_vnd)} /></dd></div>
           {limit === null && <><div><dt>Công nợ và giá trị đơn đã cam kết</dt><dd><MetricNumber value={money(snapshot.exposure_vnd)} /></dd></div>
             <div><dt>Giá trị đơn</dt><dd><MetricNumber value={money(snapshot.order_amount_vnd)} /></dd></div></>}
           <div className="credit-summary-after"><dt>Tổng sau xác nhận</dt><dd><MetricNumber value={money(after.toString())} /></dd></div>

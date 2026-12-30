@@ -70,17 +70,17 @@ begin
   perform pg_temp.act_as_admin();
   assert (select commercial_state from public.sales_orders where id = so) = 'CONFIRMED', 'debt due today does not block';
 
-  -- The same debt due yesterday (Vietnam) blocks the next order.
+  -- The same debt due yesterday (Vietnam), above the 100 000 000 ₫ allowance (Owner 30/12/2026), blocks the next order.
   perform set_config('session_replication_role', 'replica', true);
   update public.sales_orders set commercial_state = 'DRAFT', confirmed_at = null where id = so;
   delete from public.credit_commitments where sales_order_id = so;
-  update public.receivable_obligations set due_date = private.business_today() - 1 where id = '7f370000-0000-4000-8000-000000000091';
+  update public.receivable_obligations set due_date = private.business_today() - 1, original_amount_vnd = 100000001 where id = '7f370000-0000-4000-8000-000000000091';
   perform set_config('session_replication_role', 'origin', true);
   perform pg_temp.act_as('10000000-0000-4000-8000-000000000001');
   begin perform public.confirm_sales_order(so, 1, '7f370000-0000-4000-8000-0000000000b2');
   exception when others then failed := sqlerrm; end;
   perform pg_temp.act_as_admin();
   assert failed = 'overdue_receivable_blocks_credit', format('debt due yesterday blocks, got %s', failed);
-  assert (private.sales_order_credit_snapshot(so)->>'overdue_vnd')::bigint = 5000, 'override snapshot counts the overdue debt';
+  assert (private.sales_order_credit_snapshot(so)->>'overdue_vnd')::bigint = 100000001, 'override snapshot counts the overdue debt';
 end
 $test$;
