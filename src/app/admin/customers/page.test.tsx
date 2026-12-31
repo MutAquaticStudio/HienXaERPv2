@@ -95,3 +95,17 @@ it("shows the 10 tỷ import placeholder as no limit set", async () => {
   expect(screen.getByRole("link", { name: "Anh Tư" }).closest("tr")!.querySelector('td[data-label="Hạn mức"]')).toHaveTextContent("Chưa đặt hạn mức");
   unmount();
 });
+
+// Owner 31/12/2026: "Xuất Excel" theo khoảng ngày. It shows debts, so only people who may see receivables get it.
+it("offers the period Excel export only with finance.ar.read, with every customer of the branch to choose from", async () => {
+  m.access.mockResolvedValue({ branchId: "b", branchName: "CN", permissions: new Set(["customers.read", "finance.ar.read"]) });
+  render(await Page({ searchParams: Promise.resolve({ q: "minh" }) }));
+  expect(screen.getByRole("button", { name: "Xuất Excel" })).toBeInTheDocument();
+  expect(m.calls).toContainEqual({ table: "customers", method: "limit", args: [1000] });
+  cleanup();
+  m.calls = [];
+  m.access.mockResolvedValue({ branchId: "b", branchName: "CN", permissions: new Set(["customers.read", "customers.manage"]) });
+  render(await Page({ searchParams: Promise.resolve({}) }));
+  expect(screen.queryByRole("button", { name: "Xuất Excel" })).not.toBeInTheDocument();
+  expect(m.calls.some((call) => call.method === "limit" && call.args[0] === 1000)).toBe(false);
+});

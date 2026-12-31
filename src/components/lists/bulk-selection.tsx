@@ -8,7 +8,7 @@ import { assignSupplierToMaterialsAction } from "@/modules/pricing/purchase-book
 
 type Selection = { selected: ReadonlySet<string>; toggle: (id: string) => void; setMany: (ids: readonly string[], on: boolean) => void; clear: () => void };
 const SelectionContext = createContext<Selection | null>(null);
-function useSelection() {
+export function useSelection() {
   const value = useContext(SelectionContext);
   if (!value) throw new Error("BulkSelection is missing");
   return value;
