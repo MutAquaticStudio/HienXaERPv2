@@ -9,6 +9,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { CatalogCreateButton } from "@/modules/catalog/catalog-dialog";
 import { catalogCreateProps } from "@/modules/catalog/editor-data";
 import { BulkPortalAccounts } from "@/components/customers/bulk-portal-accounts";
+import { CustomerPeriodExport, type ExportCustomer } from "@/components/customers/customer-period-export";
 import { appOrigin } from "@/lib/auth/app-origin";
 import { loadBulkPortalPlan, type BulkPlan } from "@/lib/auth/bulk-portal";
 import { BulkActionBar, BulkPageCheckbox, BulkRowCheckbox, BulkSelection } from "@/components/lists/bulk-selection";
@@ -65,6 +66,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   let bulkPlan: BulkPlan | null = null;
   if (canManage) { try { bulkPlan = await loadBulkPortalPlan(supabase, access.branchId); } catch { bulkPlan = null; } }
   const origin = bulkPlan ? await appOrigin() : "";
+  // Owner 31/12/2026: "Xuất Excel" theo khoảng ngày. The popup lists every customer of the branch, so a choice is not tied to this page.
+  const exportCustomers = canReadFinance ? ((await supabase.from("customers").select("id, code, display_name").eq("branch_id", access.branchId).order("display_name").order("id").limit(1000)).data ?? []) as ExportCustomer[] : [];
   // Bulk changes: every customer matching the filter can be chosen at once when there are at most 200 of them.
   const total = count ?? 0;
   const [matchingResult, ownerResult] = canManage ? await Promise.all([
@@ -94,7 +97,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         {isFiltered && <Link className="code-link" href="/admin/customers">Xóa lọc</Link>}
       </AutoFilterForm>
       <BulkSelection key={JSON.stringify([list.q, list.state, tier, type, list.page])}><section className="card list-main">
-        <div className="section-head"><h2>{count ?? 0} khách hàng</h2><span className="scope-chip">25 / trang</span></div>
+        <div className="section-head"><h2>{count ?? 0} khách hàng</h2><div className="inline-actions"><span className="scope-chip">25 / trang</span>{canReadFinance && <CustomerPeriodExport customers={exportCustomers} />}</div></div>
         {canManage && <BulkActionBar kind="customers" pageIds={ids} matchingIds={matchingIds} total={total} fields={bulkFields} activeLabels={{ stop: "Ngừng giao dịch", restart: "Giao dịch lại" }} />}
         <div className="table-wrap"><table className="row-link-table">
           <thead><tr>{canManage && <th className="row-select"><BulkPageCheckbox ids={ids} /></th>}<th>Mã</th><th>Tên khách hàng</th><th>Điện thoại</th><th>Nhóm giá</th>{canReadFinance && <><th className="numeric">Nợ hiện tại</th><th className="numeric">Hạn mức</th></>}<th>Trạng thái</th></tr></thead>

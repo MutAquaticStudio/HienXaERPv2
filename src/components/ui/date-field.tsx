@@ -42,9 +42,11 @@ export function parseDisplayTime(text: string): string | null {
  * Ô chọn ngày luôn hiện dd/mm/yyyy (không theo ngôn ngữ trình duyệt), có nút nhanh "Hôm nay" / "Mai" và nút lịch.
  * Giá trị gửi đi giữ đúng kiểu ô ngày cũ: "YYYY-MM-DD", hoặc "YYYY-MM-DDTHH:mm" khi có giờ (`withTime`).
  */
-export function DateField({ id, name, label, defaultValue = "", onChange, withTime = false, required = false, disabled = false }: {
+export function DateField({ id, name, label, defaultValue = "", onChange, withTime = false, required = false, disabled = false, quick = true }: {
   id?: string; name: string; label: string; defaultValue?: string; onChange?: (value: string) => void;
   withTime?: boolean; required?: boolean; disabled?: boolean;
+  /** Nút nhanh "Hôm nay" / "Mai"; tắt khi màn hình đã có nút chọn kỳ riêng. */
+  quick?: boolean;
 }) {
   const autoId = useId();
   const inputId = id ?? `${autoId}-day`;
@@ -102,10 +104,10 @@ export function DateField({ id, name, label, defaultValue = "", onChange, withTi
       {withTime && <input className="date-field-time" type="text" inputMode="numeric" autoComplete="off" placeholder="giờ:phút" aria-label={`Giờ — ${label}`}
         value={timeText} disabled={disabled} required={!!day} aria-invalid={timeError || undefined}
         onChange={(event) => { setTimeText(event.target.value); setTimeError(false); }} onBlur={(event) => readTime(event.target.value)} />}
-      <div className="date-field-quick" role="group" aria-label={`Chọn nhanh ${label.toLowerCase()}`}>
+      {quick && <div className="date-field-quick" role="group" aria-label={`Chọn nhanh ${label.toLowerCase()}`}>
         <button type="button" aria-pressed={day === today} disabled={disabled} onClick={() => commit(today)}>Hôm nay</button>
         <button type="button" aria-pressed={day === shiftBusinessDay(today, 1)} disabled={disabled} onClick={() => commit(shiftBusinessDay(today, 1))}>Mai</button>
-      </div>
+      </div>}
     </div>
     {dayError ? <small id={hintId} className="field-error">Ngày chưa đúng. Nhập theo kiểu ngày/tháng/năm, ví dụ {displayDay(today)}.</small>
       : timeError ? <small id={hintId} className="field-error">Giờ chưa đúng. Nhập kiểu 8:30 hoặc 14:00.</small>
