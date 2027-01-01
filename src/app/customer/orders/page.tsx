@@ -1,10 +1,12 @@
-import { formatBusinessDateTime } from "@/lib/core/business-time";
+import { businessDay, formatBusinessDate, formatBusinessDateTime, shiftBusinessDay } from "@/lib/core/business-time";
 import { orderStatusWord } from "@/modules/portal/tracking";
 import Link from "next/link";
 
 import { OrderProgress } from "@/components/portal/order-progress";
 import styles from "@/components/portal/portal.module.css";
-import { getCustomerPortalSnapshot } from "@/modules/portal/actions";
+import { getCustomerPortalSnapshot, loadOrderedReport } from "@/modules/portal/actions";
+import { goodsByOrder, goodsText, type OrderGood } from "@/modules/portal/frequent-goods";
+import { ORDERED_REPORT_MAX_DAYS } from "@/modules/portal/ordered-report";
 import { formatPortalMoney } from "@/modules/portal/money";
 import { getCustomerServiceRequests } from "@/modules/portal/service-actions";
 import {
@@ -25,6 +27,13 @@ export default async function CustomerOrdersPage({ searchParams }: { searchParam
   const snapshot = await getCustomerPortalSnapshot();
   const canOrder = snapshot.membership_role === "OWNER";
   const requests = services ? await getCustomerServiceRequests() : null;
+  // Cổng khách dễ hiểu: an order is told by its goods ("3 xe Cát đen · 20 bao Xi măng"), read from the customer's own report
+  // of the last three months; an older order, or a report that cannot be read, keeps the order number as its title.
+  const today = businessDay();
+  const bought = services || !snapshot.orders.length ? null
+    : await loadOrderedReport({ customerId: snapshot.customer.id, from: shiftBusinessDay(today, -(ORDERED_REPORT_MAX_DAYS - 1)), to: today }).catch(() => null);
+  const goodsOf = bought?.status === "ok" ? goodsByOrder(bought.report) : new Map<string, OrderGood[]>();
+  const told = (order: (typeof snapshot.orders)[number]) => goodsText(order.lines?.length ? order.lines : goodsOf.get(order.id) ?? []);
   const filter: Filter = FILTERS.some((item) => item.key === query.show) ? (query.show as Filter) : "open";
   const open = requests?.requests.filter((request) => isOpenStage(request.stage)).length ?? 0;
   const shown = requests?.requests.filter((request) => matches(request, filter)) ?? [];
@@ -45,8 +54,9 @@ export default async function CustomerOrdersPage({ searchParams }: { searchParam
         {snapshot.orders.length ? snapshot.orders.map((order) => (
           <article className={styles.card} key={order.id}>
             <span className={`${styles.badge} ${order.channel === "CUSTOMER_PORTAL" && order.state === "DRAFT" ? styles.badgeWarm : ""}`}>{orderStatusWord(order)}</span>
-            <h2>{order.number ?? "Đơn hàng"}</h2>
+            <h2>{told(order) || order.number || "Đơn hàng"}</h2>
             <div className={styles.meta}>
+              {told(order) && <span>{[order.ordered_at ? `Đặt ${formatBusinessDate(order.ordered_at).slice(0, 5)}` : null, order.number].filter(Boolean).join(" · ")}</span>}
               {order.site_name && <span>{order.site_name}</span>}
               <span>{order.deliveries.length} lượt giao</span>
               <span>{order.requested_delivery_date ? formatBusinessDateTime(order.requested_delivery_date) : "Chưa chốt ngày giao"}</span>

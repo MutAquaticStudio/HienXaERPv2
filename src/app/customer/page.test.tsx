@@ -77,6 +77,20 @@ it("puts the last order first with one big Đặt lại như lần trước, and
   expect(screen.getByRole("heading", { name: "Đặt lại đơn khác" })).toBeInTheDocument();
 });
 
+it("names the goods of an order that comes without its lines, from the report of the last three months (cổng khách dễ hiểu)", async () => {
+  // The snapshot of the live database lists orders without their goods: an order number tells a customer nothing.
+  const bare = (id: string, at: string) => { const { lines: _lines, ...rest } = order(id, at, []); return rest; };
+  m.snapshot.mockResolvedValue({ customer: { id: customerId, code: "KH1", display_name: "Anh Minh" }, membership_role: "OWNER", can_view_debt: false, debt: null,
+    quotation: null, payment_notices: [], orders: [bare("o2", "2026-11-16T03:00:00Z"), bare("o1", "2026-11-16T02:00:00Z"), bare("zz", "2026-07-01T02:00:00Z")] });
+  await open();
+  expect(m.report).toHaveBeenCalledWith({ customerId, from: shiftBusinessDay(businessDay(), -91), to: businessDay() });
+  expect(screen.getByRole("region", { name: "Đặt hàng" })).toHaveTextContent("600 viên Gạch đặc");
+  const recent = screen.getByRole("region", { name: "Đơn gần đây" });
+  expect(within(recent).getByRole("link", { name: /2 xe Cát đen/ })).toHaveTextContent("DH-o1");
+  // Older than the report: the order number, as before.
+  expect(within(recent).getByRole("link", { name: /DH-zz/ })).toHaveAttribute("href", "/customer/orders/zz");
+});
+
 it("offers one big Đặt hàng to a customer without orders, and nothing to order to a receiver", async () => {
   const { unmount } = await open();
   expect(screen.getByRole("link", { name: "Đặt hàng" })).toHaveAttribute("href", "/customer/orders/new");
@@ -99,6 +113,8 @@ it("shows every order still on its way in one plain sentence, with the truck (c�
   await open();
   const list = screen.getByRole("region", { name: "Đơn đang giao" });
   expect(within(list).getByRole("link", { name: "Đơn DH-r1: Xe đang tới" })).toHaveTextContent("Xe giao: Anh Tâm · 29C-123.45");
+  // The card names the goods, not the order number (cổng khách dễ hiểu).
+  expect(within(list).getByRole("link", { name: "Đơn DH-r1: Xe đang tới" })).toHaveTextContent("2 khối Cát vàng · Nhà phố Phước Thắng");
   expect(within(list).getByRole("link", { name: "Đơn DH-w1: Chờ cửa hàng duyệt" })).toHaveAttribute("href", "/customer/orders/w1");
   // Delivered long ago: not followed any more.
   expect(within(list).queryByRole("link", { name: /DH-old/ })).toBeNull();

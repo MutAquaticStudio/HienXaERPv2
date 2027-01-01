@@ -246,6 +246,28 @@
 .largeShell .sectionHead h1 { font-size: 1.5rem; }
 .largeShell .svcRadio small { font-size: 0.8125rem; }
 
+/* Cổng khách chữ to (01/2027, Owner: "chữ nhỏ quá"): customers are mostly middle-aged builders reading a phone at arm's
+   length, so the customer portal is one step bigger than the worker app at every Cỡ chữ — "Vừa" is what "Lớn" was, "Nhỏ" is
+   the old "Vừa". The px tokens are on <html> as well, so the popups rendered into <body> (Xem lại đơn, Hủy đơn) grow too. */
+:root:has(.customerShell) { font-size: 125%; }
+:root[data-font-size="lg"]:has(.customerShell) { font-size: 137.5%; }
+:root[data-font-size="sm"]:has(.customerShell) { font-size: 112.5%; }
+:root:has(.customerShell),
+.customerShell.customerShell {
+  --font-size-caption: 16px; --font-size-label: 16px; --font-size-table: 17px; --font-size-body: 18px;
+  --font-size-section: 21px; --font-size-title: 26px;
+}
+:root[data-font-size="lg"]:has(.customerShell),
+:root[data-font-size="lg"] .customerShell.customerShell {
+  --font-size-caption: 17px; --font-size-label: 17px; --font-size-table: 19px; --font-size-body: 20px;
+  --font-size-section: 23px; --font-size-title: 28px;
+}
+:root[data-font-size="sm"]:has(.customerShell),
+:root[data-font-size="sm"] .customerShell.customerShell {
+  --font-size-caption: 15px; --font-size-label: 15px; --font-size-table: 16px; --font-size-body: 17px;
+  --font-size-section: 20px; --font-size-title: 24px;
+}
+
 .shell {
   min-height: 100dvh;
   color: var(--portal-text);
@@ -870,7 +892,9 @@ button.link {
 
 .kv {
   display: grid;
-  grid-template-columns: minmax(7rem, 0.7fr) 1fr;
+  /* minmax(0, …) + wrapping: a long e-mail or address breaks inside its column instead of widening the page. */
+  grid-template-columns: minmax(7rem, 0.7fr) minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 0.5rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--portal-border);
@@ -1515,41 +1539,81 @@ button.navLink { width: 100%; border: 0; background: transparent; font: inherit;
 .cancelConfirm:disabled { opacity: 0.7; cursor: progress; }
 
 /* Concept "Khách · Đặt hàng": where to deliver, search, group chips, product cards with − / +, total pinned at the bottom. */
-.shop { display: grid; gap: 12px; padding-bottom: 96px; }
-.shopPlace { display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: var(--portal-surface); }
+.shop { display: grid; gap: 14px; padding-bottom: 104px; }
+.shopPlace { display: grid; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--portal-surface); }
+.shopPlaceLine { display: flex; align-items: center; gap: 12px; }
+.shopPlaceLine p { flex: 1; min-width: 0; margin: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.shopPlaceLine span { color: var(--portal-muted); font-size: 0.9rem; }
+.shopPlaceLine small { color: var(--portal-muted); font-size: 0.8rem; }
+.shopPlaceLine small:empty { display: none; }
+.shopPlaceLine strong { color: var(--portal-text); font-size: 1rem; }
+.shopPlaceLine button { flex: none; min-width: 64px; min-height: 48px; padding: 0 14px; border: 1px solid var(--portal-border-strong); border-radius: 12px; background: var(--portal-surface); color: var(--portal-primary-text); font: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer; }
 .shopNewSite { display: grid; gap: 10px; }
-.shopSearch { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 14px; background: var(--portal-surface-soft); color: var(--portal-muted); }
-.shopSearch input { flex: 1; width: 100%; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 0.9375rem; color: inherit; outline: none; }
-.shopSearch:focus-within { box-shadow: 0 0 0 2px var(--portal-primary); }
-.shopChips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.shopChips button { flex-shrink: 0; min-height: 34px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--portal-surface-soft); font: inherit; font-size: 0.8125rem; font-weight: 600; color: inherit; cursor: pointer; white-space: nowrap; }
-.shopChips button[aria-pressed="true"] { background: var(--portal-text); color: var(--portal-surface); font-weight: 700; }
+/* Cổng khách dễ tìm hàng: the search is the biggest thing on the page after the goods themselves, and the groups wrap onto
+   as many rows as they need — nothing to find by scrolling sideways. */
+.shopBrowse { display: grid; gap: 10px; }
+.shopBrowse > h2 { margin: 0; padding: 0 2px; font-size: 1.05rem; line-height: 1.3; }
+.shopSearch { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 8px 0 16px; border: 2px solid var(--portal-input-border); border-radius: 16px; background: var(--portal-field); color: var(--portal-muted); }
+.shopSearch > svg { flex: none; }
+.shopSearch input,
+.shopSearch input:focus,
+.shopSearch input:focus-visible { flex: 1; width: 100%; min-width: 0; height: 56px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none; font: inherit; font-size: 1rem; color: var(--portal-text); }
+.shopSearch input::placeholder { color: var(--portal-muted); opacity: 1; }
+.shopSearch input::-webkit-search-cancel-button { display: none; }
+.shopSearch button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--portal-surface-soft); color: var(--portal-text); cursor: pointer; }
+.shopSearch:focus-within { border-color: var(--portal-primary); box-shadow: 0 0 0 3px rgb(var(--portal-ring-rgb) / 22%); }
+.shopChips { display: flex; flex-wrap: wrap; gap: 8px; }
+.shopChips button { flex: 1 1 auto; min-height: 48px; padding: 0 14px; border: 1px solid var(--portal-border-strong); border-radius: 14px; background: var(--portal-surface); font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--portal-text); cursor: pointer; }
+.shopChips button[aria-pressed="true"] { border-color: var(--portal-text); background: var(--portal-text); color: var(--portal-surface); font-weight: 700; }
+.shopGoods { display: grid; gap: 20px; }
+.shopGoods:empty { display: none; }
+.shopSection { display: grid; gap: 10px; }
+.shopSection > h2 { margin: 0; padding: 0 2px; font-size: 1.05rem; line-height: 1.3; }
 .shopList { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.shopCard { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: var(--portal-surface); }
-.shopName { display: grid; gap: 2px; min-width: 0; }
-.shopName strong { font-size: 0.875rem; }
-.shopName span { font-size: 0.8125rem; font-weight: 700; color: var(--portal-success); }
-.shopName small { font-size: 0.75rem; color: var(--portal-muted); }
-.shopControls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.shopUnits { display: flex; padding: 3px; border-radius: 10px; background: var(--portal-surface-soft); }
-.shopUnits button { min-height: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: transparent; font: inherit; font-size: 0.75rem; font-weight: 600; color: var(--portal-muted); cursor: pointer; }
-.shopUnits button[aria-checked="true"] { background: var(--portal-surface-raised); color: var(--portal-text); font-weight: 700; }
+.shopCard { display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: var(--portal-surface); }
+.shopName { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.shopName strong { font-size: 1.05rem; line-height: 1.3; }
+.shopName span { font-size: 1rem; font-weight: 700; color: var(--portal-success); }
+.shopName small { font-size: 0.8rem; color: var(--portal-muted); }
+.shopControls { display: grid; gap: 10px; }
+.shopUnits { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--portal-surface-soft); }
+.shopUnits button { flex: 1 1 auto; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; font: inherit; font-size: 0.85rem; font-weight: 600; color: var(--portal-muted); white-space: nowrap; cursor: pointer; }
+.shopUnits button[aria-checked="true"] { background: var(--portal-surface-raised); color: var(--portal-text); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / 14%); }
 .stepper { margin-left: auto; display: flex; align-items: center; border: 1px solid var(--portal-success); border-radius: 12px; overflow: hidden; }
 .stepper button { width: 40px; height: 40px; display: grid; place-items: center; border: 0; background: var(--portal-surface); color: var(--portal-success); cursor: pointer; }
 .stepper button:last-child { background: var(--portal-success-fill); color: var(--portal-on-primary); }
 .stepper input { width: 56px; height: 40px; border: 0; text-align: center; font: inherit; font-size: 0.9375rem; font-weight: 800; color: inherit; background: var(--portal-field); }
 .stepper input[aria-invalid="true"] { color: var(--portal-danger); }
-.shopAdd { margin-left: auto; min-height: 40px; padding: 0 16px; border: 1px solid var(--portal-success); border-radius: 12px; background: var(--portal-surface); color: var(--portal-success); font: inherit; font-size: 0.8125rem; font-weight: 800; cursor: pointer; }
+.shopCard .stepper { justify-self: end; border-width: 2px; border-radius: 14px; }
+.shopCard .stepper button { width: 56px; height: 52px; }
+.shopCard .stepper input,
+.shopCard .stepper input:focus-visible { width: 84px; height: 52px; padding: 0; border-radius: 0; font-size: 1.15rem; }
+.shopAdd { justify-self: end; min-width: 140px; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 18px; border: 2px solid var(--portal-success); border-radius: 14px; background: var(--portal-surface); color: var(--portal-success); font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; }
 .shopAdd:disabled { opacity: 0.5; cursor: not-allowed; }
+.shopNoResult { display: grid; gap: 8px; justify-items: start; padding: 16px; border: 1px dashed var(--portal-border-strong); border-radius: 16px; background: var(--portal-surface); }
+.shopNoResult p { margin: 0; overflow-wrap: anywhere; }
+.shopNoResult button { min-height: 52px; margin-top: 4px; padding: 0 18px; border: 0; border-radius: 14px; background: var(--portal-primary-fill); color: var(--portal-on-primary); font: inherit; font-weight: 800; cursor: pointer; }
+/* "Xem lại đơn" is a popup in <body>: the same big text and one wide "Gửi đơn". */
+.shopReview { display: grid; gap: 14px; }
+.shopReview :global(.detail-item dt) { font-size: 0.8rem; }
+.shopReview :global(.detail-item dd) { font-size: 1rem; }
+.shopReview :global(.order-review-lines th) { font-size: 0.75rem; }
+.shopReview :global(.order-review-lines td) { font-size: 0.9rem; }
+.shopReview :global(.table-subline) { font-size: 0.8rem; }
+.shopReview > :global(.muted) { margin: 0; font-size: 0.85rem; }
+/* The two answers stay at the bottom of the popup while the order scrolls behind them. */
+.shopReview :global(.form-actions) { position: sticky; bottom: -16px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); justify-content: stretch; gap: 10px; margin: 0 -16px -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
+.shopReview :global(.form-actions .button) { width: 100%; min-height: 56px; padding-inline: 8px; font-size: 1.05rem; }
+@media (min-width: 641px) { .shopReview :global(.form-actions) { bottom: -24px; margin: 0 -24px -24px; padding: 12px 24px; } }
 .shopExtra { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: var(--portal-surface); }
 .shopFooter { position: sticky; bottom: calc(var(--portal-bottom-nav, 78px) + 8px); z-index: 5; display: grid; gap: 6px; }
 .shopFooter > p { margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--portal-surface); }
-.shopSubmit { min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-radius: 16px; color: var(--portal-on-primary); background: var(--portal-success-fill); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 8px 24px rgb(var(--portal-shadow-rgb) / 18%); }
+.shopSubmit { min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 0; border-radius: 16px; color: var(--portal-on-primary); background: var(--portal-success-fill); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 8px 24px rgb(var(--portal-shadow-rgb) / 18%); }
 .shopSubmit:disabled { background: var(--portal-success-fill-muted); cursor: not-allowed; }
 .shopSubmit > span:nth-child(2) { flex: 1; display: grid; }
-.shopSubmit small { font-size: 0.75rem; opacity: 0.85; }
-.shopSubmit strong { font-size: 1.0625rem; font-weight: 800; }
-.shopSubmit > span:last-child { font-size: 0.875rem; font-weight: 800; }
+.shopSubmit small { font-size: 0.8rem; opacity: 0.9; }
+.shopSubmit strong { font-size: 1.1rem; font-weight: 800; }
+.shopSubmit > span:last-child { font-size: 1rem; font-weight: 800; }
 .shopCount { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: rgb(255 255 255 / 18%); font-weight: 800; }
 @media (min-width: 800px) { .shopFooter { bottom: 16px; } .shopList { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
@@ -1790,5 +1854,23 @@ a.card:active { transform: scale(0.985); }
 .shopExtraFold > summary { min-height: 52px; display: flex; align-items: center; padding: 0 14px; color: var(--portal-primary-text); font-weight: 600; cursor: pointer; }
 .shopExtraFold > .shopExtra { padding: 0 14px 14px; }
 .largeShell .shopSubmit { gap: 10px; padding: 0 12px; }
-.largeShell .shopSubmit strong { white-space: nowrap; font-size: 1.05rem; }
+.largeShell .shopSubmit strong { white-space: nowrap; }
 .largeShell .shopSubmit > span:last-child { margin-left: auto; text-align: right; }
+
+/* Cổng khách chữ to: what the bigger text needs on a 360 px phone — the two other ways to order sit one under the other,
+   the status word of a recent order goes on its own line instead of squeezing the goods, a delivery's headline fits a line. */
+.customerShell .trackMain strong { font-size: 1.1rem; line-height: 1.25; }
+.customerShell .orderHeroMore { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 480px) { .customerShell .orderHeroMore { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); } }
+.customerShell .orderList a { flex-wrap: wrap; row-gap: 6px; padding: 0.65rem 0; }
+.customerShell .orderList a > span:first-child { flex: 1 1 100%; overflow-wrap: anywhere; }
+.customerShell .orderList .badge { white-space: nowrap; }
+.customerShell .progressCompact .stepLabel,
+.customerShell .steps li,
+.customerShell .debtLegend dt { font-size: 0.75rem; }
+.customerShell .orderList + .link { display: flex; align-items: center; min-height: 48px; }
+.customerShell .topIcon { flex: none; }
+/* Three amounts side by side broke in the middle of a number at this text size: one row each, the amount on the right. */
+.customerShell .debtLegend { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.customerShell .debtLegend > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.customerShell .debtLegend dd { margin: 0; font-size: 1rem; white-space: nowrap; overflow-wrap: normal; }

@@ -49,7 +49,7 @@ it("turns the catalog into the shared editor's materials: priced units, base uni
 
 it("shows a card per product with this customer's price, group chips, search and a stock flag", () => {
   render(<PortalOrderForm catalog={catalog} operationId={operation} />);
-  const list = screen.getByRole("list", { name: "Hàng của bạn" });
+  const list = screen.getByRole("region", { name: "Hàng của bạn" });
   expect(within(list).getAllByRole("listitem")).toHaveLength(3);
   expect(within(list).getByText("Xi măng Bút Sơn PCB30").closest("li")).toHaveTextContent(/Mác: PCB30.*80\.000.*\/ bao/);
   expect(within(list).getByText("Xi măng Bút Sơn PCB40").closest("li")).toHaveTextContent(/Đặt trước/);
@@ -59,6 +59,65 @@ it("shows a card per product with this customer's price, group chips, search and
   fireEvent.change(screen.getByPlaceholderText(/Tìm xi măng/), { target: { value: "pcb40" } });
   expect(within(list).getAllByRole("listitem")).toHaveLength(1);
   expect(review()).toBeDisabled();
+});
+
+it("finds goods typed without accents, in every group, and offers a way back when nothing matches (cổng khách dễ tìm hàng)", () => {
+  render(<PortalOrderForm catalog={catalog} operationId={operation} />);
+  const list = screen.getByRole("region", { name: "Hàng của bạn" });
+  const search = screen.getByPlaceholderText(/Tìm xi măng/);
+  fireEvent.change(search, { target: { value: "xi mang" } });
+  expect(within(list).getByRole("status")).toHaveTextContent("Tìm thấy 2 mặt hàng");
+  expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  // The search looks in every group, whatever group was open: the groups give way to the results.
+  fireEvent.click(screen.getByRole("button", { name: "Xóa chữ đang tìm" }));
+  fireEvent.click(screen.getByRole("button", { name: "Gạch" }));
+  fireEvent.change(search, { target: { value: "but son 40" } });
+  expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(list).getByText("Xi măng Bút Sơn PCB40")).toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: "Nhóm hàng" })).toBeNull();
+  fireEvent.change(search, { target: { value: "ngói" } });
+  expect(screen.getByText(/Không thấy hàng nào tên/)).toHaveTextContent("“ngói”");
+  fireEvent.click(screen.getByRole("button", { name: "Xem tất cả hàng" }));
+  expect(search).toHaveValue("");
+  expect(within(list).getAllByRole("listitem")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Gạch" })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("puts what the customer buys often first, in the usual unit, and adds last time's quantity in one tap", () => {
+  render(<PortalOrderForm catalog={catalog} operationId={operation} frequent={[
+    { materialId: "x30", uomSymbol: "Tấn", quantity: "2.000000", orders: 4 },
+    { materialId: "gone", uomSymbol: "bao", quantity: "5", orders: 3 },
+  ]} />);
+  const often = screen.getByRole("region", { name: "Anh/chị hay mua" });
+  expect(within(often).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(often).getByRole("listitem")).toHaveTextContent(/1\.600\.000.*\/ tấn/);
+  expect(screen.getByRole("heading", { name: "Tất cả hàng" })).toBeInTheDocument();
+  fireEvent.click(within(often).getByRole("button", { name: "Thêm 2 tấn Xi măng Bút Sơn PCB30" }));
+  expect(within(often).getByLabelText("Số lượng Xi măng Bút Sơn PCB30")).toHaveValue("2");
+  expect(footer()).toHaveTextContent("3.200.000");
+  // Another unit is a plain "Thêm": the quantity of last time was in tấn.
+  fireEvent.click(within(often).getByRole("button", { name: "Bớt 1 Xi măng Bút Sơn PCB30" }));
+  fireEvent.click(within(often).getByRole("button", { name: "Bớt 1 Xi măng Bút Sơn PCB30" }));
+  fireEvent.click(within(often).getByRole("radio", { name: "bao" }));
+  expect(within(often).getByRole("button", { name: "Thêm Xi măng Bút Sơn PCB30" })).toBeInTheDocument();
+  // "Đã chọn" shows the order alone.
+  fireEvent.click(within(often).getByRole("button", { name: "Thêm Xi măng Bút Sơn PCB30" }));
+  fireEvent.click(screen.getByRole("button", { name: "Đã chọn (1)" }));
+  expect(screen.queryByRole("region", { name: "Anh/chị hay mua" })).toBeNull();
+  expect(within(screen.getByRole("region", { name: "Hàng của bạn" })).getAllByRole("listitem")).toHaveLength(1);
+});
+
+it("states the only delivery place in one line, and opens the choice on Đổi nơi giao", () => {
+  render(<PortalOrderForm catalog={catalog} operationId={operation} />);
+  const place = screen.getByRole("region", { name: "Giao tới" });
+  expect(place).toHaveTextContent("Giao tới: Công trình A");
+  expect(screen.queryByLabelText("Công trình / điểm giao")).toBeNull();
+  fireEvent.click(within(place).getByRole("button", { name: "Đổi nơi giao" }));
+  expect(screen.getByLabelText("Công trình / điểm giao")).toHaveValue("22222222-2222-4222-8222-222222222222");
+  cleanup();
+  // Two places: the choice is there from the start.
+  render(<PortalOrderForm catalog={{ ...catalog, sites: [...catalog.sites, { ...catalog.sites[0], id: "44444444-4444-4444-8444-444444444444", name: "Công trình B" }] }} operationId={operation} />);
+  expect(screen.getByLabelText("Công trình / điểm giao")).toBeInTheDocument();
 });
 
 it("adds with Thêm, steps − / +, switches unit and totals at this customer's prices", () => {
@@ -119,7 +178,7 @@ it("opens a reorder on the goods already chosen, and shows everything once they 
     siteId: "22222222-2222-4222-8222-222222222222" }} />);
   expect(screen.getByRole("note")).toHaveTextContent("Đã chọn sẵn hàng của lần trước");
   expect(screen.getByRole("button", { name: "Đã chọn (1)" })).toHaveAttribute("aria-pressed", "true");
-  expect(within(screen.getByRole("list", { name: "Hàng của bạn" })).getAllByRole("listitem")).toHaveLength(1);
+  expect(within(screen.getByRole("region", { name: "Hàng của bạn" })).getAllByRole("listitem")).toHaveLength(1);
   expect(footer()).toHaveTextContent("650.000");
   fireEvent.click(screen.getByRole("button", { name: "Thêm hàng khác" }));
   expect(screen.getByRole("button", { name: "Tất cả" })).toHaveAttribute("aria-pressed", "true");

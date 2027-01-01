@@ -1,13 +1,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const m = vi.hoisted(() => ({ snapshot: vi.fn(), requests: vi.fn() }));
-vi.mock("@/modules/portal/actions", () => ({ getCustomerPortalSnapshot: m.snapshot }));
+const m = vi.hoisted(() => ({ snapshot: vi.fn(), requests: vi.fn(), report: vi.fn() }));
+vi.mock("@/modules/portal/actions", () => ({ getCustomerPortalSnapshot: m.snapshot, loadOrderedReport: m.report }));
 vi.mock("@/modules/portal/service-actions", () => ({ getCustomerServiceRequests: m.requests }));
 vi.mock("@/components/portal/order-progress", () => ({ OrderProgress: () => null }));
 
 import Page from "./page";
 import type { CustomerServiceRequest } from "@/modules/portal/service-request";
+import { orderedReport } from "@/test/ordered-report-fixture";
 
 const request = (fields: Partial<CustomerServiceRequest>): CustomerServiceRequest => ({
   id: "r1", number: "YC-1", member_role: "OWNER", state: "SUBMITTED", stage: "SUBMITTED", service_name: "Chạc gạch", unit_label: "xe cn to", quantity: "2",
@@ -83,4 +84,18 @@ it("invites the owner to place a first request and shows an accountant no order 
   cleanup();
   await open({}, "RECEIVER");
   expect(screen.queryByRole("link", { name: "Đặt hàng" })).not.toBeInTheDocument();
+});
+
+it("tells each goods order by what was ordered, and keeps the number for an order the report does not cover (cổng khách dễ hiểu)", async () => {
+  const order = (id: string) => ({ id, number: `SO-${id}`, state: "CONFIRMED", channel: "CUSTOMER_PORTAL", site_name: "Nhà A", ordered_at: "2026-11-16T03:00:00Z", deliveries: [] });
+  m.snapshot.mockResolvedValue({ customer: { id: "c1", code: "KH1", display_name: "Anh Minh" }, membership_role: "OWNER", orders: [order("o1"), order("zz")] });
+  m.report.mockResolvedValue({ status: "ok", report: orderedReport() });
+  render(await Page({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByRole("heading", { name: "2 xe Cát đen" }).closest("article")).toHaveTextContent("Đặt 16/11 · SO-o1");
+  expect(screen.getByRole("heading", { name: "SO-zz" })).toBeInTheDocument();
+  // The report failing never hides the list.
+  cleanup();
+  m.report.mockRejectedValue(new Error("network"));
+  render(await Page({ searchParams: Promise.resolve({}) }));
+  expect(screen.getByRole("heading", { name: "SO-o1" })).toBeInTheDocument();
 });
